@@ -1,11 +1,11 @@
 ---
 # ns4-fdr4
 title: 'Filter drive raises two synth programs about 6 dB over the LLE level pattern'
-status: todo
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-28T18:00:00Z
-updated_at: 2026-12-28T18:00:00Z
+updated_at: 2026-12-30T22:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -16,12 +16,12 @@ One note, firmware routing. Native minus LLE level: `80s Sci-Fi` +16.6 dB (+10.5
 The drive level matches the firmware.
 
 ## Acceptance Criteria
-- [ ] Level of the drive / makeup stage measured in the LLE on both programs, and on a drive sweep
-- [ ] Native law corrected or the LLE difference explained
+- [x] Level of the drive / makeup stage measured in the LLE on both programs, and on a drive sweep
+- [x] Native law corrected or the LLE difference explained
 
 ## Out of Scope
 Tuning a gain to clips.
 
 ## Summary of Changes
 
-Not started. Evidence: `docs/research/flip-integration-check-2026-12-28.md`.
+Explained, no code change: the drive stage and the makeup gain follow the LLE; the 6 dB is in front of the filter (it is there with the filter off) and the legacy path hid it. [synth-filter-drive](../../docs/research/synth-filter-drive.md). The source of the excess is not traced.

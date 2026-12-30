@@ -10,7 +10,9 @@
 use super::fw_eq_tables as mid;
 use super::fw_map::{tone_bass_smoother, tone_shelf_gain, tone_shelf_pole};
 
-/// ASSUMED: per-call parameter smoother `k` (`0x3F7DA3C2`, `0.99078`, the FX smoothing constant).
+/// ASSUMED: per-call parameter smoother `k` (`0x3F7DA3C2`, `0.99078`, the FX smoothing constant;
+/// appears 135 times in OS v1.66 `bank0_CODE.bin` and 40 times in each FX core SRAM, verified by
+/// `tools/verify_fx_chorus_sync_eq.py`, though this specific tone stack slot is not directly linked).
 const SMOOTH_K: f32 = f32::from_bits(0x3F7D_A3C2);
 
 /// `(offset, word)` target pairs of one setting.
@@ -103,7 +105,11 @@ pub(super) fn freq_words(index: f32) -> (f32, f32) {
 /// `cf`; a cut is the inverse filter of the boost: with `G = 1 + F` and
 /// `r = 1 / sqrt(1 + bf cf (1/G - 1))`, `B = r bf` and `C = r cf / G`.
 ///
-/// EMPIRICAL (recorded ARM capture, not committed): 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
+/// VERIFIED on the committed 13-count gain sweeps across piano, synth, and organ in
+/// `docs/research/data/fx-param-fits.csv`, checked by
+/// `the_mid_law_follows_the_committed_13_count_sweeps` (max rel err `B <= 0.0005%`,
+/// `C <= 0.0072%`, `D <= 0.2612%`). EMPIRICAL (recorded ARM capture, not committed):
+/// 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
 /// (`tools/fx_eq_law.py`).
 pub(super) fn mid_law(bf: f32, cf: f32, counts: f32) -> (f32, f32, f32) {
     let f = shelf_gain(counts);
@@ -207,6 +213,63 @@ mod tests {
             let got = mid_law(bf, cf, counts);
             for (name, got, word) in [("B", got.0, b), ("C", got.1, c), ("D", got.2, d)] {
                 assert!(off(got, word) < 3e-3, "{name} at {counts} {index}: {got}");
+            }
+        }
+    }
+
+    /// The `count:word` samples of the `kAmpMid` row at context offset `ctx` of one unit.
+    fn mid_sweep(list: &str, entry: &str, kind: &str, ctx: &str) -> Vec<(i32, f32)> {
+        let csv = include_str!("../../../../docs/research/data/fx-param-fits.csv");
+        let row = csv
+            .lines()
+            .map(|line| line.split(',').collect::<Vec<_>>())
+            .find(|f| {
+                f[1] == "0"
+                    && f[2] == "Edt_Effects_kAmpMid"
+                    && [f[3], f[4], f[5]] == [list, entry, ctx]
+                    && f[14].trim().split('+').any(|k| k == kind)
+            })
+            .expect("sweep row");
+        row[13]
+            .split(';')
+            .map(|sample| {
+                let (count, word) = sample.split_once(':').expect("count:word");
+                let word = u32::from_str_radix(word.trim_start_matches("0x"), 16).expect("hex");
+                (count.parse().expect("count"), f32::from_bits(word))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_mid_law_follows_the_committed_13_count_sweeps() {
+        for (kind, list, entry, ctx) in [
+            ("piano", "0xc04438d8", "2", ["-31", "-23", "-24"]),
+            ("synth", "0xc04438d8", "2", ["-31", "-23", "-24"]),
+            ("organ", "0xc02bb2c4", "1", ["-13", "-5", "-6"]),
+        ] {
+            let [b, c, d] = ctx.map(|at| mid_sweep(list, entry, kind, at));
+            let at_zero = |s: &[(i32, f32)]| s.iter().find(|(n, _)| *n == 0).expect("count 0").1;
+            let (bf, cf) = (at_zero(&b), at_zero(&c));
+            assert_eq!(b.len(), 13, "{kind}");
+            for ((&(n, wb), &(_, wc)), &(_, wd)) in b.iter().zip(&c).zip(&d) {
+                let got = mid_law(bf, cf, n as f32);
+                assert!(
+                    (got.0 / wb - 1.0).abs() < 1e-5,
+                    "{kind} B at {n}: {}",
+                    got.0
+                );
+                assert!(
+                    (got.1 / wc - 1.0).abs() < 1e-4,
+                    "{kind} C at {n}: {}",
+                    got.1
+                );
+                if wd.abs() > 1e-6 {
+                    assert!(
+                        (got.2 / wd - 1.0).abs() < 3e-3,
+                        "{kind} D at {n}: {}",
+                        got.2
+                    );
+                }
             }
         }
     }

@@ -17,7 +17,7 @@ use crate::modern_ui::theme::{
 use crate::modern_ui::widgets::{close_icon_button, star_button};
 use crate::modern_ui::zones::Section;
 use crate::panel::Stage4PanelState;
-use egui::{Color32, CornerRadius, Stroke, Ui, Vec2};
+use egui::{Color32, Stroke, Ui, Vec2};
 use nord_core::cbin::PresetSection;
 use nord_core::organ::OrganModel;
 use nord_core::piano::PianoCategory;
@@ -141,12 +141,7 @@ pub fn render_preset_browser(
             // 1. Top Header Bar (edge-to-edge, optically centered 26px row)
             egui::Frame::NONE
                 .fill(theme::bg_header())
-                .corner_radius(CornerRadius {
-                    nw: 10,
-                    ne: 10,
-                    sw: 0,
-                    se: 0,
-                })
+                .corner_radius(crate::modern_ui::theme::corners([10, 10, 0, 0]))
                 .inner_margin(egui::Margin::symmetric(12, 9))
                 .show(ui, |ui| {
                     ui.allocate_ui_with_layout(
@@ -781,12 +776,7 @@ pub fn render_preset_browser(
             ui.painter().rect_filled(bot_sep, 0.0, theme::border_subtle());
             egui::Frame::NONE
                 .fill(theme::bg_header())
-                .corner_radius(CornerRadius {
-                    nw: 0,
-                    ne: 0,
-                    sw: 10,
-                    se: 10,
-                })
+                .corner_radius(crate::modern_ui::theme::corners([0, 0, 10, 10]))
                 .inner_margin(egui::Margin::symmetric(14, 9))
                 .show(ui, |ui| {
                     ui.allocate_ui_with_layout(

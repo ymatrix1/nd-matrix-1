@@ -14,10 +14,13 @@
 //! | `gate` | 242 | 32 | `0 E`, `1 q`, `2 Q`, `3 .` (rest) |
 //! | `pan` | 274 | 32 | `0 C`, `1 L`, `2 R` |
 //!
-//! EMPIRICAL: offsets derived from the ns4decode map ids `424-3`, `432-7`, `433-3`, `437-3`,
-//! `441-3` and the field order of the firmware `Buffer_kSynLay` name table; the digit order and
-//! the `E q Q .` / `C L R` letters are confirmed by 5 firmware presets that equal factory layers
-//! exactly (`python tools/ns4_arp_presets.py check <backup>.ns4b docs/research/arp-preset-table.csv`).
+//! VERIFIED (arm OS v1.66, `tools/arm_program_pattern_fields.py`, 30/30 across layers A/B/C and
+//! variants 0/1; derived rows in `docs/research/data/synth-pattern-fields-recall.csv`): the five
+//! layer-relative bit offsets, widths, and recalled edit values (`enabled` 138/1 -> `0x10C`, `steps`
+//! 206/4 -> `0x116` as `raw + 1`, `accent` 210/32 -> `0x117`, `gate` 242/32 -> `0x118`, `pan`
+//! 274/32 -> `0x119`) match the firmware recall exactly. The digit order and the `E q Q .` /
+//! `C L R` letters are confirmed by 5 firmware presets that equal factory layers exactly
+//! (`python tools/ns4_arp_presets.py check <backup>.ns4b docs/research/arp-preset-table.csv`).
 //! The accent digit `1` = accent is EMPIRICAL (accent digits other than 0 and 1 never occur in the
 //! factory backup). The same offsets are decoded by `tools/ns4_arp_patterns.py`.
 

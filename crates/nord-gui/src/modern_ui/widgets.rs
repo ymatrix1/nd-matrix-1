@@ -121,6 +121,25 @@ pub fn chip_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> R
     .response
 }
 
+/// The title row of a dialog: the title and the X at the right end share one centre line.
+/// Returns whether the X was clicked.
+pub fn dialog_header(ui: &mut Ui, title: &str) -> bool {
+    let row = egui::vec2(
+        ui.available_width(),
+        crate::modern_ui::theme::tokens::ICON_BUTTON,
+    );
+    let centred = egui::Layout::left_to_right(egui::Align::Center);
+    ui.allocate_ui_with_layout(row, centred, |ui| {
+        let size = crate::modern_ui::theme::tokens::F_DIALOG_TITLE;
+        ui.label(egui::RichText::new(title).size(size).strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            close_icon_button(ui).clicked()
+        })
+        .inner
+    })
+    .inner
+}
+
 pub fn gradient_primary_button(ui: &mut Ui, label: &str, width: f32, height: f32) -> Response {
     c::PrimaryButton {
         label,

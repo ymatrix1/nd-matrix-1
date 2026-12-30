@@ -106,7 +106,7 @@ pub(super) fn map_synth(e: &SynthEdit, out: &mut Vec<W>) {
             return;
         }
         // PSTICK/RNG: the host `ped_range` bank, the selected Synth layer.
-        // The inverted entries (`-12`, `-24`) cannot sit in the shipped `1..=12` `ped_range`, they
+        // The downward entries (`-12`, `-24`) cannot sit in the shipped `1..=12` `ped_range`, they
         // go to the additive `ped_range_inv` (`1` = -12, `2` = -24, `0` = use `ped_range`).
         SynthEdit::PstickRange { layer, semitones } => {
             let n = 5 + layer.min(2);

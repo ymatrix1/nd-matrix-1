@@ -98,7 +98,8 @@ impl SmpFeed {
         }
         for (t, &dm) in self.slots.0[half].iter().enumerate() {
             let unit = units[t * units.len() / 2];
-            let words: Vec<u32> = unit.iter().flatten().map(|x| x.to_bits()).collect();
+            let words: [u32; 2 * UNIT_PAIRS] =
+                std::array::from_fn(|i| unit[i / 2][i % 2].to_bits());
             for (k, part) in words.as_chunks::<UNIT_PAIRS>().0.iter().enumerate() {
                 let Some(c) = fx[k].and_then(|n| nodes[n].core_mut()) else {
                     continue;

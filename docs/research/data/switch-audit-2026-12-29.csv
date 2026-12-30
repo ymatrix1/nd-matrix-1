@@ -1,0 +1,2009 @@
+run,program,option,block,db
+default,Bank A/12dB Sweep,global.split_enabled,global,-13.4
+default,Bank A/12dB Sweep,synth.detune,synth.layer_a,-3.2
+default,Bank A/12dB Sweep,synth.unison,synth.layer_a,0.9
+default,Bank A/12dB Sweep,synth.filter_on,synth.layer_a,-1.4
+default,Bank A/12dB Sweep,synth.filter_env_amount,synth.layer_a,2.7
+default,Bank A/12dB Sweep,synth.filter_resonance,synth.layer_a,-3.3
+default,Bank A/12dB Sweep,synth.kb_track,synth.layer_a,-2.2
+default,Bank A/12dB Sweep,synth.lfo_amount,synth.layer_a,-7.6
+default,Bank A/12dB Sweep,synth.lfo_dest,synth.layer_a,-7.6
+default,Bank A/12dB Sweep,synth.pitch_fine_cents,synth.layer_a,-0.3
+default,Bank A/12dB Sweep,synth.fx.eq_mid_db,synth.fx_a,-200.0
+default,Bank A/12dB Sweep,synth.fx.reverb_enabled,synth.fx_a,0.5
+default,Bank A/12dB Sweep,synth.fx.reverb_amount,synth.fx_a,0.5
+default,Bank A/12dB Sweep,synth.detune,synth.layer_b,-4.2
+default,Bank A/12dB Sweep,synth.unison,synth.layer_b,-0.5
+default,Bank A/12dB Sweep,synth.filter_on,synth.layer_b,-2.7
+default,Bank A/12dB Sweep,synth.filter_env_amount,synth.layer_b,1.7
+default,Bank A/12dB Sweep,synth.filter_resonance,synth.layer_b,-4.3
+default,Bank A/12dB Sweep,synth.kb_track,synth.layer_b,-3.7
+default,Bank A/12dB Sweep,synth.lfo_amount,synth.layer_b,-8.7
+default,Bank A/12dB Sweep,synth.lfo_dest,synth.layer_b,-8.7
+default,Bank A/12dB Sweep,synth.pitch_fine_cents,synth.layer_b,-1.0
+default,Bank A/12dB Sweep,synth.fx.eq_mid_db,synth.fx_b,-200.0
+default,Bank A/12dB Sweep,synth.fx.reverb_enabled,synth.fx_b,-0.2
+default,Bank A/12dB Sweep,synth.fx.reverb_amount,synth.fx_b,-0.2
+default,Bank A/12dB Sweep,synth.detune,synth.layer_c,-200.0
+default,Bank A/12dB Sweep,synth.filter_on,synth.layer_c,-20.0
+default,Bank A/12dB Sweep,synth.filter_env_amount,synth.layer_c,-19.7
+default,Bank A/12dB Sweep,synth.filter_resonance,synth.layer_c,-20.9
+default,Bank A/12dB Sweep,synth.kb_track,synth.layer_c,-22.6
+default,Bank A/12dB Sweep,synth.lfo_amount,synth.layer_c,-200.0
+default,Bank A/12dB Sweep,synth.lfo_dest,synth.layer_c,-200.0
+default,Bank A/12dB Sweep,synth.pitch_coarse_semi,synth.layer_c,-20.4
+default,Bank A/12dB Sweep,synth.fx.eq_mid_db,synth.fx_c,-200.0
+default,Bank A/12dB Sweep,synth.fx.reverb_enabled,synth.fx_c,-24.7
+default,Bank A/12dB Sweep,synth.fx.reverb_amount,synth.fx_c,-24.7
+default,Bank A/J3 Open Sky,synth.vibrato_mode,synth.layer_a,-16.3
+default,Bank A/J3 Open Sky,synth.filter_on,synth.layer_a,-3.9
+default,Bank A/J3 Open Sky,synth.filter_env_amount,synth.layer_a,-12.8
+default,Bank A/J3 Open Sky,synth.filter_resonance,synth.layer_a,-28.2
+default,Bank A/J3 Open Sky,synth.filter_velocity,synth.layer_a,-13.3
+default,Bank A/J3 Open Sky,synth.kb_track,synth.layer_a,-15.6
+default,Bank A/J3 Open Sky,synth.lfo_dest,synth.layer_a,-200.0
+default,Bank A/J3 Open Sky,synth.pan,synth.layer_a,-200.0
+default,Bank A/J3 Open Sky,synth.fx.delay_enabled,synth.fx_a,-9.0
+default,Bank A/J3 Open Sky,synth.fx.delay_mix,synth.fx_a,-31.3
+default,Bank A/J3 Open Sky,synth.fx.delay_feedback,synth.fx_a,-19.4
+default,Bank A/J3 Open Sky,synth.fx.delay_fb_fx_type,synth.fx_a,-9.0
+default,Bank A/J3 Open Sky,synth.fx.delay_mode,synth.fx_a,-28.1
+default,Bank A/J3 Open Sky,synth.fx.delay_ping_pong,synth.fx_a,-31.0
+default,Bank A/J3 Open Sky,synth.fx.mod1_enabled,synth.fx_a,-12.5
+default,Bank A/J3 Open Sky,synth.fx.mod1_amount,synth.fx_a,-12.6
+default,Bank A/J3 Open Sky,synth.fx.mod2_enabled,synth.fx_a,-9.4
+default,Bank A/J3 Open Sky,synth.fx.mod2_amount,synth.fx_a,-16.9
+default,Bank A/J3 Open Sky,synth.fx.reverb_enabled,synth.fx_a,-10.6
+default,Bank A/J3 Open Sky,synth.fx.reverb_amount,synth.fx_a,-10.6
+default,Bank A/J3 Open Sky,synth.fx.reverb_color,synth.fx_a,-17.9
+default,Bank A/J3 Open Sky,synth.vibrato_mode,synth.layer_b,-200.0
+default,Bank A/J3 Open Sky,synth.filter_on,synth.layer_b,-1.8
+default,Bank A/J3 Open Sky,synth.filter_env_amount,synth.layer_b,-18.7
+default,Bank A/J3 Open Sky,synth.filter_resonance,synth.layer_b,-33.1
+default,Bank A/J3 Open Sky,synth.filter_velocity,synth.layer_b,-19.3
+default,Bank A/J3 Open Sky,synth.kb_track,synth.layer_b,-19.8
+default,Bank A/J3 Open Sky,synth.lfo_amount,synth.layer_b,-19.9
+default,Bank A/J3 Open Sky,synth.lfo_dest,synth.layer_b,-19.9
+default,Bank A/J3 Open Sky,synth.pan,synth.layer_b,-200.0
+default,Bank A/J3 Open Sky,synth.pitch_fine_cents,synth.layer_b,-15.3
+default,Bank A/J3 Open Sky,synth.filter_cutoff_morph,synth.layer_b,-4.8
+default,Bank A/J3 Open Sky,synth.lfo_rate_morph,synth.layer_b,-18.1
+default,Bank A/J3 Open Sky,synth.fx.delay_enabled,synth.fx_b,-13.5
+default,Bank A/J3 Open Sky,synth.fx.delay_mix,synth.fx_b,-36.2
+default,Bank A/J3 Open Sky,synth.fx.delay_feedback,synth.fx_b,-28.7
+default,Bank A/J3 Open Sky,synth.fx.delay_fb_fx_type,synth.fx_b,-13.6
+default,Bank A/J3 Open Sky,synth.fx.delay_mode,synth.fx_b,-34.2
+default,Bank A/J3 Open Sky,synth.fx.delay_ping_pong,synth.fx_b,-35.0
+default,Bank A/J3 Open Sky,synth.fx.mod2_enabled,synth.fx_b,-16.8
+default,Bank A/J3 Open Sky,synth.fx.mod2_amount,synth.fx_b,-26.7
+default,Bank A/J3 Open Sky,synth.fx.reverb_enabled,synth.fx_b,-18.7
+default,Bank A/J3 Open Sky,synth.fx.reverb_amount,synth.fx_b,-18.7
+default,Bank A/J3 Open Sky,synth.fx.reverb_color,synth.fx_b,-24.1
+default,Bank A/J3 Open Sky,piano.fx.delay_enabled,piano.fx_a,-4.9
+default,Bank A/J3 Open Sky,piano.fx.delay_mix,piano.fx_a,-12.9
+default,Bank A/J3 Open Sky,piano.fx.delay_feedback,piano.fx_a,-25.0
+default,Bank A/J3 Open Sky,piano.fx.delay_fb_filter,piano.fx_a,-22.2
+default,Bank A/J3 Open Sky,piano.fx.delay_fb_fx_type,piano.fx_a,-5.5
+default,Bank A/J3 Open Sky,piano.fx.delay_ping_pong,piano.fx_a,-19.9
+default,Bank A/J3 Open Sky,piano.fx.mod1_enabled,piano.fx_a,-4.2
+default,Bank A/J3 Open Sky,piano.fx.mod1_amount,piano.fx_a,-4.5
+default,Bank A/J3 Open Sky,piano.fx.mod2_enabled,piano.fx_a,3.9
+default,Bank A/J3 Open Sky,piano.fx.mod2_amount,piano.fx_a,-3.0
+default,Bank A/J3 Open Sky,piano.fx.reverb_enabled,piano.fx_a,4.1
+default,Bank A/J3 Open Sky,piano.fx.reverb_amount,piano.fx_a,4.1
+default,Bank A/J3 Open Sky,piano.fx.reverb_color,piano.fx_a,-16.5
+default,Bank A/J3 Open Sky,piano.fx.delay_enabled,piano.fx_b,-8.2
+default,Bank A/J3 Open Sky,piano.fx.delay_mix,piano.fx_b,-15.0
+default,Bank A/J3 Open Sky,piano.fx.delay_feedback,piano.fx_b,-26.4
+default,Bank A/J3 Open Sky,piano.fx.delay_fb_filter,piano.fx_b,-24.1
+default,Bank A/J3 Open Sky,piano.fx.delay_fb_fx_type,piano.fx_b,-9.2
+default,Bank A/J3 Open Sky,piano.fx.delay_ping_pong,piano.fx_b,-23.6
+default,Bank A/J3 Open Sky,piano.fx.mod1_enabled,piano.fx_b,-6.0
+default,Bank A/J3 Open Sky,piano.fx.mod1_amount,piano.fx_b,-6.4
+default,Bank A/J3 Open Sky,piano.fx.mod2_enabled,piano.fx_b,1.6
+default,Bank A/J3 Open Sky,piano.fx.mod2_amount,piano.fx_b,-5.4
+default,Bank A/J3 Open Sky,piano.fx.reverb_enabled,piano.fx_b,2.3
+default,Bank A/J3 Open Sky,piano.fx.reverb_amount,piano.fx_b,2.3
+default,Bank A/J3 Open Sky,piano.fx.reverb_color,piano.fx_b,-18.1
+default,Bank A/The Long Dark Whl,global.global_fx.compressor,global,-200.0
+default,Bank A/The Long Dark Whl,synth.amp_velocity,synth.layer_a,-47.5
+default,Bank A/The Long Dark Whl,synth.detune,synth.layer_a,-200.0
+default,Bank A/The Long Dark Whl,synth.filter_on,synth.layer_a,-34.7
+default,Bank A/The Long Dark Whl,synth.filter_drive,synth.layer_a,-45.2
+default,Bank A/The Long Dark Whl,synth.filter_env_amount,synth.layer_a,-38.5
+default,Bank A/The Long Dark Whl,synth.filter_resonance,synth.layer_a,-33.4
+default,Bank A/The Long Dark Whl,synth.filter_velocity,synth.layer_a,-41.0
+default,Bank A/The Long Dark Whl,synth.kb_track,synth.layer_a,-55.8
+default,Bank A/The Long Dark Whl,synth.lfo_amount,synth.layer_a,-43.6
+default,Bank A/The Long Dark Whl,synth.lfo_dest,synth.layer_a,-43.6
+default,Bank A/The Long Dark Whl,synth.lfo_shape,synth.layer_a,-50.2
+default,Bank A/The Long Dark Whl,synth.fx.amp_enabled,synth.fx_a,-46.1
+default,Bank A/The Long Dark Whl,synth.fx.amp_type_new,synth.fx_a,-56.0
+default,Bank A/The Long Dark Whl,synth.fx.eq_bass_db,synth.fx_a,-47.7
+default,Bank A/The Long Dark Whl,synth.fx.eq_mid_db,synth.fx_a,-52.3
+default,Bank A/The Long Dark Whl,synth.fx.comp_enabled,synth.fx_a,-55.1
+default,Bank A/The Long Dark Whl,synth.fx.comp_amount,synth.fx_a,-55.1
+default,Bank A/The Long Dark Whl,synth.fx.reverb_enabled,synth.fx_a,-33.8
+default,Bank A/The Long Dark Whl,synth.fx.reverb_amount,synth.fx_a,-33.8
+default,Bank A/The Long Dark Whl,synth.fx.reverb_color,synth.fx_a,-56.0
+default,Bank A/The Long Dark Whl,synth.amp_velocity,synth.layer_b,-23.3
+default,Bank A/The Long Dark Whl,synth.detune,synth.layer_b,-200.0
+default,Bank A/The Long Dark Whl,synth.filter_on,synth.layer_b,-20.1
+default,Bank A/The Long Dark Whl,synth.filter_drive,synth.layer_b,-21.3
+default,Bank A/The Long Dark Whl,synth.filter_env_amount,synth.layer_b,-42.2
+default,Bank A/The Long Dark Whl,synth.filter_velocity,synth.layer_b,-45.8
+default,Bank A/The Long Dark Whl,synth.kb_track,synth.layer_b,-42.4
+default,Bank A/The Long Dark Whl,synth.lfo_dest,synth.layer_b,-200.0
+default,Bank A/The Long Dark Whl,synth.lfo_shape,synth.layer_b,-200.0
+default,Bank A/The Long Dark Whl,synth.fx.amp_enabled,synth.fx_b,-24.8
+default,Bank A/The Long Dark Whl,synth.fx.eq_bass_db,synth.fx_b,-31.8
+default,Bank A/The Long Dark Whl,synth.fx.eq_mid_db,synth.fx_b,-25.7
+default,Bank A/The Long Dark Whl,synth.fx.comp_enabled,synth.fx_b,-28.8
+default,Bank A/The Long Dark Whl,synth.fx.comp_amount,synth.fx_b,-28.8
+default,Bank A/The Long Dark Whl,synth.fx.reverb_enabled,synth.fx_b,-10.3
+default,Bank A/The Long Dark Whl,synth.fx.reverb_amount,synth.fx_b,-10.3
+default,Bank A/The Long Dark Whl,synth.fx.reverb_color,synth.fx_b,-22.6
+default,Bank A/The Long Dark Whl,piano.fx.eq_bass_db,piano.fx_a,-200.0
+default,Bank A/The Long Dark Whl,piano.fx.eq_mid_db,piano.fx_a,-200.0
+default,Bank A/The Long Dark Whl,piano.fx.eq_treble_db,piano.fx_a,-200.0
+default,Bank A/The Long Dark Whl,piano.fx.comp_enabled,piano.fx_a,-18.5
+default,Bank A/The Long Dark Whl,piano.fx.comp_amount,piano.fx_a,-18.5
+default,Bank A/The Long Dark Whl,piano.fx.reverb_enabled,piano.fx_a,3.1
+default,Bank A/The Long Dark Whl,piano.fx.reverb_amount,piano.fx_a,3.1
+default,Bank B/Frozen Time Whl,piano.fx.amp_enabled,piano.fx_a,-3.1
+default,Bank B/Frozen Time Whl,piano.fx.amp_type_new,piano.fx_a,-11.8
+default,Bank B/Frozen Time Whl,piano.fx.eq_bass_db,piano.fx_a,-17.4
+default,Bank B/Frozen Time Whl,piano.fx.eq_mid_db,piano.fx_a,-3.5
+default,Bank B/Frozen Time Whl,piano.fx.eq_treble_db,piano.fx_a,-29.9
+default,Bank B/Frozen Time Whl,piano.fx.reverb_enabled,piano.fx_a,2.4
+default,Bank B/Frozen Time Whl,piano.fx.reverb_amount,piano.fx_a,2.4
+default,Bank B/Frozen Time Whl,piano.fx.reverb_color,piano.fx_a,-12.9
+default,Bank B/Frozen Time Whl,piano.fx.amp_enabled,piano.fx_b,-7.5
+default,Bank B/Frozen Time Whl,piano.fx.amp_type_new,piano.fx_b,-18.1
+default,Bank B/Frozen Time Whl,piano.fx.eq_bass_db,piano.fx_b,-25.6
+default,Bank B/Frozen Time Whl,piano.fx.eq_mid_db,piano.fx_b,-8.2
+default,Bank B/Frozen Time Whl,piano.fx.eq_treble_db,piano.fx_b,-32.9
+default,Bank B/Frozen Time Whl,piano.fx.delay_enabled,piano.fx_b,-3.0
+default,Bank B/Frozen Time Whl,piano.fx.delay_mix,piano.fx_b,-3.0
+default,Bank B/Frozen Time Whl,piano.fx.delay_feedback,piano.fx_b,-21.0
+default,Bank B/Frozen Time Whl,piano.fx.delay_fb_fx_type,piano.fx_b,-18.7
+default,Bank B/Frozen Time Whl,piano.fx.delay_mode,piano.fx_b,-5.9
+default,Bank B/Frozen Time Whl,piano.fx.delay_ping_pong,piano.fx_b,-21.6
+default,Bank B/Frozen Time Whl,piano.fx.mod2_enabled,piano.fx_b,-5.6
+default,Bank B/Frozen Time Whl,piano.fx.mod2_amount,piano.fx_b,-5.3
+default,Bank B/Frozen Time Whl,piano.fx.reverb_enabled,piano.fx_b,-6.5
+default,Bank B/Frozen Time Whl,piano.fx.reverb_amount,piano.fx_b,-6.5
+default,Bank B/Frozen Time Whl,piano.fx.reverb_color,piano.fx_b,-17.7
+default,Bank B/Str Big Band II,synth.amp_velocity,synth.layer_a,-11.4
+default,Bank B/Str Big Band II,synth.fx.eq_bass_db,synth.fx_a,-200.0
+default,Bank B/Str Big Band II,synth.fx.eq_mid_db,synth.fx_a,-200.0
+default,Bank B/Str Big Band II,synth.fx.eq_treble_db,synth.fx_a,-200.0
+default,Bank B/Str Big Band II,synth.fx.reverb_enabled,synth.fx_a,-0.4
+default,Bank B/Str Big Band II,synth.fx.reverb_amount,synth.fx_a,-0.4
+default,Bank B/Str Big Band II,synth.amp_velocity,synth.layer_c,-9.4
+default,Bank B/Str Big Band II,synth.fx.eq_bass_db,synth.fx_c,-200.0
+default,Bank B/Str Big Band II,synth.fx.eq_mid_db,synth.fx_c,-200.0
+default,Bank B/Str Big Band II,synth.fx.eq_treble_db,synth.fx_c,-200.0
+default,Bank B/Str Big Band II,synth.fx.reverb_enabled,synth.fx_c,1.7
+default,Bank B/Str Big Band II,synth.fx.reverb_amount,synth.fx_c,1.7
+default,Bank C/Flautando Pad,global.global_fx.reverb,global,-200.0
+default,Bank C/Flautando Pad,synth.amp_velocity,synth.layer_a,-10.7
+default,Bank C/Flautando Pad,synth.fx.reverb_enabled,synth.fx_a,0.6
+default,Bank C/Flautando Pad,synth.fx.reverb_amount,synth.fx_a,0.6
+default,Bank C/Flautando Pad,synth.fx.reverb_color,synth.fx_a,-28.9
+default,Bank C/Flautando Pad,synth.amp_velocity,synth.layer_b,-16.2
+default,Bank C/Flautando Pad,synth.detune,synth.layer_b,-2.5
+default,Bank C/Flautando Pad,synth.unison,synth.layer_b,-10.8
+default,Bank C/Flautando Pad,synth.filter_on,synth.layer_b,-0.6
+default,Bank C/Flautando Pad,synth.filter_env_amount,synth.layer_b,-13.2
+default,Bank C/Flautando Pad,synth.kb_track,synth.layer_b,-16.3
+default,Bank C/Flautando Pad,synth.fx.amp_enabled,synth.fx_b,-32.0
+default,Bank C/Flautando Pad,synth.fx.eq_mid_db,synth.fx_b,-32.0
+default,Bank C/Flautando Pad,synth.fx.reverb_enabled,synth.fx_b,-3.4
+default,Bank C/Flautando Pad,synth.fx.reverb_amount,synth.fx_b,-3.4
+default,Bank C/Flautando Pad,synth.fx.reverb_color,synth.fx_b,-34.9
+default,Bank C/Stage Pianos 1,piano.fx.amp_enabled,piano.fx_a,-10.9
+default,Bank C/Stage Pianos 1,piano.fx.eq_bass_db,piano.fx_a,-10.9
+default,Bank C/Stage Pianos 1,piano.fx.comp_enabled,piano.fx_a,-12.0
+default,Bank C/Stage Pianos 1,piano.fx.comp_amount,piano.fx_a,-12.0
+default,Bank C/Stage Pianos 1,piano.fx.mod2_enabled,piano.fx_a,4.2
+default,Bank C/Stage Pianos 1,piano.fx.mod2_amount,piano.fx_a,-17.0
+default,Bank C/Stage Pianos 1,piano.fx.reverb_enabled,piano.fx_a,4.3
+default,Bank C/Stage Pianos 1,piano.fx.reverb_amount,piano.fx_a,4.3
+default,Bank C/Stage Pianos 1,piano.fx.reverb_color,piano.fx_a,-23.9
+default,Bank C/Stage Pianos 1,piano.fx.amp_enabled,piano.fx_b,-15.5
+default,Bank C/Stage Pianos 1,piano.fx.eq_bass_db,piano.fx_b,-15.5
+default,Bank C/Stage Pianos 1,piano.fx.comp_enabled,piano.fx_b,-18.4
+default,Bank C/Stage Pianos 1,piano.fx.comp_amount,piano.fx_b,-18.4
+default,Bank C/Stage Pianos 1,piano.fx.mod2_enabled,piano.fx_b,-3.0
+default,Bank C/Stage Pianos 1,piano.fx.mod2_amount,piano.fx_b,-22.9
+default,Bank C/Stage Pianos 1,piano.fx.reverb_enabled,piano.fx_b,-3.2
+default,Bank C/Stage Pianos 1,piano.fx.reverb_amount,piano.fx_b,-3.2
+default,Bank C/Stage Pianos 1,piano.fx.reverb_color,piano.fx_b,-30.5
+default,Bank D/Chip Bass,synth.mono,synth.layer_a,-4.0
+default,Bank D/Chip Bass,synth.filter_on,synth.layer_a,-9.7
+default,Bank D/Chip Bass,synth.filter_drive,synth.layer_a,-14.5
+default,Bank D/Chip Bass,synth.filter_env_amount,synth.layer_a,-12.3
+default,Bank D/Chip Bass,synth.filter_resonance,synth.layer_a,-8.5
+default,Bank D/Chip Bass,synth.kb_track,synth.layer_a,-17.5
+default,Bank D/Chip Bass,synth.fx.amp_enabled,synth.fx_a,-10.2
+default,Bank D/Chip Bass,synth.fx.eq_bass_db,synth.fx_a,-12.7
+default,Bank D/Chip Bass,synth.fx.eq_mid_db,synth.fx_a,-23.9
+default,Bank D/Chip Bass,synth.fx.eq_treble_db,synth.fx_a,-21.0
+default,Bank D/Chip Bass,synth.fx.reverb_enabled,synth.fx_a,2.4
+default,Bank D/Chip Bass,synth.fx.reverb_amount,synth.fx_a,2.4
+default,Bank D/Chip Bass,synth.mono,synth.layer_b,-8.5
+default,Bank D/Chip Bass,synth.filter_on,synth.layer_b,-15.5
+default,Bank D/Chip Bass,synth.filter_drive,synth.layer_b,-18.1
+default,Bank D/Chip Bass,synth.filter_env_amount,synth.layer_b,-22.8
+default,Bank D/Chip Bass,synth.filter_resonance,synth.layer_b,-16.1
+default,Bank D/Chip Bass,synth.kb_track,synth.layer_b,-30.6
+default,Bank D/Chip Bass,synth.lfo_amount,synth.layer_b,-200.0
+default,Bank D/Chip Bass,synth.osc_env_velocity,synth.layer_b,-200.0
+default,Bank D/Chip Bass,synth.pitch_coarse_semi,synth.layer_b,-2.8
+default,Bank D/Chip Bass,synth.level_morph,synth.layer_b,-21.2
+default,Bank D/Chip Bass,synth.fx.amp_enabled,synth.fx_b,-16.3
+default,Bank D/Chip Bass,synth.fx.eq_bass_db,synth.fx_b,-20.2
+default,Bank D/Chip Bass,synth.fx.eq_mid_db,synth.fx_b,-30.8
+default,Bank D/Chip Bass,synth.fx.eq_treble_db,synth.fx_b,-24.3
+default,Bank D/Chip Bass,synth.fx.reverb_enabled,synth.fx_b,-1.5
+default,Bank D/Chip Bass,synth.fx.reverb_amount,synth.fx_b,-1.5
+default,Bank D/PWM and Noise,synth.amp_velocity,synth.layer_a,-13.0
+default,Bank D/PWM and Noise,synth.detune,synth.layer_a,-4.1
+default,Bank D/PWM and Noise,synth.filter_on,synth.layer_a,-4.8
+default,Bank D/PWM and Noise,synth.filter_env_amount,synth.layer_a,-11.8
+default,Bank D/PWM and Noise,synth.filter_resonance,synth.layer_a,-19.5
+default,Bank D/PWM and Noise,synth.kb_track,synth.layer_a,-21.1
+default,Bank D/PWM and Noise,synth.lfo_amount,synth.layer_a,-10.6
+default,Bank D/PWM and Noise,synth.lfo_dest,synth.layer_a,-10.6
+default,Bank D/PWM and Noise,synth.osc_env_to_pitch,synth.layer_a,-200.0
+default,Bank D/PWM and Noise,synth.pitch_fine_cents,synth.layer_a,-0.2
+default,Bank D/PWM and Noise,synth.filter_cutoff_morph,synth.layer_a,-13.6
+default,Bank D/PWM and Noise,synth.fx.amp_enabled,synth.fx_a,0.1
+default,Bank D/PWM and Noise,synth.fx.amp_drive,synth.fx_a,-10.2
+default,Bank D/PWM and Noise,synth.fx.eq_bass_db,synth.fx_a,-2.2
+default,Bank D/PWM and Noise,synth.fx.eq_mid_db,synth.fx_a,-15.7
+default,Bank D/PWM and Noise,synth.fx.eq_treble_db,synth.fx_a,-18.4
+default,Bank D/PWM and Noise,synth.fx.delay_enabled,synth.fx_a,-25.9
+default,Bank D/PWM and Noise,synth.fx.delay_mix,synth.fx_a,-25.9
+default,Bank D/PWM and Noise,synth.fx.delay_feedback,synth.fx_a,-38.0
+default,Bank D/PWM and Noise,synth.fx.delay_fb_filter,synth.fx_a,-33.5
+default,Bank D/PWM and Noise,synth.fx.delay_mode,synth.fx_a,-54.9
+default,Bank D/PWM and Noise,synth.fx.delay_ping_pong,synth.fx_a,-32.9
+default,Bank D/PWM and Noise,synth.fx.reverb_enabled,synth.fx_a,1.3
+default,Bank D/PWM and Noise,synth.fx.reverb_amount,synth.fx_a,1.3
+default,Bank D/PWM and Noise,synth.fx.reverb_color,synth.fx_a,-27.1
+default,Bank D/PWM and Noise,synth.amp_velocity,synth.layer_b,-12.7
+default,Bank D/PWM and Noise,synth.detune,synth.layer_b,-9.1
+default,Bank D/PWM and Noise,synth.filter_on,synth.layer_b,-5.6
+default,Bank D/PWM and Noise,synth.filter_env_amount,synth.layer_b,-12.3
+default,Bank D/PWM and Noise,synth.filter_resonance,synth.layer_b,-20.4
+default,Bank D/PWM and Noise,synth.kb_track,synth.layer_b,-21.9
+default,Bank D/PWM and Noise,synth.lfo_amount,synth.layer_b,0.2
+default,Bank D/PWM and Noise,synth.lfo_dest,synth.layer_b,0.2
+default,Bank D/PWM and Noise,synth.osc_env_to_pitch,synth.layer_b,-200.0
+default,Bank D/PWM and Noise,synth.pitch_fine_cents,synth.layer_b,-0.0
+default,Bank D/PWM and Noise,synth.filter_cutoff_morph,synth.layer_b,-13.7
+default,Bank D/PWM and Noise,synth.fx.amp_enabled,synth.fx_b,0.9
+default,Bank D/PWM and Noise,synth.fx.amp_drive,synth.fx_b,-10.2
+default,Bank D/PWM and Noise,synth.fx.eq_bass_db,synth.fx_b,-1.2
+default,Bank D/PWM and Noise,synth.fx.eq_mid_db,synth.fx_b,-15.6
+default,Bank D/PWM and Noise,synth.fx.eq_treble_db,synth.fx_b,-18.4
+default,Bank D/PWM and Noise,synth.fx.delay_enabled,synth.fx_b,-26.1
+default,Bank D/PWM and Noise,synth.fx.delay_mix,synth.fx_b,-26.1
+default,Bank D/PWM and Noise,synth.fx.delay_feedback,synth.fx_b,-37.8
+default,Bank D/PWM and Noise,synth.fx.delay_fb_filter,synth.fx_b,-33.5
+default,Bank D/PWM and Noise,synth.fx.delay_mode,synth.fx_b,-55.0
+default,Bank D/PWM and Noise,synth.fx.delay_ping_pong,synth.fx_b,-33.0
+default,Bank D/PWM and Noise,synth.fx.reverb_enabled,synth.fx_b,1.2
+default,Bank D/PWM and Noise,synth.fx.reverb_amount,synth.fx_b,1.2
+default,Bank D/PWM and Noise,synth.fx.reverb_color,synth.fx_b,-26.1
+default,Bank D/PWM and Noise,synth.amp_velocity,synth.layer_c,-32.0
+default,Bank D/PWM and Noise,synth.detune,synth.layer_c,-200.0
+default,Bank D/PWM and Noise,synth.filter_on,synth.layer_c,-19.1
+default,Bank D/PWM and Noise,synth.filter_env_amount,synth.layer_c,-28.1
+default,Bank D/PWM and Noise,synth.filter_resonance,synth.layer_c,-36.7
+default,Bank D/PWM and Noise,synth.kb_track,synth.layer_c,-38.5
+default,Bank D/PWM and Noise,synth.lfo_amount,synth.layer_c,-200.0
+default,Bank D/PWM and Noise,synth.lfo_dest,synth.layer_c,-200.0
+default,Bank D/PWM and Noise,synth.osc_env_to_pitch,synth.layer_c,-200.0
+default,Bank D/PWM and Noise,synth.fx.amp_enabled,synth.fx_c,-15.2
+default,Bank D/PWM and Noise,synth.fx.amp_drive,synth.fx_c,-26.5
+default,Bank D/PWM and Noise,synth.fx.eq_bass_db,synth.fx_c,-16.4
+default,Bank D/PWM and Noise,synth.fx.eq_mid_db,synth.fx_c,-36.7
+default,Bank D/PWM and Noise,synth.fx.eq_treble_db,synth.fx_c,-34.5
+default,Bank D/PWM and Noise,synth.fx.delay_enabled,synth.fx_c,-45.5
+default,Bank D/PWM and Noise,synth.fx.delay_mix,synth.fx_c,-45.5
+default,Bank D/PWM and Noise,synth.fx.delay_feedback,synth.fx_c,-57.2
+default,Bank D/PWM and Noise,synth.fx.delay_fb_filter,synth.fx_c,-50.2
+default,Bank D/PWM and Noise,synth.fx.delay_mode,synth.fx_c,-74.2
+default,Bank D/PWM and Noise,synth.fx.delay_ping_pong,synth.fx_c,-50.8
+default,Bank D/PWM and Noise,synth.fx.reverb_enabled,synth.fx_c,-18.6
+default,Bank D/PWM and Noise,synth.fx.reverb_amount,synth.fx_c,-18.6
+default,Bank D/PWM and Noise,synth.fx.reverb_color,synth.fx_c,-45.0
+default,Bank E/Babylon EP Whl,global.global_fx.compressor,global,-200.0
+default,Bank E/Babylon EP Whl,global.global_fx.reverb,global,-200.0
+default,Bank E/Babylon EP Whl,global.split_enabled,global,-200.0
+default,Bank E/Babylon EP Whl,piano.fx.amp_enabled,piano.fx_a,-2.7
+default,Bank E/Babylon EP Whl,piano.fx.amp_drive,piano.fx_a,-21.0
+default,Bank E/Babylon EP Whl,piano.fx.eq_bass_db,piano.fx_a,-19.7
+default,Bank E/Babylon EP Whl,piano.fx.eq_mid_db,piano.fx_a,-4.7
+default,Bank E/Babylon EP Whl,piano.fx.comp_enabled,piano.fx_a,-22.6
+default,Bank E/Babylon EP Whl,piano.fx.comp_amount,piano.fx_a,-22.6
+default,Bank E/Babylon EP Whl,piano.fx.comp_fast,piano.fx_a,-200.0
+default,Bank E/Babylon EP Whl,piano.fx.mod2_enabled,piano.fx_a,-0.4
+default,Bank E/Babylon EP Whl,piano.fx.mod2_amount,piano.fx_a,-12.1
+default,Bank E/Babylon EP Whl,piano.fx.reverb_enabled,piano.fx_a,-0.1
+default,Bank E/Babylon EP Whl,piano.fx.reverb_amount,piano.fx_a,-0.1
+default,Bank E/Babylon EP Whl,piano.fx.reverb_color,piano.fx_a,-30.5
+default,Bank E/Babylon EP Whl,piano.fx.amp_enabled,piano.fx_b,-6.2
+default,Bank E/Babylon EP Whl,piano.fx.eq_bass_db,piano.fx_b,-17.4
+default,Bank E/Babylon EP Whl,piano.fx.eq_mid_db,piano.fx_b,-6.1
+default,Bank E/Babylon EP Whl,piano.fx.eq_treble_db,piano.fx_b,-34.1
+default,Bank E/Babylon EP Whl,piano.fx.comp_enabled,piano.fx_b,-22.1
+default,Bank E/Babylon EP Whl,piano.fx.comp_amount,piano.fx_b,-22.1
+default,Bank E/Babylon EP Whl,piano.fx.comp_fast,piano.fx_b,-200.0
+default,Bank E/Babylon EP Whl,piano.fx.mod2_enabled,piano.fx_b,1.1
+default,Bank E/Babylon EP Whl,piano.fx.mod2_amount,piano.fx_b,-3.8
+default,Bank E/Babylon EP Whl,piano.fx.reverb_enabled,piano.fx_b,0.4
+default,Bank E/Babylon EP Whl,piano.fx.reverb_amount,piano.fx_b,0.4
+default,Bank E/Babylon EP Whl,piano.fx.reverb_color,piano.fx_b,-29.8
+default,Bank E/Modern Descender,synth.detune,synth.layer_a,-8.6
+default,Bank E/Modern Descender,synth.vibrato_mode,synth.layer_a,-1.0
+default,Bank E/Modern Descender,synth.filter_on,synth.layer_a,-5.4
+default,Bank E/Modern Descender,synth.filter_drive,synth.layer_a,-20.2
+default,Bank E/Modern Descender,synth.filter_env_amount,synth.layer_a,-3.0
+default,Bank E/Modern Descender,synth.filter_resonance,synth.layer_a,-5.1
+default,Bank E/Modern Descender,synth.kb_track,synth.layer_a,-4.4
+default,Bank E/Modern Descender,synth.lfo_amount,synth.layer_a,-5.1
+default,Bank E/Modern Descender,synth.lfo_dest,synth.layer_a,-5.1
+default,Bank E/Modern Descender,synth.fx.amp_enabled,synth.fx_a,-9.8
+default,Bank E/Modern Descender,synth.fx.eq_treble_db,synth.fx_a,-9.8
+default,Bank E/Modern Descender,synth.fx.comp_enabled,synth.fx_a,-13.1
+default,Bank E/Modern Descender,synth.fx.comp_amount,synth.fx_a,-13.1
+default,Bank E/Modern Descender,synth.fx.mod2_enabled,synth.fx_a,-0.2
+default,Bank E/Modern Descender,synth.fx.mod2_amount,synth.fx_a,-5.1
+default,Bank E/Modern Descender,synth.fx.reverb_enabled,synth.fx_a,-0.8
+default,Bank E/Modern Descender,synth.fx.reverb_amount,synth.fx_a,-0.8
+default,Bank E/Modern Descender,synth.detune,synth.layer_b,-7.6
+default,Bank E/Modern Descender,synth.vibrato_mode,synth.layer_b,-0.3
+default,Bank E/Modern Descender,synth.filter_on,synth.layer_b,-4.6
+default,Bank E/Modern Descender,synth.filter_drive,synth.layer_b,-19.4
+default,Bank E/Modern Descender,synth.filter_env_amount,synth.layer_b,-2.1
+default,Bank E/Modern Descender,synth.filter_resonance,synth.layer_b,-4.5
+default,Bank E/Modern Descender,synth.kb_track,synth.layer_b,-3.6
+default,Bank E/Modern Descender,synth.lfo_amount,synth.layer_b,-4.4
+default,Bank E/Modern Descender,synth.lfo_dest,synth.layer_b,-4.4
+default,Bank E/Modern Descender,synth.pitch_fine_cents,synth.layer_b,-0.1
+default,Bank E/Modern Descender,synth.fx.amp_enabled,synth.fx_b,-9.1
+default,Bank E/Modern Descender,synth.fx.eq_treble_db,synth.fx_b,-9.1
+default,Bank E/Modern Descender,synth.fx.comp_enabled,synth.fx_b,-12.6
+default,Bank E/Modern Descender,synth.fx.comp_amount,synth.fx_b,-12.6
+default,Bank E/Modern Descender,synth.fx.mod2_enabled,synth.fx_b,0.5
+default,Bank E/Modern Descender,synth.fx.mod2_amount,synth.fx_b,-4.5
+default,Bank E/Modern Descender,synth.fx.reverb_enabled,synth.fx_b,0.0
+default,Bank E/Modern Descender,synth.fx.reverb_amount,synth.fx_b,0.0
+default,Bank E/Worn Out Poly,synth.vibrato_mode,synth.layer_a,2.8
+default,Bank E/Worn Out Poly,synth.filter_on,synth.layer_a,-5.3
+default,Bank E/Worn Out Poly,synth.filter_env_amount,synth.layer_a,-9.9
+default,Bank E/Worn Out Poly,synth.kb_track,synth.layer_a,-22.8
+default,Bank E/Worn Out Poly,synth.lfo_amount,synth.layer_a,1.8
+default,Bank E/Worn Out Poly,synth.lfo_dest,synth.layer_a,1.8
+default,Bank E/Worn Out Poly,synth.octave,synth.layer_a,-0.7
+default,Bank E/Worn Out Poly,synth.fx.amp_enabled,synth.fx_a,-7.1
+default,Bank E/Worn Out Poly,synth.fx.eq_bass_db,synth.fx_a,-7.1
+default,Bank E/Worn Out Poly,synth.fx.delay_enabled,synth.fx_a,-2.1
+default,Bank E/Worn Out Poly,synth.fx.delay_mix,synth.fx_a,-2.1
+default,Bank E/Worn Out Poly,synth.fx.delay_fb_fx_type,synth.fx_a,-200.0
+default,Bank E/Worn Out Poly,synth.fx.delay_mode,synth.fx_a,-1.2
+default,Bank F/FM Keys Pad Whl,synth.amp_velocity,synth.layer_a,-6.8
+default,Bank F/FM Keys Pad Whl,synth.unison,synth.layer_a,-1.9
+default,Bank F/FM Keys Pad Whl,synth.vibrato_mode,synth.layer_a,-14.3
+default,Bank F/FM Keys Pad Whl,synth.filter_on,synth.layer_a,-5.2
+default,Bank F/FM Keys Pad Whl,synth.filter_env_amount,synth.layer_a,-5.3
+default,Bank F/FM Keys Pad Whl,synth.filter_resonance,synth.layer_a,-13.9
+default,Bank F/FM Keys Pad Whl,synth.filter_velocity,synth.layer_a,-15.5
+default,Bank F/FM Keys Pad Whl,synth.osc_env_amount,synth.layer_a,0.1
+default,Bank F/FM Keys Pad Whl,synth.osc_env_velocity,synth.layer_a,-3.7
+default,Bank F/FM Keys Pad Whl,synth.filter_cutoff_morph,synth.layer_a,-11.5
+default,Bank F/FM Keys Pad Whl,synth.osc_ctrl_morph,synth.layer_a,-1.9
+default,Bank F/FM Keys Pad Whl,synth.fx.amp_enabled,synth.fx_a,-200.0
+default,Bank F/FM Keys Pad Whl,synth.fx.mod2_enabled,synth.fx_a,-0.6
+default,Bank F/FM Keys Pad Whl,synth.fx.mod2_amount,synth.fx_a,-4.2
+default,Bank F/FM Keys Pad Whl,synth.fx.reverb_enabled,synth.fx_a,-0.9
+default,Bank F/FM Keys Pad Whl,synth.fx.reverb_amount,synth.fx_a,-0.9
+default,Bank F/FM Keys Pad Whl,synth.amp_velocity,synth.layer_b,-17.3
+default,Bank F/FM Keys Pad Whl,synth.pattern.enabled,synth.layer_b,-200.0
+default,Bank F/FM Keys Pad Whl,synth.detune,synth.layer_b,-5.3
+default,Bank F/FM Keys Pad Whl,synth.unison,synth.layer_b,-3.6
+default,Bank F/FM Keys Pad Whl,synth.filter_on,synth.layer_b,-8.5
+default,Bank F/FM Keys Pad Whl,synth.filter_env_amount,synth.layer_b,-5.3
+default,Bank F/FM Keys Pad Whl,synth.filter_velocity,synth.layer_b,-12.4
+default,Bank F/FM Keys Pad Whl,synth.osc_env_amount,synth.layer_b,-4.7
+default,Bank F/FM Keys Pad Whl,synth.osc_env_velocity,synth.layer_b,-10.6
+default,Bank F/FM Keys Pad Whl,synth.filter_cutoff_morph,synth.layer_b,-14.4
+default,Bank F/FM Keys Pad Whl,synth.osc_ctrl_morph,synth.layer_b,-9.1
+default,Bank F/FM Keys Pad Whl,synth.fx.amp_enabled,synth.fx_b,-200.0
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_enabled,synth.fx_b,-4.5
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_feedback,synth.fx_b,-12.5
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_clock_sync,synth.fx_b,-200.0
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_fb_filter,synth.fx_b,-200.0
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_fb_fx_type,synth.fx_b,-4.5
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_mode,synth.fx_b,-200.0
+default,Bank F/FM Keys Pad Whl,synth.fx.mod2_enabled,synth.fx_b,-0.7
+default,Bank F/FM Keys Pad Whl,synth.fx.mod2_amount,synth.fx_b,-4.2
+default,Bank F/FM Keys Pad Whl,synth.fx.reverb_enabled,synth.fx_b,-1.0
+default,Bank F/FM Keys Pad Whl,synth.fx.reverb_amount,synth.fx_b,-1.0
+default,Bank F/FM Keys Pad Whl,synth.fx.delay_mix_morph,synth.fx_b,-16.0
+default,Bank F/FM Keys Pad Whl,synth.amp_velocity,synth.layer_c,-14.0
+default,Bank F/FM Keys Pad Whl,synth.detune,synth.layer_c,-10.6
+default,Bank F/FM Keys Pad Whl,synth.unison,synth.layer_c,-13.9
+default,Bank F/FM Keys Pad Whl,synth.filter_on,synth.layer_c,-11.5
+default,Bank F/FM Keys Pad Whl,synth.filter_env_amount,synth.layer_c,-12.6
+default,Bank F/FM Keys Pad Whl,synth.filter_resonance,synth.layer_c,-9.9
+default,Bank F/FM Keys Pad Whl,synth.filter_velocity,synth.layer_c,-24.5
+default,Bank F/FM Keys Pad Whl,synth.kb_track,synth.layer_c,-25.9
+default,Bank F/FM Keys Pad Whl,synth.lfo_amount,synth.layer_c,-23.4
+default,Bank F/FM Keys Pad Whl,synth.lfo_dest,synth.layer_c,-23.4
+default,Bank F/FM Keys Pad Whl,synth.osc_env_amount,synth.layer_c,-18.5
+default,Bank F/FM Keys Pad Whl,synth.osc_env_velocity,synth.layer_c,-33.2
+default,Bank F/FM Keys Pad Whl,synth.octave,synth.layer_c,-5.7
+default,Bank F/FM Keys Pad Whl,synth.filter_cutoff_morph,synth.layer_c,-22.9
+default,Bank F/FM Keys Pad Whl,synth.osc_ctrl_morph,synth.layer_c,-10.7
+default,Bank F/FM Keys Pad Whl,synth.fx.amp_enabled,synth.fx_c,-11.3
+default,Bank F/FM Keys Pad Whl,synth.fx.eq_bass_db,synth.fx_c,-11.3
+default,Bank F/FM Keys Pad Whl,synth.fx.mod1_enabled,synth.fx_c,-14.4
+default,Bank F/FM Keys Pad Whl,synth.fx.mod1_amount,synth.fx_c,-14.7
+default,Bank F/FM Keys Pad Whl,synth.fx.mod2_enabled,synth.fx_c,-6.0
+default,Bank F/FM Keys Pad Whl,synth.fx.mod2_amount,synth.fx_c,-9.8
+default,Bank F/FM Keys Pad Whl,synth.fx.reverb_enabled,synth.fx_c,-6.9
+default,Bank F/FM Keys Pad Whl,synth.fx.reverb_amount,synth.fx_c,-6.9
+default,Bank F/Time Warp Saw,synth.arp_enabled,synth.layer_a,-4.9
+default,Bank F/Time Warp Saw,synth.arp.mode,synth.layer_a,2.2
+default,Bank F/Time Warp Saw,synth.filter_on,synth.layer_a,7.2
+default,Bank F/Time Warp Saw,synth.kb_track,synth.layer_a,-7.2
+default,Bank F/Time Warp Saw,synth.lfo_amount,synth.layer_a,-2.8
+default,Bank F/Time Warp Saw,synth.lfo_dest,synth.layer_a,-2.8
+default,Bank F/Time Warp Saw,synth.osc_env_to_pitch,synth.layer_a,-200.0
+default,Bank F/Time Warp Saw,synth.level_morph,synth.layer_a,55.6
+default,Bank F/Time Warp Saw,synth.osc_env_amount_morph,synth.layer_a,2.4
+default,Bank F/Time Warp Saw,synth.fx.amp_enabled,synth.fx_a,4.2
+default,Bank F/Time Warp Saw,synth.fx.amp_drive,synth.fx_a,-11.4
+default,Bank F/Time Warp Saw,synth.fx.amp_type_new,synth.fx_a,1.0
+default,Bank F/Time Warp Saw,synth.fx.eq_bass_db,synth.fx_a,5.1
+default,Bank F/Time Warp Saw,synth.fx.eq_treble_db,synth.fx_a,-8.5
+default,Bank F/Time Warp Saw,synth.fx.comp_enabled,synth.fx_a,-4.2
+default,Bank F/Time Warp Saw,synth.fx.comp_amount,synth.fx_a,-4.2
+default,Bank F/Time Warp Saw,synth.fx.delay_enabled,synth.fx_a,-3.2
+default,Bank F/Time Warp Saw,synth.fx.delay_mix,synth.fx_a,-3.2
+default,Bank F/Time Warp Saw,synth.fx.delay_fb_fx_type,synth.fx_a,-200.0
+default,Bank F/Time Warp Saw,synth.fx.delay_mode,synth.fx_a,-3.1
+default,Bank F/Time Warp Saw,synth.fx.mod1_enabled,synth.fx_a,0.7
+default,Bank F/Time Warp Saw,synth.fx.mod1_amount,synth.fx_a,-0.0
+default,Bank F/Time Warp Saw,synth.fx.mod2_enabled,synth.fx_a,2.9
+default,Bank F/Time Warp Saw,synth.fx.mod2_amount,synth.fx_a,-0.8
+default,Bank F/Time Warp Saw,synth.fx.reverb_enabled,synth.fx_a,2.6
+default,Bank F/Time Warp Saw,synth.fx.reverb_amount,synth.fx_a,2.6
+default,Bank A/Filter Bank Ld,synth.amp_velocity,synth.layer_a,-19.9
+default,Bank A/Filter Bank Ld,synth.glide,synth.layer_a,0.9
+default,Bank A/Filter Bank Ld,synth.legato,synth.layer_a,0.5
+default,Bank A/Filter Bank Ld,synth.filter_on,synth.layer_a,0.7
+default,Bank A/Filter Bank Ld,synth.filter_env_amount,synth.layer_a,1.0
+default,Bank A/Filter Bank Ld,synth.filter_resonance,synth.layer_a,-2.2
+default,Bank A/Filter Bank Ld,synth.filter_velocity,synth.layer_a,0.4
+default,Bank A/Filter Bank Ld,synth.lfo_amount,synth.layer_a,1.1
+default,Bank A/Filter Bank Ld,synth.lfo_dest,synth.layer_a,1.1
+default,Bank A/Filter Bank Ld,synth.octave,synth.layer_a,-3.3
+default,Bank A/Filter Bank Ld,synth.fx.amp_enabled,synth.fx_a,-3.8
+default,Bank A/Filter Bank Ld,synth.fx.amp_drive,synth.fx_a,-4.3
+default,Bank A/Filter Bank Ld,synth.fx.eq_bass_db,synth.fx_a,-14.2
+default,Bank A/Filter Bank Ld,synth.fx.eq_mid_db,synth.fx_a,-24.9
+default,Bank A/Filter Bank Ld,synth.fx.eq_treble_db,synth.fx_a,-34.3
+default,Bank A/Filter Bank Ld,synth.fx.comp_enabled,synth.fx_a,-8.7
+default,Bank A/Filter Bank Ld,synth.fx.comp_amount,synth.fx_a,-8.7
+default,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_a,-200.0
+default,Bank A/Filter Bank Ld,synth.fx.delay_enabled,synth.fx_a,-30.8
+default,Bank A/Filter Bank Ld,synth.fx.delay_mix,synth.fx_a,-30.8
+default,Bank A/Filter Bank Ld,synth.fx.delay_feedback,synth.fx_a,-41.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_fb_filter,synth.fx_a,-38.1
+default,Bank A/Filter Bank Ld,synth.fx.delay_mode,synth.fx_a,-58.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_ping_pong,synth.fx_a,-39.5
+default,Bank A/Filter Bank Ld,synth.amp_velocity,synth.layer_b,-24.8
+default,Bank A/Filter Bank Ld,synth.glide,synth.layer_b,-7.2
+default,Bank A/Filter Bank Ld,synth.legato,synth.layer_b,-6.9
+default,Bank A/Filter Bank Ld,synth.filter_on,synth.layer_b,-5.7
+default,Bank A/Filter Bank Ld,synth.filter_env_amount,synth.layer_b,-6.4
+default,Bank A/Filter Bank Ld,synth.filter_resonance,synth.layer_b,-10.1
+default,Bank A/Filter Bank Ld,synth.filter_velocity,synth.layer_b,-8.1
+default,Bank A/Filter Bank Ld,synth.lfo_amount,synth.layer_b,-6.2
+default,Bank A/Filter Bank Ld,synth.lfo_dest,synth.layer_b,-6.2
+default,Bank A/Filter Bank Ld,synth.octave,synth.layer_b,-9.9
+default,Bank A/Filter Bank Ld,synth.fx.amp_enabled,synth.fx_b,-10.3
+default,Bank A/Filter Bank Ld,synth.fx.amp_drive,synth.fx_b,-10.4
+default,Bank A/Filter Bank Ld,synth.fx.eq_bass_db,synth.fx_b,-31.3
+default,Bank A/Filter Bank Ld,synth.fx.eq_mid_db,synth.fx_b,-32.9
+default,Bank A/Filter Bank Ld,synth.fx.eq_treble_db,synth.fx_b,-34.8
+default,Bank A/Filter Bank Ld,synth.fx.comp_enabled,synth.fx_b,-16.6
+default,Bank A/Filter Bank Ld,synth.fx.comp_amount,synth.fx_b,-16.6
+default,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_b,-200.0
+default,Bank A/Filter Bank Ld,synth.fx.delay_enabled,synth.fx_b,-40.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_mix,synth.fx_b,-40.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_feedback,synth.fx_b,-51.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_fb_filter,synth.fx_b,-41.0
+default,Bank A/Filter Bank Ld,synth.fx.delay_mode,synth.fx_b,-68.7
+default,Bank A/Filter Bank Ld,synth.fx.delay_ping_pong,synth.fx_b,-53.6
+default,Bank A/Filter Bank Ld,synth.amp_velocity,synth.layer_c,-29.3
+default,Bank A/Filter Bank Ld,synth.glide,synth.layer_c,-11.9
+default,Bank A/Filter Bank Ld,synth.legato,synth.layer_c,-10.5
+default,Bank A/Filter Bank Ld,synth.filter_on,synth.layer_c,-7.1
+default,Bank A/Filter Bank Ld,synth.filter_env_amount,synth.layer_c,-10.4
+default,Bank A/Filter Bank Ld,synth.filter_resonance,synth.layer_c,-14.8
+default,Bank A/Filter Bank Ld,synth.filter_velocity,synth.layer_c,-13.0
+default,Bank A/Filter Bank Ld,synth.lfo_amount,synth.layer_c,-10.4
+default,Bank A/Filter Bank Ld,synth.lfo_dest,synth.layer_c,-10.4
+default,Bank A/Filter Bank Ld,synth.octave,synth.layer_c,-14.3
+default,Bank A/Filter Bank Ld,synth.fx.amp_enabled,synth.fx_c,-12.8
+default,Bank A/Filter Bank Ld,synth.fx.amp_drive,synth.fx_c,-12.9
+default,Bank A/Filter Bank Ld,synth.fx.eq_bass_db,synth.fx_c,-45.4
+default,Bank A/Filter Bank Ld,synth.fx.eq_mid_db,synth.fx_c,-47.3
+default,Bank A/Filter Bank Ld,synth.fx.eq_treble_db,synth.fx_c,-36.9
+default,Bank A/Filter Bank Ld,synth.fx.comp_enabled,synth.fx_c,-21.5
+default,Bank A/Filter Bank Ld,synth.fx.comp_amount,synth.fx_c,-21.5
+default,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_c,-200.0
+default,Bank A/Filter Bank Ld,synth.fx.delay_enabled,synth.fx_c,-49.1
+default,Bank A/Filter Bank Ld,synth.fx.delay_mix,synth.fx_c,-49.1
+default,Bank A/Filter Bank Ld,synth.fx.delay_feedback,synth.fx_c,-62.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_fb_filter,synth.fx_c,-44.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_mode,synth.fx_c,-80.2
+default,Bank A/Filter Bank Ld,synth.fx.delay_ping_pong,synth.fx_c,-57.5
+default,Bank A/Space Drama II,organ.layer_a_octave,organ,-6.2
+default,Bank A/Space Drama II,organ.fx.mod2_enabled,organ.fx,-0.5
+default,Bank A/Space Drama II,organ.fx.mod2_amount,organ.fx,-9.1
+default,Bank A/Space Drama II,organ.fx.reverb_enabled,organ.fx,-0.1
+default,Bank A/Space Drama II,organ.fx.reverb_amount,organ.fx,-0.1
+default,Bank A/Space Drama II,synth.amp_velocity,synth.layer_a,-17.0
+default,Bank A/Space Drama II,synth.filter_on,synth.layer_a,-12.0
+default,Bank A/Space Drama II,synth.filter_resonance,synth.layer_a,-2.5
+default,Bank A/Space Drama II,synth.lfo_amount,synth.layer_a,-19.0
+default,Bank A/Space Drama II,synth.lfo_dest,synth.layer_a,-19.0
+default,Bank A/Space Drama II,synth.fx.amp_enabled,synth.fx_a,-24.6
+default,Bank A/Space Drama II,synth.fx.amp_type_new,synth.fx_a,-13.4
+default,Bank A/Space Drama II,synth.fx.eq_treble_db,synth.fx_a,-24.6
+default,Bank A/Space Drama II,synth.fx.mod2_enabled,synth.fx_a,-1.5
+default,Bank A/Space Drama II,synth.fx.mod2_amount,synth.fx_a,-4.5
+default,Bank A/Space Drama II,synth.fx.reverb_enabled,synth.fx_a,-1.8
+default,Bank A/Space Drama II,synth.fx.reverb_amount,synth.fx_a,-1.8
+default,Bank A/Space Drama II,synth.vibrato_mode,synth.layer_b,-200.0
+default,Bank A/Space Drama II,synth.glide,synth.layer_b,-3.1
+default,Bank A/Space Drama II,synth.mono,synth.layer_b,-0.6
+default,Bank A/Space Drama II,synth.voice_priority,synth.layer_b,-6.4
+default,Bank A/Space Drama II,synth.filter_on,synth.layer_b,-5.8
+default,Bank A/Space Drama II,synth.filter_drive,synth.layer_b,-23.7
+default,Bank A/Space Drama II,synth.filter_env_amount,synth.layer_b,-1.8
+default,Bank A/Space Drama II,synth.filter_resonance,synth.layer_b,-6.9
+default,Bank A/Space Drama II,synth.kb_track,synth.layer_b,-7.8
+default,Bank A/Space Drama II,synth.lfo_amount,synth.layer_b,-7.5
+default,Bank A/Space Drama II,synth.lfo_dest,synth.layer_b,-7.5
+default,Bank A/Space Drama II,synth.fx.eq_bass_db,synth.fx_b,-200.0
+default,Bank A/Space Drama II,synth.fx.eq_mid_db,synth.fx_b,-200.0
+default,Bank A/Space Drama II,synth.fx.eq_treble_db,synth.fx_b,-200.0
+default,Bank A/Space Drama II,synth.fx.reverb_enabled,synth.fx_b,-1.9
+default,Bank A/Space Drama II,synth.fx.reverb_amount,synth.fx_b,-1.9
+default,Bank B/Detuned Fanfare,synth.amp_velocity,synth.layer_a,-14.4
+default,Bank B/Detuned Fanfare,synth.unison,synth.layer_a,-1.2
+default,Bank B/Detuned Fanfare,synth.filter_drive,synth.layer_a,-15.2
+default,Bank B/Detuned Fanfare,synth.filter_env_amount,synth.layer_a,-2.3
+default,Bank B/Detuned Fanfare,synth.filter_resonance,synth.layer_a,-12.7
+default,Bank B/Detuned Fanfare,synth.osc_env_amount,synth.layer_a,-31.8
+default,Bank B/Detuned Fanfare,synth.osc_env_to_pitch,synth.layer_a,-31.8
+default,Bank B/Detuned Fanfare,synth.pitch_fine_cents,synth.layer_a,-0.5
+default,Bank B/Detuned Fanfare,synth.fx.amp_enabled,synth.fx_a,-15.9
+default,Bank B/Detuned Fanfare,synth.fx.eq_bass_db,synth.fx_a,-15.9
+default,Bank B/Detuned Fanfare,synth.fx.eq_mid_db,synth.fx_a,-23.0
+default,Bank B/Detuned Fanfare,synth.fx.eq_treble_db,synth.fx_a,-22.6
+default,Bank B/Detuned Fanfare,synth.fx.reverb_enabled,synth.fx_a,0.2
+default,Bank B/Detuned Fanfare,synth.fx.reverb_amount,synth.fx_a,0.2
+default,Bank B/Detuned Fanfare,synth.fx.reverb_color,synth.fx_a,-24.2
+default,Bank B/Detuned Fanfare,synth.amp_velocity,synth.layer_b,-14.7
+default,Bank B/Detuned Fanfare,synth.filter_drive,synth.layer_b,-14.6
+default,Bank B/Detuned Fanfare,synth.filter_env_amount,synth.layer_b,-1.1
+default,Bank B/Detuned Fanfare,synth.filter_resonance,synth.layer_b,-12.7
+default,Bank B/Detuned Fanfare,synth.osc_env_amount,synth.layer_b,-31.7
+default,Bank B/Detuned Fanfare,synth.osc_env_to_pitch,synth.layer_b,-31.7
+default,Bank B/Detuned Fanfare,synth.pitch_fine_cents,synth.layer_b,-0.1
+default,Bank B/Detuned Fanfare,synth.fx.amp_enabled,synth.fx_b,-14.7
+default,Bank B/Detuned Fanfare,synth.fx.eq_bass_db,synth.fx_b,-14.7
+default,Bank B/Detuned Fanfare,synth.fx.eq_mid_db,synth.fx_b,-22.9
+default,Bank B/Detuned Fanfare,synth.fx.eq_treble_db,synth.fx_b,-22.5
+default,Bank B/Detuned Fanfare,synth.fx.reverb_enabled,synth.fx_b,1.2
+default,Bank B/Detuned Fanfare,synth.fx.reverb_amount,synth.fx_b,1.2
+default,Bank B/Detuned Fanfare,synth.fx.reverb_color,synth.fx_b,-22.6
+default,Bank B/Q and A,piano.fx.eq_bass_db,piano.fx_a,-200.0
+default,Bank B/Q and A,piano.fx.eq_mid_db,piano.fx_a,-200.0
+default,Bank B/Q and A,piano.fx.eq_treble_db,piano.fx_a,-200.0
+default,Bank B/Q and A,piano.fx.mod2_enabled,piano.fx_a,0.8
+default,Bank B/Q and A,piano.fx.mod2_amount,piano.fx_a,1.0
+default,Bank B/Q and A,piano.fx.amp_enabled,piano.fx_b,-0.8
+default,Bank B/Q and A,piano.fx.amp_type_new,piano.fx_b,-0.8
+default,Bank B/Q and A,piano.fx.comp_enabled,piano.fx_b,-8.2
+default,Bank B/Q and A,piano.fx.comp_amount,piano.fx_b,-8.2
+default,Bank B/Q and A,piano.fx.delay_enabled,piano.fx_b,-0.9
+default,Bank B/Q and A,piano.fx.delay_mix,piano.fx_b,-0.6
+default,Bank B/Q and A,piano.fx.delay_fb_fx_type,piano.fx_b,0.0
+default,Bank C/Dance Lead,synth.detune,synth.layer_a,-0.1
+default,Bank C/Dance Lead,synth.unison,synth.layer_a,-6.9
+default,Bank C/Dance Lead,synth.glide,synth.layer_a,1.8
+default,Bank C/Dance Lead,synth.mono,synth.layer_a,3.4
+default,Bank C/Dance Lead,synth.kb_track,synth.layer_a,-19.9
+default,Bank C/Dance Lead,synth.lfo_amount,synth.layer_a,-200.0
+default,Bank C/Dance Lead,synth.fx.amp_enabled,synth.fx_a,0.4
+default,Bank C/Dance Lead,synth.fx.amp_type_new,synth.fx_a,-0.3
+default,Bank C/Dance Lead,synth.fx.eq_mid_db,synth.fx_a,-15.2
+default,Bank C/Dance Lead,synth.fx.delay_enabled,synth.fx_a,-11.8
+default,Bank C/Dance Lead,synth.fx.delay_mix,synth.fx_a,-11.8
+default,Bank C/Dance Lead,synth.fx.delay_feedback,synth.fx_a,-30.2
+default,Bank C/Dance Lead,synth.fx.delay_clock_sync,synth.fx_a,-8.8
+default,Bank C/Dance Lead,synth.fx.delay_mode,synth.fx_a,-10.6
+default,Bank C/Dance Lead,synth.fx.mod1_enabled,synth.fx_a,-4.8
+default,Bank C/Dance Lead,synth.fx.mod1_amount,synth.fx_a,-7.6
+default,Bank C/Dance Lead,synth.fx.mod1_clock_sync,synth.fx_a,-12.4
+default,Bank C/Dance Lead,synth.fx.reverb_color,synth.fx_a,-25.0
+default,Bank C/Dance Lead,synth.fx.eq_mid_freq_morph,synth.fx_a,3.5
+default,Bank C/Dance Lead,synth.detune,synth.layer_b,-8.8
+default,Bank C/Dance Lead,synth.unison,synth.layer_b,-13.9
+default,Bank C/Dance Lead,synth.glide,synth.layer_b,-6.9
+default,Bank C/Dance Lead,synth.mono,synth.layer_b,-4.3
+default,Bank C/Dance Lead,synth.kb_track,synth.layer_b,-28.5
+default,Bank C/Dance Lead,synth.lfo_amount,synth.layer_b,-200.0
+default,Bank C/Dance Lead,synth.octave,synth.layer_b,-5.9
+default,Bank C/Dance Lead,synth.fx.amp_enabled,synth.fx_b,-6.2
+default,Bank C/Dance Lead,synth.fx.amp_type_new,synth.fx_b,-6.2
+default,Bank C/Dance Lead,synth.fx.eq_mid_db,synth.fx_b,-14.1
+default,Bank C/Dance Lead,synth.fx.delay_enabled,synth.fx_b,-18.5
+default,Bank C/Dance Lead,synth.fx.delay_mix,synth.fx_b,-18.5
+default,Bank C/Dance Lead,synth.fx.delay_feedback,synth.fx_b,-37.2
+default,Bank C/Dance Lead,synth.fx.delay_clock_sync,synth.fx_b,-16.4
+default,Bank C/Dance Lead,synth.fx.delay_mode,synth.fx_b,-17.6
+default,Bank C/Dance Lead,synth.fx.mod1_enabled,synth.fx_b,-12.3
+default,Bank C/Dance Lead,synth.fx.mod1_amount,synth.fx_b,-14.3
+default,Bank C/Dance Lead,synth.fx.mod1_clock_sync,synth.fx_b,-19.9
+default,Bank C/Dance Lead,synth.fx.reverb_color,synth.fx_b,-32.7
+default,Bank C/Dance Lead,synth.fx.eq_mid_freq_morph,synth.fx_b,-3.8
+default,Bank C/Dance Lead,synth.detune,synth.layer_c,-8.0
+default,Bank C/Dance Lead,synth.unison,synth.layer_c,-16.2
+default,Bank C/Dance Lead,synth.glide,synth.layer_c,-9.1
+default,Bank C/Dance Lead,synth.mono,synth.layer_c,-5.3
+default,Bank C/Dance Lead,synth.kb_track,synth.layer_c,-27.0
+default,Bank C/Dance Lead,synth.lfo_amount,synth.layer_c,-200.0
+default,Bank C/Dance Lead,synth.octave,synth.layer_c,-6.3
+default,Bank C/Dance Lead,synth.fx.amp_enabled,synth.fx_c,-7.7
+default,Bank C/Dance Lead,synth.fx.amp_type_new,synth.fx_c,-8.6
+default,Bank C/Dance Lead,synth.fx.eq_mid_db,synth.fx_c,-29.8
+default,Bank C/Dance Lead,synth.fx.delay_enabled,synth.fx_c,-21.5
+default,Bank C/Dance Lead,synth.fx.delay_mix,synth.fx_c,-21.5
+default,Bank C/Dance Lead,synth.fx.delay_feedback,synth.fx_c,-40.3
+default,Bank C/Dance Lead,synth.fx.delay_clock_sync,synth.fx_c,-18.6
+default,Bank C/Dance Lead,synth.fx.delay_mode,synth.fx_c,-20.3
+default,Bank C/Dance Lead,synth.fx.mod1_enabled,synth.fx_c,-12.6
+default,Bank C/Dance Lead,synth.fx.mod1_amount,synth.fx_c,-15.9
+default,Bank C/Dance Lead,synth.fx.mod1_clock_sync,synth.fx_c,-21.0
+default,Bank C/Dance Lead,synth.fx.reverb_color,synth.fx_c,-33.8
+default,Bank C/Dance Lead,synth.fx.eq_mid_freq_morph,synth.fx_c,-4.7
+default,Bank C/Powerful Upright,piano.fx.reverb_enabled,piano.fx_a,3.7
+default,Bank C/Powerful Upright,piano.fx.reverb_amount,piano.fx_a,3.7
+default,Bank D/Amped Phase Clav,piano.fx.amp_enabled,piano.fx_a,1.8
+default,Bank D/Amped Phase Clav,piano.fx.amp_drive,piano.fx_a,-13.8
+default,Bank D/Amped Phase Clav,piano.fx.amp_type_new,piano.fx_a,1.8
+default,Bank D/Amped Phase Clav,piano.fx.eq_mid_db,piano.fx_a,-16.3
+default,Bank D/Amped Phase Clav,piano.fx.eq_treble_db,piano.fx_a,-16.1
+default,Bank D/Amped Phase Clav,piano.fx.mod2_enabled,piano.fx_a,2.5
+default,Bank D/Amped Phase Clav,piano.fx.mod2_amount,piano.fx_a,-2.2
+default,Bank D/Amped Phase Clav,piano.fx.reverb_enabled,piano.fx_a,1.3
+default,Bank D/Amped Phase Clav,piano.fx.reverb_amount,piano.fx_a,1.3
+default,Bank D/Amped Phase Clav,piano.fx.reverb_color,piano.fx_a,-45.9
+default,Bank D/Melody Pad,synth.vibrato_mode,synth.layer_a,-9.7
+default,Bank D/Melody Pad,synth.filter_velocity,synth.layer_a,-3.5
+default,Bank D/Melody Pad,synth.fx.eq_bass_db,synth.fx_a,-4.9
+default,Bank D/Melody Pad,synth.fx.eq_mid_db,synth.fx_a,-11.2
+default,Bank D/Melody Pad,synth.fx.delay_enabled,synth.fx_a,-20.9
+default,Bank D/Melody Pad,synth.fx.delay_mix,synth.fx_a,-20.9
+default,Bank D/Melody Pad,synth.fx.delay_feedback,synth.fx_a,-31.3
+default,Bank D/Melody Pad,synth.fx.delay_mode,synth.fx_a,-21.4
+default,Bank D/Melody Pad,synth.fx.mod2_enabled,synth.fx_a,1.5
+default,Bank D/Melody Pad,synth.fx.mod2_amount,synth.fx_a,-0.8
+default,Bank D/Melody Pad,synth.fx.reverb_color,synth.fx_a,-12.1
+default,Bank D/Melody Pad,synth.amp_velocity,synth.layer_b,-20.0
+default,Bank D/Melody Pad,synth.detune,synth.layer_b,-9.5
+default,Bank D/Melody Pad,synth.unison,synth.layer_b,-5.3
+default,Bank D/Melody Pad,synth.filter_velocity,synth.layer_b,-23.3
+default,Bank D/Melody Pad,synth.lfo_dest,synth.layer_b,-11.8
+default,Bank D/Melody Pad,synth.fx.amp_type_new,synth.fx_b,-16.0
+default,Bank D/Melody Pad,synth.fx.eq_bass_db,synth.fx_b,-16.2
+default,Bank D/Melody Pad,synth.fx.mod1_enabled,synth.fx_b,-17.2
+default,Bank D/Melody Pad,synth.fx.mod1_amount,synth.fx_b,-18.2
+default,Bank D/Melody Pad,synth.amp_velocity,synth.layer_c,-23.0
+default,Bank D/Melody Pad,synth.detune,synth.layer_c,-18.1
+default,Bank D/Melody Pad,synth.unison,synth.layer_c,-10.7
+default,Bank D/Melody Pad,synth.filter_velocity,synth.layer_c,-22.7
+default,Bank D/Melody Pad,synth.osc_env_amount,synth.layer_c,-18.0
+default,Bank D/Melody Pad,synth.fx.amp_type_new,synth.fx_c,-21.3
+default,Bank D/Melody Pad,synth.fx.eq_bass_db,synth.fx_c,-15.6
+default,Bank D/Melody Pad,synth.fx.eq_mid_db,synth.fx_c,-12.2
+default,Bank D/Melody Pad,synth.fx.mod2_enabled,synth.fx_c,-9.1
+default,Bank D/Melody Pad,synth.fx.mod2_amount,synth.fx_c,-14.5
+default,Bank D/White Chorus,piano.fx.amp_enabled,piano.fx_a,-6.2
+default,Bank D/White Chorus,piano.fx.eq_bass_db,piano.fx_a,-13.6
+default,Bank D/White Chorus,piano.fx.eq_mid_db,piano.fx_a,-10.3
+default,Bank D/White Chorus,piano.fx.eq_treble_db,piano.fx_a,-32.7
+default,Bank D/White Chorus,piano.fx.mod2_enabled,piano.fx_a,4.3
+default,Bank D/White Chorus,piano.fx.mod2_amount,piano.fx_a,-8.7
+default,Bank D/White Chorus,piano.fx.reverb_enabled,piano.fx_a,4.7
+default,Bank D/White Chorus,piano.fx.reverb_amount,piano.fx_a,4.7
+default,Bank D/White Chorus,piano.fx.reverb_color,piano.fx_a,-33.3
+default,Bank E/J3 Grand Layers,piano.fx.comp_enabled,piano.fx_a,-35.3
+default,Bank E/J3 Grand Layers,piano.fx.comp_amount,piano.fx_a,-35.3
+default,Bank E/J3 Grand Layers,piano.fx.reverb_enabled,piano.fx_a,4.6
+default,Bank E/J3 Grand Layers,piano.fx.reverb_amount,piano.fx_a,4.6
+default,Bank E/Velour Uprights,piano.fx.comp_enabled,piano.fx_a,-25.3
+default,Bank E/Velour Uprights,piano.fx.comp_amount,piano.fx_a,-25.3
+default,Bank E/Velour Uprights,piano.fx.amp_enabled,piano.fx_b,-13.6
+default,Bank E/Velour Uprights,piano.fx.eq_mid_db,piano.fx_b,-22.1
+default,Bank E/Velour Uprights,piano.fx.eq_treble_db,piano.fx_b,-18.6
+default,Bank E/Velour Uprights,piano.fx.mod2_enabled,piano.fx_b,-8.9
+default,Bank E/Velour Uprights,piano.fx.mod2_amount,piano.fx_b,-12.3
+default,Bank E/Velour Uprights,piano.fx.reverb_enabled,piano.fx_b,-9.1
+default,Bank E/Velour Uprights,piano.fx.reverb_amount,piano.fx_b,-9.1
+default,Bank F/Dreamy Syn Tines,synth.amp_velocity,synth.layer_a,-12.3
+default,Bank F/Dreamy Syn Tines,synth.filter_velocity,synth.layer_a,-7.1
+default,Bank F/Dreamy Syn Tines,synth.lfo_dest,synth.layer_a,-200.0
+default,Bank F/Dreamy Syn Tines,synth.fx.amp_type_new,synth.fx_a,-11.1
+default,Bank F/Dreamy Syn Tines,synth.fx.eq_bass_db,synth.fx_a,-9.0
+default,Bank F/Slow Motion Pad,synth.detune,synth.layer_a,0.9
+default,Bank F/Slow Motion Pad,synth.unison,synth.layer_a,-0.0
+default,Bank F/Slow Motion Pad,synth.filter_drive,synth.layer_a,-7.3
+default,Bank A/Bubbles Mk I,piano.fx.mod1_enabled,piano.fx_a,0.7
+default,Bank A/Bubbles Mk I,piano.fx.mod1_amount,piano.fx_a,-5.1
+default,Bank A/Bubbles Mk I,piano.fx.reverb_enabled,piano.fx_a,4.1
+default,Bank A/Bubbles Mk I,piano.fx.reverb_amount,piano.fx_a,4.1
+default,Bank A/Sidechain Whl II,synth.detune,synth.layer_a,-3.5
+default,Bank A/Sidechain Whl II,synth.unison,synth.layer_a,-12.8
+default,Bank A/Sidechain Whl II,synth.vibrato_mode,synth.layer_a,-2.0
+default,Bank A/Sidechain Whl II,synth.filter_resonance,synth.layer_a,-24.9
+default,Bank A/Sidechain Whl II,synth.filter_cutoff_morph,synth.layer_a,-8.6
+default,Bank A/Sidechain Whl II,synth.fx.mod1_enabled,synth.fx_a,-5.0
+default,Bank A/Sidechain Whl II,synth.fx.mod1_amount,synth.fx_a,-5.1
+default,Bank A/Sidechain Whl II,synth.fx.mod1_clock_sync,synth.fx_a,-9.5
+default,Bank A/Sidechain Whl II,piano.fx.amp_enabled,piano.fx_a,2.6
+default,Bank A/Sidechain Whl II,piano.fx.amp_type_new,piano.fx_a,2.1
+default,Bank A/Sidechain Whl II,piano.fx.eq_mid_db,piano.fx_a,-9.7
+default,Bank A/Sidechain Whl II,piano.fx.comp_enabled,piano.fx_a,-5.9
+default,Bank A/Sidechain Whl II,piano.fx.comp_amount,piano.fx_a,-5.9
+default,Bank A/Sidechain Whl II,piano.fx.delay_enabled,piano.fx_a,-4.2
+default,Bank A/Sidechain Whl II,piano.fx.delay_mix,piano.fx_a,-14.2
+default,Bank A/Sidechain Whl II,piano.fx.delay_feedback,piano.fx_a,-15.9
+default,Bank A/Sidechain Whl II,piano.fx.delay_clock_sync,piano.fx_a,-10.4
+default,Bank A/Sidechain Whl II,piano.fx.delay_fb_filter,piano.fx_a,-21.1
+default,Bank A/Sidechain Whl II,piano.fx.delay_fb_fx_type,piano.fx_a,-4.4
+default,Bank A/Sidechain Whl II,piano.fx.mod1_enabled,piano.fx_a,-5.7
+default,Bank A/Sidechain Whl II,piano.fx.mod1_amount,piano.fx_a,-6.6
+default,Bank A/Sidechain Whl II,piano.fx.mod1_clock_sync,piano.fx_a,-10.6
+default,Bank A/Sidechain Whl II,piano.fx.reverb_enabled,piano.fx_a,2.7
+default,Bank A/Sidechain Whl II,piano.fx.reverb_amount,piano.fx_a,2.7
+default,Bank B/Chorus Caster,synth.amp_velocity,synth.layer_a,-6.5
+default,Bank B/Chorus Caster,synth.fx.eq_mid_db,synth.fx_a,-200.0
+default,Bank B/Chorus Caster,synth.fx.comp_enabled,synth.fx_a,-14.8
+default,Bank B/Chorus Caster,synth.fx.comp_amount,synth.fx_a,-14.8
+default,Bank B/Chorus Caster,synth.fx.delay_enabled,synth.fx_a,-11.9
+default,Bank B/Chorus Caster,synth.fx.delay_mix,synth.fx_a,-11.9
+default,Bank B/Chorus Caster,synth.fx.delay_feedback,synth.fx_a,-21.4
+default,Bank B/Chorus Caster,synth.fx.delay_mode,synth.fx_a,-38.4
+default,Bank B/Chorus Caster,synth.fx.mod2_enabled,synth.fx_a,3.7
+default,Bank B/Chorus Caster,synth.fx.mod2_amount,synth.fx_a,-2.3
+default,Bank B/Lush 12db Pad,synth.vibrato_mode,synth.layer_a,1.9
+default,Bank B/Lush 12db Pad,synth.filter_drive,synth.layer_a,-11.7
+default,Bank B/Lush 12db Pad,synth.filter_resonance,synth.layer_a,-16.8
+default,Bank B/Lush 12db Pad,synth.fx.delay_enabled,synth.fx_a,-7.1
+default,Bank B/Lush 12db Pad,synth.fx.delay_mix,synth.fx_a,-7.1
+default,Bank B/Lush 12db Pad,synth.fx.delay_fb_fx_type,synth.fx_a,-200.0
+default,Bank B/Lush 12db Pad,synth.fx.delay_mode,synth.fx_a,-6.9
+default,Bank B/Lush 12db Pad,synth.fx.mod1_enabled,synth.fx_a,-10.9
+default,Bank B/Lush 12db Pad,synth.fx.mod1_amount,synth.fx_a,-12.1
+default,Bank B/Lush 12db Pad,synth.fx.reverb_color,synth.fx_a,-17.3
+default,Bank C/Bounce Clav,global.global_fx.compressor,global,-200.0
+default,Bank C/Bounce Clav,global.global_fx.delay,global,-200.0
+default,Bank C/Bounce Clav,global.global_fx.reverb,global,-200.0
+default,Bank C/Bounce Clav,synth.detune,synth.layer_a,-2.3
+default,Bank C/Bounce Clav,synth.vibrato_mode,synth.layer_a,-0.6
+default,Bank C/Bounce Clav,synth.glide,synth.layer_a,-200.0
+default,Bank C/Bounce Clav,synth.filter_velocity,synth.layer_a,-5.9
+default,Bank C/Bounce Clav,synth.osc_env_amount,synth.layer_a,-40.3
+default,Bank C/Bounce Clav,synth.osc_env_to_pitch,synth.layer_a,-39.8
+default,Bank C/Bounce Clav,synth.osc_env_velocity,synth.layer_a,-43.1
+default,Bank C/Bounce Clav,synth.fx.amp_type_new,synth.fx_a,-21.8
+default,Bank C/Bounce Clav,synth.fx.comp_enabled,synth.fx_a,-13.0
+default,Bank C/Bounce Clav,synth.fx.comp_amount,synth.fx_a,-13.0
+default,Bank C/Bounce Clav,synth.fx.comp_fast,synth.fx_a,-18.1
+default,Bank C/Bounce Clav,synth.fx.delay_enabled,synth.fx_a,-24.7
+default,Bank C/Bounce Clav,synth.fx.delay_mix,synth.fx_a,-24.7
+default,Bank C/Bounce Clav,synth.fx.delay_fb_fx_type,synth.fx_a,-24.9
+default,Bank C/Bounce Clav,synth.fx.delay_mode,synth.fx_a,-24.9
+default,Bank C/Bounce Clav,piano.fx.amp_enabled,piano.fx_a,0.5
+default,Bank C/Bounce Clav,piano.fx.amp_type_new,piano.fx_a,0.5
+default,Bank C/Bounce Clav,piano.fx.comp_enabled,piano.fx_a,-5.2
+default,Bank C/Bounce Clav,piano.fx.comp_amount,piano.fx_a,-5.2
+default,Bank C/Bounce Clav,piano.fx.comp_fast,piano.fx_a,-50.6
+default,Bank C/Bounce Clav,piano.fx.delay_enabled,piano.fx_a,-26.4
+default,Bank C/Bounce Clav,piano.fx.delay_mix,piano.fx_a,-26.4
+default,Bank C/Bounce Clav,piano.fx.delay_fb_fx_type,piano.fx_a,-26.0
+default,Bank C/Bounce Clav,piano.fx.delay_mode,piano.fx_a,-25.0
+default,Bank C/Bounce Clav,piano.fx.mod1_enabled,piano.fx_a,1.0
+default,Bank C/Bounce Clav,piano.fx.mod1_amount,piano.fx_a,-8.9
+default,Bank C/Bounce Clav,piano.fx.mod2_enabled,piano.fx_a,1.8
+default,Bank C/Bounce Clav,piano.fx.mod2_amount,piano.fx_a,-4.4
+default,Bank C/Orchestra Pd Whl,global.global_fx.reverb,global,-200.0
+default,Bank C/Orchestra Pd Whl,synth.amp_velocity,synth.layer_a,-7.5
+default,Bank C/Orchestra Pd Whl,synth.raw.smp_dynamic,synth.layer_a,-19.9
+default,Bank C/Orchestra Pd Whl,synth.filter_cutoff_morph,synth.layer_a,-3.5
+default,Bank C/Orchestra Pd Whl,synth.amp_velocity,synth.layer_b,-15.8
+default,Bank C/Orchestra Pd Whl,synth.amp_velocity,synth.layer_c,-19.8
+default,Bank C/Orchestra Pd Whl,synth.octave,synth.layer_c,-6.8
+default,Bank C/Orchestra Pd Whl,synth.raw.smp_dynamic,synth.layer_c,-200.0
+default,Bank C/Orchestra Pd Whl,synth.filter_cutoff_morph,synth.layer_c,-12.6
+default,Bank D/HP Splash Whl,synth.detune,synth.layer_a,4.7
+default,Bank D/HP Splash Whl,synth.unison,synth.layer_a,-8.5
+default,Bank D/HP Splash Whl,synth.fx.amp_type_new,synth.fx_a,2.3
+default,Bank D/HP Splash Whl,synth.fx.delay_enabled,synth.fx_a,-2.6
+default,Bank D/HP Splash Whl,synth.fx.delay_mix,synth.fx_a,-5.1
+default,Bank D/HP Splash Whl,synth.fx.delay_feedback,synth.fx_a,-12.0
+default,Bank D/HP Splash Whl,synth.fx.delay_clock_sync,synth.fx_a,-2.0
+default,Bank D/HP Splash Whl,synth.fx.delay_fb_filter,synth.fx_a,-9.7
+default,Bank D/HP Splash Whl,synth.fx.delay_fb_fx_type,synth.fx_a,-4.2
+default,Bank D/HP Splash Whl,synth.fx.delay_ping_pong,synth.fx_a,-12.3
+default,Bank D/HP Splash Whl,synth.fx.eq_mid_freq_morph,synth.fx_a,-5.9
+default,Bank D/HP Splash Whl,synth.detune,synth.layer_b,-20.7
+default,Bank D/HP Splash Whl,synth.vibrato_mode,synth.layer_b,-17.5
+default,Bank D/HP Splash Whl,synth.osc_ctrl_morph,synth.layer_b,-15.2
+default,Bank D/HP Splash Whl,synth.fx.mod2_enabled,synth.fx_b,-15.1
+default,Bank D/HP Splash Whl,synth.fx.mod2_amount,synth.fx_b,-30.5
+default,Bank D/Super Org Punch,synth.unison,synth.layer_a,-5.0
+default,Bank D/Super Org Punch,synth.filter_velocity,synth.layer_a,-23.2
+default,Bank D/Super Org Punch,synth.fx.amp_type_new,synth.fx_a,-24.3
+default,Bank D/Super Org Punch,synth.fx.mod2_enabled,synth.fx_a,3.4
+default,Bank D/Super Org Punch,synth.fx.mod2_amount,synth.fx_a,-4.3
+default,Bank E/Forlorn Whl,global.global_fx.reverb,global,-200.0
+default,Bank E/Forlorn Whl,synth.unison,synth.layer_a,-8.0
+default,Bank E/Forlorn Whl,synth.octave,synth.layer_a,-9.7
+default,Bank E/Square Shape Pad,synth.vibrato_mode,synth.layer_a,1.3
+default,Bank E/Square Shape Pad,synth.filter_drive,synth.layer_a,-13.2
+default,Bank E/Square Shape Pad,synth.osc_env_to_pitch,synth.layer_a,-200.0
+default,Bank E/Square Shape Pad,synth.fx.amp_type_new,synth.fx_a,-200.0
+default,Bank E/Square Shape Pad,synth.fx.delay_mix,synth.fx_a,-4.3
+default,Bank E/Square Shape Pad,synth.fx.delay_fb_fx_type,synth.fx_a,-200.0
+default,Bank E/Square Shape Pad,synth.fx.delay_mode,synth.fx_a,-3.5
+default,Bank E/Square Shape Pad,synth.fx.mod1_enabled,synth.fx_a,-12.9
+default,Bank E/Square Shape Pad,synth.fx.mod1_amount,synth.fx_a,-16.7
+default,Bank F/Chamber Upright,piano.fx.delay_enabled,piano.fx_a,-5.8
+default,Bank F/Chamber Upright,piano.fx.delay_mix,piano.fx_a,-5.8
+default,Bank F/Chamber Upright,piano.fx.delay_fb_filter,piano.fx_a,-9.9
+default,Bank F/Chamber Upright,piano.fx.delay_mode,piano.fx_a,-3.6
+default,Bank F/Chamber Upright,piano.fx.delay_ping_pong,piano.fx_a,-10.7
+default,Bank F/Resonant Peaks,synth.unison,synth.layer_a,3.3
+default,Bank F/Resonant Peaks,synth.filter_drive,synth.layer_a,-31.9
+default,Bank F/Resonant Peaks,synth.fx.comp_enabled,synth.fx_a,-7.3
+default,Bank F/Resonant Peaks,synth.fx.comp_amount,synth.fx_a,-7.3
+default,Bank F/Resonant Peaks,synth.fx.delay_fb_fx_type,synth.fx_a,-200.0
+default,Bank F/Resonant Peaks,synth.fx.mod1_enabled,synth.fx_a,-2.0
+default,Bank F/Resonant Peaks,synth.fx.mod1_amount,synth.fx_a,-3.8
+default,Bank F/Resonant Peaks,synth.fx.mod2_enabled,synth.fx_a,2.2
+default,Bank F/Resonant Peaks,synth.fx.mod2_amount,synth.fx_a,0.8
+default,Bank A/B3 Jazz Split,global.split_enabled,global,2.1
+default,Bank A/B3 Jazz Split,organ.percussion_on_b,organ,-16.2
+default,Bank A/B3 Jazz Split,organ.rotary_enabled,organ,3.5
+default,Bank A/B3 Jazz Split,organ.layer_a_octave,organ,-2.6
+default,Bank A/B3 Jazz Split,organ.fx.reverb_enabled,organ.fx,3.9
+default,Bank A/B3 Jazz Split,organ.fx.reverb_amount,organ.fx,3.9
+default,Bank A/NS4 Palette,organ.vibrato_on,organ,-23.6
+default,Bank A/NS4 Palette,organ.vibrato_on_b,organ,-200.0
+default,Bank A/NS4 Palette,organ.vibrato_type,organ,-19.8
+default,Bank A/NS4 Palette,organ.rotary_enabled,organ,-16.8
+default,Bank A/NS4 Palette,organ.rotary_drive,organ,-31.9
+default,Bank A/NS4 Palette,organ.fx.reverb_enabled,organ.fx,-15.3
+default,Bank A/NS4 Palette,organ.fx.reverb_amount,organ.fx,-15.3
+default,Bank A/NS4 Palette,organ.fx.reverb_color,organ.fx,-50.0
+default,Bank A/NS4 Palette,synth.filter_velocity,synth.layer_a,-13.9
+default,Bank A/NS4 Palette,synth.filter_cutoff_morph,synth.layer_a,-10.6
+default,Bank A/NS4 Palette,synth.fx.reverb_color,synth.fx_a,-26.2
+default,Bank A/NS4 Palette,synth.fx.eq_treble_db,synth.fx_b,-40.2
+default,Bank A/NS4 Palette,synth.fx.reverb_color,synth.fx_b,-48.5
+default,Bank A/NS4 Palette,synth.filter_velocity,synth.layer_c,-28.8
+default,Bank A/NS4 Palette,synth.osc_env_amount,synth.layer_c,-200.0
+default,Bank A/NS4 Palette,synth.fx.mod2_enabled,synth.fx_c,-16.8
+default,Bank A/NS4 Palette,synth.fx.mod2_amount,synth.fx_c,-33.9
+default,Bank A/NS4 Palette,piano.fx.eq_mid_db,piano.fx_a,-200.0
+default,Bank A/NS4 Palette,piano.fx.amp_enabled,piano.fx_b,-9.7
+default,Bank A/NS4 Palette,piano.fx.amp_type_new,piano.fx_b,-9.1
+default,Bank A/NS4 Palette,piano.fx.eq_bass_db,piano.fx_b,-35.2
+default,Bank A/NS4 Palette,piano.fx.eq_mid_db,piano.fx_b,-23.8
+default,Bank A/NS4 Palette,piano.fx.eq_treble_db,piano.fx_b,-32.6
+default,Bank A/NS4 Palette,piano.fx.comp_enabled,piano.fx_b,-21.5
+default,Bank A/NS4 Palette,piano.fx.comp_amount,piano.fx_b,-21.5
+default,Bank A/NS4 Palette,piano.fx.mod2_enabled,piano.fx_b,-8.5
+default,Bank A/NS4 Palette,piano.fx.mod2_amount,piano.fx_b,-16.7
+default,Bank A/NS4 Palette,piano.fx.reverb_color,piano.fx_b,-41.4
+default,Bank B/B3 Dual Samba,global.split_enabled,global,3.3
+default,Bank B/B3 Dual Samba,organ.vibrato_on,organ,-8.6
+default,Bank B/B3 Dual Samba,organ.vibrato_type,organ,-6.7
+default,Bank B/B3 Dual Samba,organ.rotary_enabled,organ,3.1
+default,Bank B/B3 Dual Samba,organ.rotary_speed,organ,-4.4
+default,Bank B/B3 Dual Samba,organ.layer_a_octave,organ,-1.8
+default,Bank B/B3 Dual Samba,organ.layer_b_octave,organ,-4.6
+default,Bank B/B3 Dual Samba,organ.fx.reverb_enabled,organ.fx,4.3
+default,Bank B/B3 Dual Samba,organ.fx.reverb_amount,organ.fx,4.3
+default,Bank B/HiFi Grand Str,synth.pan,synth.layer_a,-200.0
+default,Bank B/HiFi Grand Str,synth.fx.eq_treble_db,synth.fx_a,-28.8
+default,Bank B/HiFi Grand Str,synth.fx.reverb_color,synth.fx_a,-42.8
+default,Bank B/HiFi Grand Str,synth.pan,synth.layer_b,-200.0
+default,Bank B/HiFi Grand Str,synth.fx.eq_treble_db,synth.fx_b,-47.2
+default,Bank B/HiFi Grand Str,synth.fx.reverb_color,synth.fx_b,-58.1
+default,Bank B/HiFi Grand Str,piano.fx.eq_mid_db,piano.fx_a,-200.0
+default,Bank B/Waits Upright,piano.fx.amp_enabled,piano.fx_a,-3.8
+default,Bank B/Waits Upright,piano.fx.eq_mid_db,piano.fx_a,-4.0
+default,Bank B/Waits Upright,piano.fx.eq_treble_db,piano.fx_a,-25.1
+default,Bank B/Waits Upright,piano.fx.comp_enabled,piano.fx_a,-6.4
+default,Bank B/Waits Upright,piano.fx.comp_amount,piano.fx_a,-6.4
+default,Bank B/Waits Upright,piano.fx.comp_fast,piano.fx_a,-200.0
+default,Bank C/LoFi Piano,organ.fx.amp_enabled,organ.fx,-200.0
+default,Bank C/LoFi Piano,organ.fx.amp_type_new,organ.fx,-200.0
+default,Bank C/LoFi Piano,synth.glide,synth.layer_b,-200.0
+default,Bank C/LoFi Piano,synth.raw.smp_dynamic,synth.layer_b,-200.0
+default,Bank C/TapePiano AT,synth.mono,synth.layer_a,-20.2
+default,Bank C/TapePiano AT,synth.filter_drive,synth.layer_a,-37.3
+default,Bank C/TapePiano AT,synth.fx.amp_drive,synth.fx_a,-31.1
+default,Bank C/TapePiano AT,synth.fx.eq_treble_db,synth.fx_a,-32.2
+default,Bank C/TapePiano AT,piano.fx.delay_enabled,piano.fx_a,4.0
+default,Bank C/TapePiano AT,piano.fx.delay_mix,piano.fx_a,3.4
+default,Bank C/TapePiano AT,piano.fx.delay_fb_fx_type,piano.fx_a,2.6
+default,Bank C/TapePiano AT,piano.fx.delay_mode,piano.fx_a,-200.0
+default,Bank C/TapePiano AT,piano.fx.delay_ping_pong,piano.fx_a,-4.5
+default,Bank C/TapePiano AT,piano.fx.mod2_enabled,piano.fx_a,3.1
+default,Bank C/TapePiano AT,piano.fx.mod2_amount,piano.fx_a,4.5
+default,Bank D/Dyno Stone Mk I ,piano.fx.amp_enabled,piano.fx_a,-8.6
+default,Bank D/Dyno Stone Mk I ,piano.fx.eq_mid_db,piano.fx_a,-8.6
+default,Bank D/Dyno Stone Mk I ,piano.fx.comp_enabled,piano.fx_a,-16.0
+default,Bank D/Dyno Stone Mk I ,piano.fx.comp_amount,piano.fx_a,-16.0
+default,Bank D/Dyno Stone Mk I ,piano.fx.mod1_enabled,piano.fx_a,-12.1
+default,Bank D/Dyno Stone Mk I ,piano.fx.mod1_amount,piano.fx_a,-17.3
+default,Bank D/Dyno Stone Mk I ,piano.fx.mod2_enabled,piano.fx_a,3.3
+default,Bank D/Dyno Stone Mk I ,piano.fx.mod2_amount,piano.fx_a,-12.8
+default,Bank D/Dyno Stone Mk I ,piano.fx.reverb_color,piano.fx_a,-32.3
+default,Bank E/Cinema Rise,synth.glide,synth.layer_a,-200.0
+default,Bank E/Cinema Rise,synth.osc_env_amount,synth.layer_a,-3.3
+default,Bank E/Cinema Rise,synth.osc_env_to_pitch,synth.layer_a,-3.0
+default,Bank E/Cinema Rise,synth.octave,synth.layer_a,-3.1
+default,Bank E/Cinema Rise,synth.fx.delay_feedback,synth.fx_a,-29.9
+default,Bank E/Cinema Rise,synth.fx.delay_fb_filter,synth.fx_a,-33.6
+default,Bank E/Cinema Rise,synth.glide,synth.layer_b,-200.0
+default,Bank E/Cinema Rise,synth.osc_env_amount,synth.layer_b,-3.4
+default,Bank E/Cinema Rise,synth.osc_env_to_pitch,synth.layer_b,-3.4
+default,Bank E/Cinema Rise,synth.fx.delay_feedback,synth.fx_b,-30.3
+default,Bank E/Cinema Rise,synth.fx.delay_fb_filter,synth.fx_b,-27.7
+default,Bank E/Cinema Rise,synth.glide,synth.layer_c,-200.0
+default,Bank E/Cinema Rise,synth.osc_env_amount,synth.layer_c,-0.4
+default,Bank E/Cinema Rise,synth.osc_env_to_pitch,synth.layer_c,-0.5
+default,Bank E/Cinema Rise,synth.fx.delay_feedback,synth.fx_c,-28.0
+default,Bank E/Cinema Rise,synth.fx.delay_fb_filter,synth.fx_c,-22.0
+default,Bank E/Sine Rain Pad,synth.osc_ctrl_morph,synth.layer_a,-3.4
+default,Bank F/B3 Meditation II,global.split_enabled,global,-4.8
+default,Bank F/B3 Meditation II,organ.vibrato_on,organ,-17.4
+default,Bank F/B3 Meditation II,organ.vibrato_on_b,organ,-13.6
+default,Bank F/B3 Meditation II,organ.vibrato_type,organ,-12.0
+default,Bank F/B3 Meditation II,organ.rotary_enabled,organ,-2.7
+default,Bank F/B3 Meditation II,organ.layer_a_octave,organ,-12.4
+default,Bank F/B3 Meditation II,organ.fx.reverb_enabled,organ.fx,-1.5
+default,Bank F/B3 Meditation II,organ.fx.reverb_amount,organ.fx,-1.5
+default,Bank F/B3 Meditation II,synth.filter_velocity,synth.layer_a,-200.0
+default,Bank F/B3 Meditation II,synth.fx.reverb_color,synth.fx_a,-15.6
+default,Bank F/B3 Meditation II,synth.octave,synth.layer_b,-13.8
+default,Bank F/B3 Meditation II,synth.fx.reverb_color,synth.fx_b,-27.8
+default,Bank F/B3 Meditation II,synth.fx.reverb_color,synth.fx_c,-57.8
+default,Bank F/Necklace Upright,synth.osc_env_amount,synth.layer_a,-21.4
+default,Bank F/Necklace Upright,synth.osc_env_velocity,synth.layer_a,-30.3
+default,Bank F/Necklace Upright,synth.octave,synth.layer_a,-6.9
+default,Bank F/Necklace Upright,synth.fx.amp_type_new,synth.fx_a,-17.8
+default,Bank F/Necklace Upright,synth.fx.delay_feedback,synth.fx_a,-37.3
+default,Bank F/Necklace Upright,synth.fx.delay_fb_filter,synth.fx_a,-27.1
+default,Bank F/Necklace Upright,synth.fx.delay_fb_fx_type,synth.fx_a,-7.4
+default,Bank F/Necklace Upright,synth.fx.delay_ping_pong,synth.fx_a,-32.6
+default,Bank F/Necklace Upright,synth.fx.mod1_enabled,synth.fx_a,-13.3
+default,Bank F/Necklace Upright,synth.fx.mod1_amount,synth.fx_a,-14.5
+default,Bank F/Necklace Upright,synth.fx.mod2_enabled,synth.fx_a,-6.3
+default,Bank F/Necklace Upright,synth.fx.mod2_amount,synth.fx_a,-10.1
+default,Bank F/Necklace Upright,synth.fx.reverb_color,synth.fx_a,-18.1
+default,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_a,-8.8
+default,Bank A/4 Osc Funk Bass,synth.legato,synth.layer_a,-6.4
+default,Bank A/4 Osc Funk Bass,synth.filter_drive,synth.layer_a,-47.5
+default,Bank A/4 Osc Funk Bass,synth.octave,synth.layer_a,-10.6
+default,Bank A/4 Osc Funk Bass,synth.pitch_fine_cents,synth.layer_a,-7.5
+default,Bank A/4 Osc Funk Bass,synth.filter_cutoff_morph,synth.layer_a,-10.3
+default,Bank A/4 Osc Funk Bass,synth.fx.delay_fb_filter,synth.fx_a,-15.9
+default,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_b,-7.1
+default,Bank A/4 Osc Funk Bass,synth.legato,synth.layer_b,-3.8
+default,Bank A/4 Osc Funk Bass,synth.filter_drive,synth.layer_b,-43.8
+default,Bank A/4 Osc Funk Bass,synth.octave,synth.layer_b,-5.2
+default,Bank A/4 Osc Funk Bass,synth.pitch_fine_cents,synth.layer_b,-5.8
+default,Bank A/4 Osc Funk Bass,synth.filter_cutoff_morph,synth.layer_b,-12.3
+default,Bank A/4 Osc Funk Bass,synth.fx.delay_fb_filter,synth.fx_b,-14.3
+default,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_c,0.9
+default,Bank A/4 Osc Funk Bass,synth.legato,synth.layer_c,4.9
+default,Bank A/4 Osc Funk Bass,synth.filter_drive,synth.layer_c,-43.3
+default,Bank A/4 Osc Funk Bass,synth.filter_cutoff_morph,synth.layer_c,-5.8
+default,Bank A/4 Osc Funk Bass,synth.fx.delay_fb_filter,synth.fx_c,-10.0
+default,Bank A/Jazz Guitar II,synth.fx.amp_type_new,synth.fx_a,3.7
+default,Bank A/Jazz Guitar II,synth.fx.eq_treble_db,synth.fx_a,-18.6
+default,Bank A/Jazz Guitar II,synth.fx.delay_feedback,synth.fx_a,-13.0
+default,Bank A/Jazz Guitar II,synth.fx.delay_fb_filter,synth.fx_a,-37.9
+default,Bank A/Jazz Guitar II,synth.fx.delay_fb_fx_type,synth.fx_a,-2.4
+default,Bank A/Jazz Guitar II,synth.fx.mod1_enabled,synth.fx_a,-10.2
+default,Bank A/Jazz Guitar II,synth.fx.mod1_amount,synth.fx_a,-10.6
+default,Bank A/Tines Layer,synth.pattern.enabled,synth.layer_a,-200.0
+default,Bank A/Tines Layer,synth.filter_velocity,synth.layer_a,-12.7
+default,Bank A/Tines Layer,synth.osc_env_amount,synth.layer_a,-7.2
+default,Bank A/Tines Layer,synth.osc_env_velocity,synth.layer_a,-13.1
+default,Bank A/Tines Layer,synth.fx.comp_enabled,synth.fx_a,-14.8
+default,Bank A/Tines Layer,synth.fx.comp_amount,synth.fx_a,-14.8
+default,Bank B/Funk Hit Split,global.split_enabled,global,4.8
+default,Bank B/Funk Hit Split,synth.octave,synth.layer_a,0.4
+default,Bank B/Funk Hit Split,synth.fx.delay_fb_fx_type,synth.fx_a,-200.0
+default,Bank B/Funk Hit Split,synth.legato,synth.layer_b,1.2
+default,Bank B/Funk Hit Split,synth.filter_drive,synth.layer_b,-41.7
+default,Bank B/Funk Hit Split,synth.octave,synth.layer_b,1.1
+default,Bank B/Funk Hit Split,synth.fx.amp_drive,synth.fx_b,-11.9
+default,Bank B/Funk Hit Split,synth.fx.delay_fb_filter,synth.fx_b,-16.8
+default,Bank B/Funk Hit Split,synth.fx.delay_fb_fx_type,synth.fx_b,-200.0
+default,Bank B/Strings Trem Whl,synth.level_morph,synth.layer_a,-3.5
+default,Bank C/Ghost Melody,synth.octave,synth.layer_a,1.2
+default,Bank C/Ghost Melody,synth.pitch_coarse_semi,synth.layer_a,2.8
+default,Bank C/Ghost Melody,synth.pattern.enabled,synth.layer_b,-200.0
+default,Bank C/Ghost Melody,synth.octave,synth.layer_b,-7.1
+default,Bank C/Ghost Melody,synth.pitch_coarse_semi,synth.layer_b,-4.6
+default,Bank C/Ghost Melody,synth.fx.comp_enabled,synth.fx_b,-31.3
+default,Bank C/Ghost Melody,synth.fx.comp_amount,synth.fx_b,-31.3
+default,Bank C/Ghost Melody,synth.glide,synth.layer_c,-7.4
+default,Bank C/Ghost Melody,synth.mono,synth.layer_c,-1.7
+default,Bank C/Ghost Melody,synth.voice_priority,synth.layer_c,-17.5
+default,Bank C/Ghost Melody,synth.octave,synth.layer_c,-5.7
+default,Bank C/Ghost Melody,synth.fx.mod1_enabled,synth.fx_c,-17.4
+default,Bank C/Ghost Melody,synth.fx.mod1_amount,synth.fx_c,-22.9
+default,Bank C/Stereo AnaStr II,synth.filter_cutoff_morph,synth.layer_a,-12.8
+default,Bank C/Stereo AnaStr II,synth.fx.delay_feedback,synth.fx_a,-14.9
+default,Bank C/Stereo AnaStr II,synth.fx.delay_ping_pong,synth.fx_a,-35.8
+default,Bank C/Stereo AnaStr II,synth.fx.mod2_amount_morph,synth.fx_a,-200.0
+default,Bank D/Quintet Bass Spl,global.global_fx.reverb,global,-200.0
+default,Bank D/Quintet Bass Spl,global.split_enabled,global,-2.9
+default,Bank D/Quintet Bass Spl,synth.fx.comp_enabled,synth.fx_b,-14.5
+default,Bank D/Quintet Bass Spl,synth.fx.comp_amount,synth.fx_b,-14.5
+default,Bank E/Pillow Fight,synth.filter_velocity,synth.layer_a,-10.9
+default,Bank E/Pillow Fight,synth.osc_env_amount,synth.layer_a,-25.6
+default,Bank E/Pillow Fight,synth.osc_env_velocity,synth.layer_a,-39.6
+default,Bank E/Pillow Fight,synth.fx.comp_enabled,synth.fx_a,-16.2
+default,Bank E/Pillow Fight,synth.fx.comp_amount,synth.fx_a,-16.2
+default,Bank E/Pillow Fight,synth.fx.delay_fb_filter,synth.fx_a,-43.9
+default,Bank E/Pillow Fight,synth.fx.delay_ping_pong,synth.fx_a,-35.0
+default,Bank E/Pillow Fight,synth.filter_velocity,synth.layer_b,-11.0
+default,Bank E/Pillow Fight,synth.osc_env_amount,synth.layer_b,-200.0
+default,Bank E/Pillow Fight,synth.fx.comp_enabled,synth.fx_b,-15.5
+default,Bank E/Pillow Fight,synth.fx.comp_amount,synth.fx_b,-15.5
+default,Bank E/Pillow Fight,synth.fx.delay_fb_filter,synth.fx_b,-45.6
+default,Bank E/Pillow Fight,synth.fx.delay_ping_pong,synth.fx_b,-35.0
+default,Bank E/Pillow Fight,synth.filter_velocity,synth.layer_c,-18.1
+default,Bank E/Pillow Fight,synth.osc_env_amount,synth.layer_c,-200.0
+default,Bank E/Pillow Fight,synth.fx.comp_enabled,synth.fx_c,-19.8
+default,Bank E/Pillow Fight,synth.fx.comp_amount,synth.fx_c,-19.8
+default,Bank E/Pillow Fight,synth.fx.delay_fb_filter,synth.fx_c,-43.2
+default,Bank E/Pillow Fight,synth.fx.delay_ping_pong,synth.fx_c,-42.2
+default,Bank F/1905 Orchestra,global.split_enabled,global,4.5
+default,Bank F/1905 Orchestra,synth.pan,synth.layer_a,-200.0
+default,Bank F/1905 Orchestra,synth.fx.reverb_amount_morph,synth.fx_a,-2.2
+default,Bank F/1905 Orchestra,synth.pan,synth.layer_b,-200.0
+default,Bank F/1905 Orchestra,synth.fx.reverb_amount_morph,synth.fx_b,-10.3
+default,Bank F/1905 Orchestra,synth.fx.reverb_amount_morph,synth.fx_c,-5.7
+default,Bank F/Forever Split,global.split_enabled,global,4.1
+default,Bank F/Forever Split,synth.glide,synth.layer_a,-4.2
+default,Bank F/Forever Split,synth.legato,synth.layer_a,0.2
+default,Bank F/Forever Split,synth.fx.delay_fb_filter,synth.fx_a,-32.6
+default,Bank F/Forever Split,synth.fx.delay_ping_pong,synth.fx_a,-31.8
+default,Bank F/Forever Split,piano.fx.eq_bass_db,piano.fx_a,-16.9
+default,Bank F/Forever Split,piano.fx.comp_enabled,piano.fx_a,-11.9
+default,Bank F/Forever Split,piano.fx.comp_amount,piano.fx_a,-11.9
+default,Bank F/Forever Split,piano.fx.reverb_color,piano.fx_a,-32.4
+default,Bank F/Unclocked Pad,synth.arp_enabled,synth.layer_a,4.6
+default,Bank F/Unclocked Pad,synth.arp.direction,synth.layer_a,-3.4
+default,Bank F/Unclocked Pad,synth.arp.mode,synth.layer_a,-4.3
+default,Bank F/Unclocked Pad,synth.arp.range,synth.layer_a,-1.1
+default,Bank F/Unclocked Pad,synth.pattern.enabled,synth.layer_a,1.1
+default,Bank F/Unclocked Pad,synth.arp_enabled,synth.layer_b,-43.1
+default,Bank F/Unclocked Pad,synth.arp.direction,synth.layer_b,-200.0
+default,Bank F/Unclocked Pad,synth.arp.range,synth.layer_b,-200.0
+default,Bank F/Unclocked Pad,synth.glide,synth.layer_c,-200.0
+default,Bank F/Unclocked Pad,synth.legato,synth.layer_c,-56.8
+default,Bank A/Glowing Amber,piano.fx.reverb_color,piano.fx_a,-19.9
+default,Bank A/Spin EP Whl,piano.fx.amp_drive,piano.fx_a,-14.4
+default,Bank A/Spin EP Whl,piano.fx.eq_bass_db,piano.fx_a,-14.9
+default,Bank A/Spin EP Whl,piano.fx.eq_treble_db,piano.fx_a,-26.5
+default,Bank A/Spin EP Whl,piano.fx.reverb_color,piano.fx_a,-28.5
+default,Bank B/Dyn FM Keys,synth.osc_env_amount,synth.layer_a,-2.1
+default,Bank B/Dyn FM Keys,synth.osc_env_velocity,synth.layer_a,-4.5
+default,Bank B/Dyn FM Keys,synth.pattern.enabled,synth.layer_b,-200.0
+default,Bank B/Dyn FM Keys,synth.osc_env_amount,synth.layer_b,-7.1
+default,Bank B/Dyn FM Keys,synth.osc_env_velocity,synth.layer_b,-14.2
+default,Bank B/Dyn FM Keys,synth.osc_env_amount,synth.layer_c,-10.4
+default,Bank B/Dyn FM Keys,synth.osc_env_velocity,synth.layer_c,-16.7
+default,Bank B/Replica Lead,synth.legato,synth.layer_a,4.5
+default,Bank C/Digi Heaven,synth.osc_env_amount,synth.layer_a,-7.2
+default,Bank C/Digi Heaven,synth.osc_env_velocity,synth.layer_a,-11.3
+default,Bank C/Digi Heaven,synth.fx.delay_fb_filter,synth.fx_a,-23.0
+default,Bank C/Digi Heaven,synth.osc_env_amount,synth.layer_b,-20.0
+default,Bank C/Digi Heaven,synth.osc_env_velocity,synth.layer_b,-28.1
+default,Bank C/Digi Heaven,synth.pan,synth.layer_b,-200.0
+default,Bank C/Digi Heaven,synth.pitch_coarse_semi,synth.layer_b,-8.4
+default,Bank C/Digi Heaven,synth.fx.delay_fb_filter,synth.fx_b,-27.3
+default,Bank C/Digi Heaven,synth.osc_env_amount,synth.layer_c,-24.8
+default,Bank C/Digi Heaven,synth.osc_env_velocity,synth.layer_c,-32.7
+default,Bank C/Digi Heaven,synth.pan,synth.layer_c,-200.0
+default,Bank C/Digi Heaven,synth.fx.delay_fb_filter,synth.fx_c,-32.4
+default,Bank C/PWM Strings,synth.osc_env_amount,synth.layer_a,-8.8
+default,Bank C/PWM Strings,synth.pitch_fine_cents,synth.layer_a,3.7
+default,Bank D/Arctic Choir Whl,synth.pitch_coarse_semi,synth.layer_a,0.5
+default,Bank D/Arctic Choir Whl,synth.raw.smp_dynamic,synth.layer_a,0.8
+default,Bank D/Arctic Choir Whl,synth.filter_env_amount_morph,synth.layer_a,-4.1
+default,Bank D/Arctic Choir Whl,synth.pitch_coarse_semi,synth.layer_b,-10.3
+default,Bank D/Arctic Choir Whl,synth.raw.smp_dynamic,synth.layer_b,-8.7
+default,Bank D/Arctic Choir Whl,synth.filter_env_amount_morph,synth.layer_b,-11.6
+default,Bank D/Arctic Choir Whl,synth.filter_env_amount_morph,synth.layer_c,-17.3
+default,Bank D/Memory Glitch,synth.arp_enabled,synth.layer_b,-28.2
+default,Bank D/Memory Glitch,synth.arp.mode,synth.layer_b,-11.7
+default,Bank D/Memory Glitch,synth.glide,synth.layer_b,-10.4
+default,Bank D/Memory Glitch,synth.legato,synth.layer_b,-7.7
+default,Bank D/Windhoek B3 II,global.global_fx.reverb,global,-200.0
+default,Bank D/Windhoek B3 II,organ.rotary_enabled,organ,0.5
+default,Bank D/Windhoek B3 II,organ.rotary_drive,organ,-21.8
+default,Bank D/Windhoek B3 II,organ.rotary_speed,organ,-4.9
+default,Bank D/Windhoek B3 II,organ.fx.amp_enabled,organ.fx,-2.0
+default,Bank D/Windhoek B3 II,organ.fx.amp_drive,organ.fx,-5.0
+default,Bank D/Windhoek B3 II,organ.fx.eq_mid_db,organ.fx,-4.2
+default,Bank D/Windhoek B3 II,organ.fx.mod2_enabled,organ.fx,3.0
+default,Bank D/Windhoek B3 II,organ.fx.reverb_enabled,organ.fx,3.6
+default,Bank D/Windhoek B3 II,organ.fx.reverb_amount,organ.fx,3.6
+default,Bank E/J3 HardPan 80 EP,piano.fx.amp_drive,piano.fx_a,-31.4
+default,Bank E/J3 HardPan 80 EP,piano.fx.amp_type_new,piano.fx_a,5.7
+default,Bank E/J3 HardPan 80 EP,piano.fx.eq_treble_db,piano.fx_a,-13.2
+default,Bank E/J3 HardPan 80 EP,piano.fx.mod1_enabled,piano.fx_a,0.3
+default,Bank E/J3 HardPan 80 EP,piano.fx.mod1_amount,piano.fx_a,-0.0
+default,Bank E/Vibra-Spin Whl,global.global_fx.reverb,global,-200.0
+default,Bank E/Vibra-Spin Whl,organ.percussion_on,organ,-200.0
+default,Bank E/Vibra-Spin Whl,organ.vibrato_on,organ,-200.0
+default,Bank E/Vibra-Spin Whl,organ.vibrato_on_b,organ,-4.8
+default,Bank E/Vibra-Spin Whl,organ.vibrato_type,organ,-4.7
+default,Bank E/Vibra-Spin Whl,organ.fx.amp_enabled,organ.fx,-4.3
+default,Bank E/Vibra-Spin Whl,organ.fx.amp_type_new,organ.fx,-4.3
+default,Bank E/Vibra-Spin Whl,organ.fx.mod2_enabled,organ.fx,-3.1
+default,Bank E/Vibra-Spin Whl,organ.fx.mod2_amount,organ.fx,-6.1
+default,Bank E/Vibra-Spin Whl,organ.fx.reverb_enabled,organ.fx,-2.5
+default,Bank E/Vibra-Spin Whl,organ.fx.reverb_amount,organ.fx,-2.5
+default,Bank E/Vibra-Spin Whl,organ.fx.mod2_rate_morph,organ.fx,-6.2
+default,Bank E/Vibra-Spin Whl,synth.pan,synth.layer_a,-200.0
+default,Bank E/Vibra-Spin Whl,synth.fx.mod2_rate_morph,synth.fx_a,-1.4
+default,Bank F/Dynamic Trumpet,synth.fx.delay_ping_pong,synth.fx_a,-31.1
+default,Bank A/Classic Wah Clav,piano.fx.eq_bass_db,piano.fx_a,-200.0
+default,Bank A/Classic Wah Clav,piano.fx.eq_treble_db,piano.fx_a,-200.0
+default,Bank A/Classic Wah Clav,piano.fx.mod1_enabled,piano.fx_a,-0.2
+default,Bank A/Classic Wah Clav,piano.fx.mod1_amount,piano.fx_a,-6.4
+default,Bank A/Silk Pad,synth.filter_cutoff_morph,synth.layer_a,-4.1
+default,Bank B/Chrome Layer,synth.lfo_shape,synth.layer_a,-200.0
+default,Bank B/Chrome Layer,synth.lfo_mst_clk,synth.layer_a,-200.0
+default,Bank B/Chrome Layer,synth.pan,synth.layer_a,-200.0
+default,Bank B/Chrome Layer,synth.fx.delay_clock_sync,synth.fx_b,-12.3
+default,Bank B/Chrome Layer,synth.fx.eq_mid_freq_morph,synth.fx_b,-8.5
+default,Bank B/Chrome Layer,synth.pan,synth.layer_c,-200.0
+default,Bank B/Chrome Layer,synth.osc_env_amount_morph,synth.layer_c,-1.0
+default,Bank B/Marcus Solo J3,synth.glide,synth.layer_a,2.8
+default,Bank B/Marcus Solo J3,synth.legato,synth.layer_a,10.3
+default,Bank B/Marcus Solo J3,synth.fx.amp_drive,synth.fx_a,-10.8
+default,Bank B/Marcus Solo J3,synth.fx.comp_enabled,synth.fx_a,-10.0
+default,Bank B/Marcus Solo J3,synth.fx.comp_amount,synth.fx_a,-10.0
+default,Bank C/C and G,global.global_fx.reverb,global,-200.0
+default,Bank C/C and G,piano.fx.mod1_enabled,piano.fx_b,-17.8
+default,Bank D/Ice Grand,piano.fx.reverb_color,piano.fx_a,-24.5
+default,Bank D/Sweet EP Pad,piano.fx.eq_bass_db,piano.fx_a,-200.0
+default,Bank E/Gospel 1993,piano.fx.eq_bass_db,piano.fx_a,-22.5
+default,Bank E/Gospel 1993,piano.fx.delay_enabled,piano.fx_a,2.7
+default,Bank E/Gospel 1993,piano.fx.delay_mix,piano.fx_a,-23.6
+default,Bank E/Gospel 1993,piano.fx.delay_feedback,piano.fx_a,-4.7
+default,Bank E/Gospel 1993,piano.fx.delay_fb_filter,piano.fx_a,-30.8
+default,Bank E/Gospel 1993,piano.fx.delay_fb_fx_type,piano.fx_a,2.8
+default,Bank E/Gospel 1993,piano.fx.delay_mode,piano.fx_a,-45.2
+default,Bank E/Gospel 1993,piano.fx.delay_ping_pong,piano.fx_a,-29.9
+default,Bank E/Statement Syn Bs,synth.legato,synth.layer_a,4.8
+default,Bank E/Statement Syn Bs,synth.fx.delay_ping_pong,synth.fx_a,-17.1
+default,Bank F/Chop Sync Whl,synth.filter_cutoff_morph,synth.layer_a,-15.7
+default,Bank F/Chop Sync Whl,synth.osc_ctrl_morph,synth.layer_a,2.1
+default,Bank F/Chop Sync Whl,synth.fx.delay_ping_pong,synth.fx_a,-42.5
+default,Bank F/Rich Velvet,piano.fx.delay_enabled,piano.fx_a,-5.4
+default,Bank F/Rich Velvet,piano.fx.delay_mix,piano.fx_a,-30.5
+default,Bank F/Rich Velvet,piano.fx.delay_feedback,piano.fx_a,-57.8
+default,Bank F/Rich Velvet,piano.fx.delay_fb_filter,piano.fx_a,-36.4
+default,Bank F/Rich Velvet,piano.fx.delay_fb_fx_type,piano.fx_a,-5.4
+default,Bank F/Rich Velvet,piano.fx.delay_mode,piano.fx_a,-28.4
+default,Bank F/Rich Velvet,piano.fx.delay_ping_pong,piano.fx_a,-33.3
+default,Bank A/B3 Old Forest,global.global_fx.reverb,global,-200.0
+default,Bank A/B3 Old Forest,global.split_enabled,global,0.8
+default,Bank A/B3 Old Forest,organ.percussion_on,organ,-17.1
+default,Bank A/B3 Old Forest,organ.percussion_soft,organ,-8.9
+default,Bank A/B3 Old Forest,organ.vibrato_on,organ,-9.2
+default,Bank A/B3 Old Forest,organ.vibrato_type,organ,-8.2
+default,Bank A/B3 Old Forest,organ.layer_b_octave,organ,-4.8
+default,Bank A/B3 Old Forest,organ.fx.amp_enabled,organ.fx,0.7
+default,Bank A/B3 Old Forest,organ.fx.amp_drive,organ.fx,-15.7
+default,Bank A/B3 Old Forest,organ.fx.amp_type_new,organ.fx,0.6
+default,Bank A/B3 Old Forest,organ.fx.mod2_enabled,organ.fx,3.1
+default,Bank A/B3 Old Forest,organ.fx.mod2_amount,organ.fx,-5.9
+default,Bank A/B3 Old Forest,organ.fx.reverb_enabled,organ.fx,2.4
+default,Bank A/B3 Old Forest,organ.fx.reverb_amount,organ.fx,2.4
+default,Bank A/B3 Old Forest,organ.fx.mod2_rate_morph,organ.fx,-6.9
+default,Bank A/Oo Pad Whl,synth.filter_cutoff_morph,synth.layer_a,-18.5
+default,Bank A/Oo Pad Whl,synth.filter_cutoff_morph,synth.layer_c,-2.7
+default,Bank C/LoveBallad Layer,piano.fx.delay_enabled,piano.fx_b,-9.3
+default,Bank C/LoveBallad Layer,piano.fx.delay_mix,piano.fx_b,-26.4
+default,Bank C/LoveBallad Layer,piano.fx.delay_feedback,piano.fx_b,-28.4
+default,Bank C/LoveBallad Layer,piano.fx.delay_fb_filter,piano.fx_b,-31.1
+default,Bank C/LoveBallad Layer,piano.fx.delay_fb_fx_type,piano.fx_b,-9.2
+default,Bank C/LoveBallad Layer,piano.fx.delay_mode,piano.fx_b,-27.8
+default,Bank C/LoveBallad Layer,piano.fx.delay_ping_pong,piano.fx_b,-31.2
+default,Bank C/Ultimate Ballad,piano.fx.amp_type_new,piano.fx_b,-17.0
+default,Bank C/Ultimate Ballad,piano.fx.delay_enabled,piano.fx_b,-27.9
+default,Bank C/Ultimate Ballad,piano.fx.delay_mix,piano.fx_b,-27.9
+default,Bank C/Ultimate Ballad,piano.fx.delay_feedback,piano.fx_b,-46.3
+default,Bank C/Ultimate Ballad,piano.fx.delay_fb_filter,piano.fx_b,-31.5
+default,Bank C/Ultimate Ballad,piano.fx.delay_mode,piano.fx_b,-25.6
+default,Bank C/Ultimate Ballad,piano.fx.delay_ping_pong,piano.fx_b,-31.4
+default,Bank E/Classic Syn Bass,synth.legato,synth.layer_a,5.0
+default,Bank E/Classic Syn Bass,synth.fx.amp_drive,synth.fx_a,-7.9
+default,Bank E/Singing Upright,synth.fx.delay_ping_pong,synth.fx_a,-10.2
+default,Bank F/B3 Praise Bass,global.split_enabled,global,3.3
+default,Bank F/B3 Praise Bass,organ.b3_bass_b,organ,-5.0
+default,Bank F/B3 Praise Bass,organ.vibrato_on,organ,-8.7
+default,Bank F/B3 Praise Bass,organ.vibrato_type,organ,-5.4
+default,Bank F/B3 Praise Bass,organ.rotary_enabled,organ,4.4
+default,Bank F/B3 Praise Bass,organ.fx.reverb_enabled,organ.fx,1.1
+default,Bank F/B3 Praise Bass,organ.fx.reverb_amount,organ.fx,1.1
+default,Bank F/OD Rock Bass,synth.fx.amp_drive,synth.fx_a,-7.9
+default,Bank A/70s Phase Mk I,piano.fx.amp_drive,piano.fx_a,-13.4
+default,Bank A/Leaky Stabs II,synth.fx.amp_drive,synth.fx_a,-7.1
+default,Bank A/Leaky Stabs II,synth.fx.amp_drive,synth.fx_b,-17.9
+default,Bank A/Tiny Transistor,organ.percussion_on,organ,-200.0
+default,Bank A/Tiny Transistor,organ.percussion_third,organ,-200.0
+default,Bank A/Tiny Transistor,organ.vibrato_on,organ,2.5
+default,Bank A/Tiny Transistor,organ.fx.amp_enabled,organ.fx,3.6
+default,Bank A/Tiny Transistor,organ.fx.amp_drive,organ.fx,-1.4
+default,Bank A/Tiny Transistor,organ.fx.amp_type_new,organ.fx,5.3
+default,Bank A/Tiny Transistor,organ.fx.eq_bass_db,organ.fx,-13.2
+default,Bank A/Tiny Transistor,organ.fx.eq_mid_db,organ.fx,-19.9
+default,Bank A/Tiny Transistor,organ.fx.eq_treble_db,organ.fx,-12.6
+default,Bank A/Tiny Transistor,organ.fx.mod2_enabled,organ.fx,4.1
+default,Bank A/Tiny Transistor,organ.fx.mod2_amount,organ.fx,-5.8
+default,Bank A/Tiny Transistor,organ.fx.reverb_enabled,organ.fx,4.1
+default,Bank A/Tiny Transistor,organ.fx.reverb_amount,organ.fx,4.1
+default,Bank B/Gradient Whl,global.master_clock_kbd_sync,global,-200.0
+default,Bank B/Gradient Whl,synth.arp_enabled,synth.layer_a,-11.9
+default,Bank B/Gradient Whl,synth.arp.mst_clk,synth.layer_a,-9.2
+default,Bank B/Gradient Whl,synth.arp.mode,synth.layer_a,-12.3
+default,Bank B/Gradient Whl,synth.filter_cutoff_morph,synth.layer_a,-9.5
+default,Bank B/Gradient Whl,synth.fx.delay_clock_sync,synth.fx_a,-27.0
+default,Bank B/Gradient Whl,synth.pan,synth.layer_b,-200.0
+default,Bank B/Gradient Whl,synth.fx.delay_clock_sync,synth.fx_b,-5.7
+default,Bank B/Gradient Whl,synth.filter_cutoff_morph,synth.layer_c,-23.2
+default,Bank B/Gradient Whl,synth.fx.delay_clock_sync,synth.fx_c,-30.3
+default,Bank B/Gradient Whl,piano.fx.amp_type_new,piano.fx_a,0.6
+default,Bank B/Gradient Whl,piano.fx.comp_fast,piano.fx_a,-200.0
+default,Bank C/Gravity Pattern,synth.arp_enabled,synth.layer_a,5.3
+default,Bank C/Gravity Pattern,synth.pattern.enabled,synth.layer_a,3.2
+default,Bank C/Superior Sequel,synth.legato,synth.layer_b,-21.8
+default,Bank C/Superior Sequel,synth.arp_enabled,synth.layer_c,-9.9
+default,Bank C/Superior Sequel,synth.arp.direction,synth.layer_c,-20.8
+default,Bank C/Superior Sequel,synth.arp.range,synth.layer_c,-17.5
+default,Bank D/Rehearsal Pipes,global.global_fx.delay,global,-200.0
+default,Bank D/Rehearsal Pipes,global.global_fx.reverb,global,-200.0
+default,Bank D/Rehearsal Pipes,organ.fx.comp_enabled,organ.fx,-6.8
+default,Bank D/Rehearsal Pipes,organ.fx.comp_amount,organ.fx,-6.8
+default,Bank D/Rehearsal Pipes,organ.fx.reverb_enabled,organ.fx,-0.2
+default,Bank D/Rehearsal Pipes,organ.fx.reverb_amount,organ.fx,-0.2
+default,Bank E/Big Felt Pad Whl,global.split_enabled,global,-200.0
+default,Bank E/Big Felt Pad Whl,synth.filter_env_amount_morph,synth.layer_c,-25.9
+default,Bank E/Big Felt Pad Whl,piano.fx.delay_enabled,piano.fx_b,-14.0
+default,Bank E/Big Felt Pad Whl,piano.fx.delay_mix,piano.fx_b,-14.0
+default,Bank E/Big Felt Pad Whl,piano.fx.delay_feedback,piano.fx_b,-29.3
+default,Bank E/Big Felt Pad Whl,piano.fx.delay_fb_filter,piano.fx_b,-22.6
+default,Bank E/Big Felt Pad Whl,piano.fx.delay_mode,piano.fx_b,-13.5
+default,Bank E/PineScape Synth,synth.glide,synth.layer_c,-6.5
+default,Bank E/PineScape Synth,synth.mono,synth.layer_c,-4.3
+default,Bank F/5th Poly Arp,synth.arp_enabled,synth.layer_a,0.8
+default,Bank F/5th Poly Arp,synth.arp.mst_clk,synth.layer_a,4.5
+default,Bank F/5th Poly Arp,synth.arp.mode,synth.layer_a,1.9
+default,Bank F/5th Poly Arp,synth.lfo_shape,synth.layer_a,2.8
+default,Bank F/5th Poly Arp,synth.lfo_mst_clk,synth.layer_a,3.5
+default,Bank F/5th Poly Arp,synth.fx.delay_clock_sync,synth.fx_a,-6.2
+default,Bank F/Unstable CP,piano.fx.delay_fb_filter,piano.fx_a,-16.6
+default,Bank F/Unstable CP,piano.fx.delay_mode,piano.fx_a,-11.0
+default,Bank F/Unstable CP,piano.fx.delay_ping_pong,piano.fx_a,-14.0
+default,Bank A/Stereo Wah Clav,piano.fx.delay_feedback,piano.fx_a,-50.0
+default,Bank A/Stereo Wah Clav,piano.fx.delay_fb_filter,piano.fx_a,-45.6
+default,Bank A/Stereo Wah Clav,piano.fx.delay_mode,piano.fx_a,-67.9
+default,Bank A/Stereo Wah Clav,piano.fx.mod1_enabled,piano.fx_a,-0.8
+default,Bank A/Stereo Wah Clav,piano.fx.mod1_amount,piano.fx_a,-9.9
+default,Bank B/Fan Club Piano,piano.fx.comp_fast,piano.fx_a,-18.1
+default,Bank B/Roto EP Ondre J,piano.fx.amp_drive,piano.fx_a,-11.1
+default,Bank C/Distorted Whl II,synth.osc_env_amount_morph,synth.layer_a,-2.2
+default,Bank C/Distorted Whl II,synth.fx.amp_drive,synth.fx_a,-4.6
+default,Bank C/Distorted Whl II,synth.fx.amp_drive_morph,synth.fx_a,-16.1
+default,Bank C/Distorted Whl II,synth.fx.delay_mix_morph,synth.fx_a,-21.7
+default,Bank C/Distorted Whl II,piano.fx.amp_drive,piano.fx_a,-6.5
+default,Bank C/Distorted Whl II,piano.fx.amp_type_new,piano.fx_a,-0.8
+default,Bank C/Distorted Whl II,piano.fx.delay_feedback,piano.fx_a,-41.5
+default,Bank C/Distorted Whl II,piano.fx.delay_fb_filter,piano.fx_a,-38.2
+default,Bank C/Distorted Whl II,piano.fx.delay_mode,piano.fx_a,-58.7
+default,Bank C/Rising Sun,synth.fx.amp_drive,synth.fx_a,-11.0
+default,Bank D/B3 Reggae,organ.vibrato_on,organ,-2.4
+default,Bank D/B3 Reggae,organ.vibrato_type,organ,-4.5
+default,Bank D/B3 Reggae,organ.rotary_enabled,organ,4.6
+default,Bank D/B3 Reggae,organ.fx.eq_mid_db,organ.fx,-200.0
+default,Bank D/B3 Reggae,organ.fx.eq_treble_db,organ.fx,-200.0
+default,Bank D/B3 Reggae,organ.fx.reverb_enabled,organ.fx,2.1
+default,Bank D/B3 Reggae,organ.fx.reverb_amount,organ.fx,2.1
+default,Bank D/Mirror Image Pad,synth.mono,synth.layer_b,-13.7
+default,Bank D/Mirror Image Pad,synth.voice_priority,synth.layer_b,-25.3
+default,Bank D/Mirror Image Pad,synth.pan,synth.layer_b,-200.0
+default,Bank D/Mirror Image Pad,synth.arp_enabled,synth.layer_c,-12.8
+default,Bank D/Mirror Image Pad,synth.arp.direction,synth.layer_c,-17.7
+default,Bank D/Mirror Image Pad,synth.arp.mode,synth.layer_c,-23.9
+default,Bank D/Mirror Image Pad,synth.arp.range,synth.layer_c,-18.9
+default,Bank D/Mirror Image Pad,synth.pattern.enabled,synth.layer_c,-17.3
+default,Bank D/Mirror Image Pad,synth.fx.amp_drive,synth.fx_c,-22.3
+default,Bank E/24 Frames J3,synth.arp_enabled,synth.layer_a,-20.5
+default,Bank E/24 Frames J3,synth.arp.mst_clk,synth.layer_a,-18.6
+default,Bank E/24 Frames J3,synth.arp.mode,synth.layer_a,-20.1
+default,Bank E/24 Frames J3,synth.arp.range,synth.layer_a,-19.0
+default,Bank E/24 Frames J3,synth.pattern.enabled,synth.layer_a,-21.7
+default,Bank E/24 Frames J3,synth.fx.delay_clock_sync,synth.fx_a,-30.0
+default,Bank E/24 Frames J3,synth.arp_enabled,synth.layer_b,-24.0
+default,Bank E/24 Frames J3,synth.arp.mst_clk,synth.layer_b,-21.5
+default,Bank E/24 Frames J3,synth.arp.mode,synth.layer_b,-26.2
+default,Bank E/24 Frames J3,synth.arp.range,synth.layer_b,-27.7
+default,Bank E/24 Frames J3,synth.fx.delay_clock_sync,synth.fx_b,-34.1
+default,Bank E/24 Frames J3,synth.pitch_fine_cents,synth.layer_c,-11.3
+default,Bank E/24 Frames J3,piano.fx.delay_feedback,piano.fx_a,-23.4
+default,Bank E/24 Frames J3,piano.fx.delay_clock_sync,piano.fx_a,-10.8
+default,Bank E/24 Frames J3,piano.fx.delay_fb_filter,piano.fx_a,-22.7
+default,Bank E/24 Frames J3,piano.fx.delay_fb_fx_type,piano.fx_a,-13.5
+default,Bank E/24 Frames J3,piano.fx.delay_ping_pong,piano.fx_a,-22.8
+default,Bank E/J3 Soul Lead,synth.legato,synth.layer_a,1.7
+default,Bank E/J3 Soul Lead,synth.legato,synth.layer_b,1.6
+default,Bank E/J3 Soul Lead,synth.pitch_fine_cents,synth.layer_b,-1.3
+default,Bank F/Eddie OB,synth.pan,synth.layer_a,-200.0
+default,Bank F/Eddie OB,synth.pitch_fine_cents,synth.layer_a,-1.5
+default,Bank F/Eddie OB,synth.pan,synth.layer_b,-200.0
+default,Bank F/Eddie OB,synth.pitch_fine_cents,synth.layer_b,-1.8
+default,Bank A/Classic Wurly,piano.fx.mod1_enabled,piano.fx_a,-6.7
+default,Bank A/Classic Wurly,piano.fx.mod1_amount,piano.fx_a,-7.4
+default,Bank A/Silver Rush,global.global_fx.reverb,global,-200.0
+default,Bank A/Silver Rush,synth.raw.smp_dynamic,synth.layer_b,-200.0
+default,Bank A/Silver Rush,synth.raw.smp_dynamic,synth.layer_c,-200.0
+default,Bank A/Silver Rush,piano.fx.delay_feedback,piano.fx_a,-9.4
+default,Bank A/Silver Rush,piano.fx.delay_fb_fx_type,piano.fx_a,-1.6
+default,Bank B/Cinematic Grand,synth.mono,synth.layer_a,-29.1
+default,Bank B/Cinematic Grand,piano.fx.delay_fb_fx_type,piano.fx_b,-18.8
+default,Bank C/Chord N Melody,synth.pan,synth.layer_a,-200.0
+default,Bank C/Chord N Melody,synth.fx.eq_mid_freq_morph,synth.fx_a,-200.0
+default,Bank C/Chord N Melody,synth.pan,synth.layer_b,-200.0
+default,Bank C/Chord N Melody,synth.fx.eq_mid_freq_morph,synth.fx_b,-200.0
+default,Bank C/Chord N Melody,piano.fx.mod1_enabled,piano.fx_a,-35.7
+default,Bank C/Chord N Melody,piano.fx.mod1_amount,piano.fx_a,-38.6
+default,Bank C/Chord N Melody,piano.fx.mod1_enabled,piano.fx_b,-38.6
+default,Bank C/Chord N Melody,piano.fx.mod1_amount,piano.fx_b,-39.8
+default,Bank C/Phased Out Wurly,piano.fx.amp_type_new,piano.fx_a,2.5
+default,Bank C/Winter Breeze Db,synth.mono,synth.layer_b,-18.6
+default,Bank C/Winter Breeze Db,synth.mono,synth.layer_c,-11.9
+default,Bank C/Winter Breeze Db,synth.pan,synth.layer_c,-200.0
+default,Bank D/Innocense,piano.fx.amp_type_new,piano.fx_a,-11.6
+default,Bank D/Trumpet Synth,synth.osc_env_to_pitch,synth.layer_a,-17.2
+default,Bank D/Trumpet Synth,synth.osc_env_velocity,synth.layer_a,-22.0
+default,Bank E/Helium Whl,global.master_clock_kbd_sync,global,-200.0
+default,Bank E/Helium Whl,synth.arp_enabled,synth.layer_a,0.6
+default,Bank E/Helium Whl,synth.arp.kb_sync,synth.layer_a,-7.3
+default,Bank E/Helium Whl,synth.arp.mst_clk,synth.layer_a,3.4
+default,Bank E/Helium Whl,synth.arp.mode,synth.layer_a,-0.7
+default,Bank E/Helium Whl,synth.pattern.enabled,synth.layer_a,2.7
+default,Bank E/Helium Whl,synth.lfo_shape,synth.layer_a,-0.2
+default,Bank E/Helium Whl,synth.lfo_mst_clk,synth.layer_a,1.6
+default,Bank E/Helium Whl,synth.filter_env_amount_morph,synth.layer_a,-6.9
+default,Bank E/Helium Whl,synth.fx.delay_clock_sync,synth.fx_a,-7.1
+default,Bank E/Helium Whl,synth.fx.delay_clock_sync,synth.fx_b,-25.9
+default,Bank E/Helium Whl,synth.osc_ctrl_morph,synth.layer_c,-11.8
+default,Bank E/Helium Whl,synth.fx.delay_clock_sync,synth.fx_c,-21.5
+default,Bank E/Steam Piano,synth.osc_env_velocity,synth.layer_b,-17.4
+default,Bank E/Steam Piano,piano.fx.comp_fast,piano.fx_a,-200.0
+default,Bank F/Circus Box,synth.osc_env_to_pitch,synth.layer_a,-5.4
+default,Bank F/Circus Box,synth.mono,synth.layer_b,-2.7
+default,Bank F/Circus Box,synth.lfo_shape,synth.layer_b,-62.6
+default,Bank F/Rudiments,synth.arp_enabled,synth.layer_a,-1.2
+default,Bank F/Rudiments,synth.arp.mst_clk,synth.layer_a,-0.8
+default,Bank F/Rudiments,synth.arp.mode,synth.layer_a,-4.6
+default,Bank F/Rudiments,synth.pattern.enabled,synth.layer_a,-7.7
+default,Bank F/Rudiments,synth.osc_env_to_pitch,synth.layer_a,-200.0
+default,Bank F/Rudiments,synth.osc_env_velocity,synth.layer_a,-200.0
+default,Bank F/Rudiments,synth.pan,synth.layer_a,-200.0
+default,Bank F/Rudiments,synth.arp_enabled,synth.layer_b,-6.4
+default,Bank F/Rudiments,synth.arp.mst_clk,synth.layer_b,-2.5
+default,Bank F/Rudiments,synth.arp.range,synth.layer_b,-8.2
+default,Bank F/Rudiments,synth.pattern.enabled,synth.layer_b,-4.1
+default,Bank F/Rudiments,synth.pan,synth.layer_b,-200.0
+default,Bank F/Rudiments,synth.fx.delay_mix_morph,synth.fx_b,-200.0
+default,Bank F/Rudiments,synth.arp_enabled,synth.layer_c,-35.0
+default,Bank F/Rudiments,synth.arp.mst_clk,synth.layer_c,-34.9
+default,Bank F/Rudiments,synth.arp.range,synth.layer_c,-200.0
+default,Bank F/Rudiments,synth.pattern.enabled,synth.layer_c,-33.0
+default,Bank F/Rudiments,synth.mono,synth.layer_c,-58.4
+default,Bank F/Rudiments,synth.lfo_shape,synth.layer_c,-200.0
+default,Bank F/Rudiments,synth.lfo_mst_clk,synth.layer_c,-200.0
+default,Bank F/Rudiments,synth.fx.delay_clock_sync,synth.fx_c,-40.1
+default,Bank A/B3 Praise Split,organ.vibrato_on,organ,-4.2
+default,Bank A/B3 Praise Split,organ.vibrato_type,organ,-0.3
+default,Bank A/B3 Praise Split,organ.rotary_enabled,organ,3.7
+default,Bank A/B3 Praise Split,organ.layer_b_octave,organ,-8.7
+default,Bank B/Bass Chorus Whl,synth.fx.mod2_amount_morph,synth.fx_a,0.2
+default,Bank C/Lush Pluck Whl,synth.pitch_fine_cents,synth.layer_b,-14.9
+default,Bank E/Cut Trough Lead,synth.mono,synth.layer_a,4.2
+default,Bank E/Cut Trough Lead,synth.osc_ctrl_morph,synth.layer_a,3.0
+default,Bank F/Old Room Upright,global.global_fx.delay,global,-200.0
+default,Bank F/Old Room Upright,piano.fx.amp_drive,piano.fx_a,-11.0
+default,Bank A/M Lead Pad Split,synth.pitch_coarse_semi,synth.layer_a,1.5
+default,Bank A/M Lead Pad Split,synth.lfo_shape,synth.layer_b,-200.0
+default,Bank B/Sync Pulse Whl,synth.filter_env_amount_morph,synth.layer_a,-9.2
+default,Bank C/Gray Pad Whl,synth.osc_env_velocity,synth.layer_b,-29.3
+default,Bank C/Gray Pad Whl,synth.osc_ctrl_morph,synth.layer_b,-0.3
+default,Bank C/Gray Pad Whl,synth.osc_env_velocity,synth.layer_c,-33.1
+default,Bank C/Gray Pad Whl,synth.pitch_coarse_semi,synth.layer_c,-11.5
+default,Bank C/Gray Pad Whl,synth.osc_ctrl_morph,synth.layer_c,-19.0
+default,Bank D/Danceflr Peak MW,synth.level_morph,synth.layer_b,-5.7
+default,Bank D/Rich FM Pad Whl,synth.pitch_coarse_semi,synth.layer_a,-1.8
+default,Bank D/Rich FM Pad Whl,synth.osc_ctrl_morph,synth.layer_a,-1.9
+default,Bank D/Rich FM Pad Whl,synth.lfo_shape,synth.layer_b,-200.0
+default,Bank D/Rich FM Pad Whl,synth.osc_ctrl_morph,synth.layer_b,-2.2
+default,Bank D/Rich FM Pad Whl,synth.osc_env_amount_morph,synth.layer_b,-5.7
+default,Bank D/Rich FM Pad Whl,synth.filter_resonance_morph,synth.layer_c,-7.1
+default,Bank E/Pushed Twin Mk I,piano.fx.amp_drive,piano.fx_a,-17.9
+default,Bank E/Pushed Twin Mk I,piano.fx.mod1_enabled,piano.fx_a,-7.6
+default,Bank E/Pushed Twin Mk I,piano.fx.mod1_amount,piano.fx_a,-10.7
+default,Bank F/90s Organ,organ.layer_a_octave,organ,-19.8
+default,Bank F/90s Organ,organ.fx.mod2_enabled,organ.fx,-17.1
+default,Bank F/90s Organ,organ.fx.mod2_amount,organ.fx,-25.0
+default,Bank F/90s Organ,synth.pitch_coarse_semi,synth.layer_a,-8.4
+default,Bank F/90s Organ,synth.pitch_coarse_semi,synth.layer_b,-2.0
+default,Bank F/90s Organ,synth.pitch_coarse_semi,synth.layer_c,0.2
+default,Bank F/Vintage Strings,synth.fx.delay_clock_sync,synth.fx_a,-23.2
+default,Bank F/Vintage Strings,synth.fx.delay_clock_sync,synth.fx_b,-20.8
+default,Bank F/Vintage Strings,synth.fx.delay_clock_sync,synth.fx_c,-28.3
+default,Bank A/Horizon Whl,synth.arp_enabled,synth.layer_a,-4.9
+default,Bank A/Horizon Whl,synth.arp.mst_clk,synth.layer_a,-4.1
+default,Bank A/Horizon Whl,synth.pitch_coarse_semi,synth.layer_a,-2.5
+default,Bank A/Horizon Whl,synth.fx.delay_mix_morph,synth.fx_a,-200.0
+default,Bank A/Horizon Whl,synth.pitch_coarse_semi,synth.layer_b,1.0
+default,Bank A/Horizon Whl,synth.filter_env_amount_morph,synth.layer_b,-15.9
+default,Bank A/Horizon Whl,synth.fx.delay_mix_morph,synth.fx_b,-200.0
+default,Bank A/Horizon Whl,synth.arp_enabled,synth.layer_c,-12.0
+default,Bank A/Horizon Whl,synth.arp.mst_clk,synth.layer_c,-10.1
+default,Bank A/Horizon Whl,synth.arp.direction,synth.layer_c,-17.7
+default,Bank A/Horizon Whl,synth.arp.range,synth.layer_c,-13.2
+default,Bank A/Horizon Whl,synth.pitch_coarse_semi,synth.layer_c,-11.0
+default,Bank A/Horizon Whl,synth.level_morph,synth.layer_c,-10.4
+default,Bank A/Horizon Whl,synth.fx.delay_clock_sync,synth.fx_c,-23.2
+default,Bank B/Favorite Video,synth.osc_env_to_pitch,synth.layer_a,-200.0
+default,Bank B/Favorite Video,synth.osc_env_amount_morph,synth.layer_a,0.8
+default,Bank B/Snappy Syn Brass,synth.pattern.enabled,synth.layer_a,-200.0
+default,Bank C/Dyn Octave Pad,synth.pitch_coarse_semi,synth.layer_a,3.9
+default,Bank D/Nox Split,organ.layer_a_octave,organ,-5.2
+default,Bank D/Nox Split,organ.fx.mod2_enabled,organ.fx,-1.4
+default,Bank D/Nox Split,organ.fx.mod2_amount,organ.fx,-8.4
+default,Bank E/Wah EP Ondre J,piano.fx.mod1_amount,piano.fx_a,-9.0
+default,Bank F/EP Steps,synth.lfo_shape,synth.layer_a,-40.7
+default,Bank F/EP Steps,piano.fx.amp_drive,piano.fx_a,-26.8
+default,Bank A/Silverface Mk I ,piano.fx.amp_drive,piano.fx_a,-22.9
+default,Bank B/Newschool Old J3,global.global_fx.compressor,global,-200.0
+default,Bank B/Newschool Old J3,synth.pitch_fine_cents,synth.layer_b,-4.0
+default,Bank D/16th Note Bass,synth.arp.mst_clk,synth.layer_a,-29.1
+default,Bank D/16th Note Bass,synth.arp.mst_clk,synth.layer_b,1.4
+default,Bank D/16th Note Bass,synth.pattern.enabled,synth.layer_b,-2.7
+default,Bank D/16th Note Bass,synth.arp.mst_clk,synth.layer_c,-2.7
+default,Bank D/16th Note Bass,synth.pattern.enabled,synth.layer_c,0.9
+default,Bank D/16th Note Bass,synth.osc_env_to_pitch,synth.layer_c,-200.0
+default,Bank D/Jealous Upright,piano.fx.amp_drive,piano.fx_a,-18.4
+default,Bank F/Clean Marimba AT,global.global_fx.delay,global,-200.0
+default,Bank F/Clean Marimba AT,piano.fx.delay_ping_pong,piano.fx_a,-6.1
+default,Bank F/ScissorSplit Whl,global.performance.kb_hold,global,-3.7
+default,Bank F/ScissorSplit Whl,synth.arp.mst_clk,synth.layer_a,4.0
+default,Bank F/ScissorSplit Whl,synth.lfo_shape,synth.layer_a,1.3
+default,Bank F/ScissorSplit Whl,synth.lfo_mst_clk,synth.layer_a,1.1
+default,Bank F/ScissorSplit Whl,synth.fx.delay_clock_sync,synth.fx_a,-4.7
+default,Bank F/ScissorSplit Whl,synth.fx.eq_mid_freq_morph,synth.fx_a,-10.3
+default,Bank F/ScissorSplit Whl,synth.arp.mst_clk,synth.layer_b,-17.8
+default,Bank F/ScissorSplit Whl,synth.arp.zigzag,synth.layer_b,-200.0
+default,Bank F/ScissorSplit Whl,synth.arp.direction,synth.layer_b,-22.1
+default,Bank F/ScissorSplit Whl,synth.lfo_shape,synth.layer_b,-17.0
+default,Bank F/ScissorSplit Whl,synth.lfo_mst_clk,synth.layer_b,-24.7
+default,Bank F/ScissorSplit Whl,synth.fx.delay_clock_sync,synth.fx_b,-33.2
+default,Bank F/ScissorSplit Whl,synth.fx.mod1_clock_sync,synth.fx_b,-22.6
+default,Bank F/ScissorSplit Whl,synth.fx.eq_mid_freq_morph,synth.fx_b,-31.3
+default,Bank F/ScissorSplit Whl,synth.osc_ctrl_morph,synth.layer_c,-20.5
+default,Bank A/B3 Shade,organ.percussion_on_b,organ,-14.7
+default,Bank A/B3 Shade,organ.rotary_enabled,organ,0.8
+default,Bank A/B3 Shade,organ.rotary_drive,organ,-5.6
+default,Bank A/B3 Shade,organ.layer_a_octave,organ,-2.1
+default,Bank A/B3 Shade,organ.fx.reverb_color,organ.fx,-22.7
+default,Bank B/Wormhole Organ,global.global_fx.compressor,global,-200.0
+default,Bank B/Wormhole Organ,organ.layer_a_octave,organ,-7.4
+default,Bank B/Wormhole Organ,organ.fx.amp_enabled,organ.fx,-22.6
+default,Bank B/Wormhole Organ,organ.fx.eq_bass_db,organ.fx,-22.6
+default,Bank B/Wormhole Organ,organ.fx.comp_enabled,organ.fx,-15.3
+default,Bank B/Wormhole Organ,organ.fx.comp_amount,organ.fx,-15.3
+default,Bank B/Wormhole Organ,organ.fx.reverb_color,organ.fx,-28.2
+default,Bank C/Lyle Lead J3,synth.osc_env_to_pitch,synth.layer_b,2.2
+default,Bank F/Bell Strings,synth.raw.smp_dynamic,synth.layer_c,1.1
+default,Bank F/Ostinato Whl,synth.arp.mst_clk,synth.layer_a,-0.5
+default,Bank F/Ostinato Whl,synth.arp.direction,synth.layer_a,-2.1
+default,Bank F/Ostinato Whl,synth.filter_env_amount_morph,synth.layer_a,-7.0
+default,Bank F/Ostinato Whl,synth.filter_resonance_morph,synth.layer_a,-5.6
+default,Bank F/Ostinato Whl,synth.fx.amp_drive_morph,synth.fx_a,-8.9
+default,Bank F/Ostinato Whl,synth.fx.delay_mix_morph,synth.fx_a,-11.3
+default,Bank F/Ostinato Whl,synth.osc_ctrl_morph,synth.layer_b,-5.2
+default,Bank F/Ostinato Whl,synth.fx.delay_mix_morph,synth.fx_c,-17.5
+default,Bank A/Mega Line Whl,synth.pitch_coarse_semi,synth.layer_a,0.5
+default,Bank A/Mega Line Whl,synth.filter_resonance_morph,synth.layer_a,-27.7
+default,Bank A/Mega Line Whl,synth.pitch_coarse_semi,synth.layer_b,-5.9
+default,Bank A/Mega Line Whl,synth.filter_resonance_morph,synth.layer_b,-31.8
+default,Bank A/Mega Line Whl,synth.filter_resonance_morph,synth.layer_c,-17.2
+default,Bank A/Vintage Vox J3,organ.fx.amp_enabled,organ.fx,3.1
+default,Bank A/Vintage Vox J3,organ.fx.amp_drive,organ.fx,-16.4
+default,Bank A/Vintage Vox J3,organ.fx.amp_type_new,organ.fx,2.4
+default,Bank A/Vintage Vox J3,organ.fx.eq_bass_db,organ.fx,-15.8
+default,Bank A/Vintage Vox J3,organ.fx.delay_enabled,organ.fx,-20.5
+default,Bank A/Vintage Vox J3,organ.fx.delay_mix,organ.fx,-20.5
+default,Bank A/Vintage Vox J3,organ.fx.delay_feedback,organ.fx,-26.3
+default,Bank A/Vintage Vox J3,organ.fx.delay_fb_fx_type,organ.fx,-21.6
+default,Bank A/Vintage Vox J3,organ.fx.delay_mode,organ.fx,-41.4
+default,Bank A/Vintage Vox J3,organ.fx.delay_ping_pong,organ.fx,-23.9
+default,Bank A/Vintage Vox J3,organ.fx.mod2_enabled,organ.fx,3.8
+default,Bank A/Vintage Vox J3,organ.fx.mod2_amount,organ.fx,-6.8
+default,Bank A/Vintage Vox J3,organ.fx.reverb_color,organ.fx,-34.9
+default,Bank D/Door Knob,organ.fx.amp_enabled,organ.fx,2.0
+default,Bank D/Door Knob,organ.fx.amp_type_new,organ.fx,2.0
+default,Bank D/Door Knob,organ.fx.eq_mid_db,organ.fx,-23.4
+default,Bank D/Door Knob,organ.fx.eq_treble_db,organ.fx,-6.1
+default,Bank E/Ready ta Scream,organ.rotary_enabled,organ,2.1
+default,Bank E/Ready ta Scream,organ.rotary_drive,organ,-5.6
+default,Bank F/Gravity Whl,synth.fx.eq_mid_freq_morph,synth.fx_a,-10.5
+default,Bank F/Gravity Whl,synth.lfo_shape,synth.layer_b,-200.0
+default,Bank F/Gravity Whl,synth.lfo_mst_clk,synth.layer_b,-200.0
+default,Bank F/Gravity Whl,synth.osc_ctrl_morph,synth.layer_b,-10.3
+default,Bank F/Gravity Whl,synth.fx.eq_mid_freq_morph,synth.fx_b,-3.5
+default,Bank F/Gravity Whl,synth.arp.mst_clk,synth.layer_c,-0.3
+default,Bank F/Gravity Whl,synth.lfo_shape,synth.layer_c,-2.1
+default,Bank F/Gravity Whl,synth.lfo_mst_clk,synth.layer_c,-2.3
+default,Bank F/Gravity Whl,synth.fx.eq_mid_freq_morph,synth.fx_c,-6.2
+default,Bank A/Supreme Mdrn Whl,synth.level_morph,synth.layer_a,-4.2
+default,Bank A/Supreme Mdrn Whl,synth.level_morph,synth.layer_b,-1.5
+default,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_a,-200.0
+default,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_b,-26.1
+default,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_c,-200.0
+default,Bank E/Americana II,synth.voice_priority,synth.layer_b,-4.9
+default,Bank E/J3 Super Sawz,global.master_clock_kbd_sync,global,-200.0
+default,Bank E/J3 Super Sawz,synth.fx.mod1_clock_sync,synth.fx_a,-1.1
+default,Bank E/J3 Super Sawz,synth.fx.delay_rate_morph,synth.fx_a,3.0
+default,Bank F/Fat Wheel,synth.filter_env_amount_morph,synth.layer_a,-17.3
+default,Bank F/Fat Wheel,synth.filter_env_amount_morph,synth.layer_b,-14.4
+default,Bank F/Fat Wheel,synth.filter_env_amount_morph,synth.layer_c,-14.6
+default,Bank F/Synth Engine,synth.arp.zigzag,synth.layer_a,-200.0
+default,Bank F/Synth Engine,synth.arp.mode,synth.layer_a,-2.3
+default,Bank A/Sine-Saw Plk Whl,synth.osc_ctrl_morph,synth.layer_a,-8.1
+default,Bank A/Sine-Saw Plk Whl,synth.osc_env_amount_morph,synth.layer_a,-200.0
+default,Bank F/Concert Grand,piano.fx.delay_ping_pong,piano.fx_a,-10.1
+default,Bank A/Pinky Lead,global.master_clock_kbd_sync,global,-200.0
+default,Bank A/Pinky Lead,synth.arp.kb_sync,synth.layer_a,-11.6
+default,Bank A/Pinky Lead,synth.arp.mst_clk,synth.layer_a,-11.1
+default,Bank A/Pinky Lead,synth.arp.zigzag,synth.layer_a,-13.0
+default,Bank A/Pinky Lead,synth.arp.direction,synth.layer_a,-12.8
+default,Bank A/Pinky Lead,synth.arp.range,synth.layer_a,-15.8
+default,Bank A/Pinky Lead,synth.level_morph,synth.layer_a,-19.5
+default,Bank A/Pinky Lead,synth.level_morph,synth.layer_b,-6.0
+default,Bank A/Pinky Lead,synth.voice_priority,synth.layer_c,-23.7
+default,Bank A/Pinky Lead,synth.level_morph,synth.layer_c,-18.2
+default,Bank A/Pinky Lead,piano.fx.mod1_clock_sync,piano.fx_a,-6.4
+default,Bank C/Melody Pearls,global.master_clock_kbd_sync,global,-200.0
+default,Bank C/Melody Pearls,piano.fx.comp_fast,piano.fx_a,-200.0
+default,Bank D/Studio Keys 2,global.global_fx.compressor,global,-200.0
+default,Bank F/Big Synth Whl,synth.lfo_amount_morph,synth.layer_a,-0.7
+default,Bank F/Big Synth Whl,synth.lfo_amount_morph,synth.layer_b,-200.0
+default,Bank F/Patch Fields,synth.lfo_shape,synth.layer_a,-13.1
+default,Bank A/Aeon Pad Whl,synth.filter_resonance_morph,synth.layer_a,-12.6
+default,Bank B/Guitar Concerto,synth.level_morph,synth.layer_b,-17.6
+default,Bank B/Guitar Concerto,synth.level_morph,synth.layer_c,-11.8
+default,Bank B/Unity Whl,synth.arp.mst_clk,synth.layer_a,0.3
+default,Bank B/Unity Whl,synth.lfo_mst_clk,synth.layer_a,-5.6
+default,Bank B/Unity Whl,synth.arp.mst_clk,synth.layer_b,-1.0
+default,Bank B/Unity Whl,synth.arp.mode,synth.layer_b,-3.0
+default,Bank B/Unity Whl,synth.lfo_mst_clk,synth.layer_b,-9.4
+default,Bank B/Unity Whl,synth.filter_env_amount_morph,synth.layer_b,-6.2
+default,Bank B/Unity Whl,synth.lfo_mst_clk,synth.layer_c,-200.0
+default,Bank D/Dramatic Opening,synth.arp.direction,synth.layer_a,1.1
+default,Bank D/Dramatic Opening,synth.arp.range,synth.layer_a,2.7
+default,Bank E/Breath Pad,synth.raw.smp_dynamic,synth.layer_a,-7.0
+default,Bank E/Breath Pad,synth.raw.smp_dynamic,synth.layer_b,-5.4
+default,Bank B/FM Cloud Whl,synth.level_morph,synth.layer_a,-7.1
+default,Bank B/FM Cloud Whl,synth.lfo_amount_morph,synth.layer_a,-1.3
+default,Bank B/FM Cloud Whl,synth.lfo_rate_morph,synth.layer_a,-3.4
+default,Bank B/FM Cloud Whl,synth.arp.mode,synth.layer_b,-5.2
+default,Bank B/FM Cloud Whl,synth.arp.range,synth.layer_b,-200.0
+default,Bank B/FM Cloud Whl,synth.level_morph,synth.layer_b,-14.6
+default,Bank B/FM Cloud Whl,synth.arp.direction,synth.layer_c,-10.6
+default,Bank B/FM Cloud Whl,synth.arp.range,synth.layer_c,-10.6
+default,Bank B/FM Cloud Whl,synth.filter_env_amount_morph,synth.layer_c,-30.5
+default,Bank B/FM Cloud Whl,synth.osc_env_amount_morph,synth.layer_c,-33.6
+default,Bank B/Solo n Walk B3,organ.b3_bass_b,organ,0.1
+default,Bank B/Solo n Walk B3,organ.percussion_on,organ,-25.3
+default,Bank B/Solo n Walk B3,organ.percussion_fast,organ,-27.8
+default,Bank B/Solo n Walk B3,organ.percussion_soft,organ,-16.4
+default,Bank B/Solo n Walk B3,organ.percussion_third,organ,-21.7
+default,Bank B/Solo n Walk B3,organ.vibrato_on,organ,-14.6
+default,Bank B/Solo n Walk B3,organ.vibrato_type,organ,-12.3
+default,Bank B/Solo n Walk B3,organ.rotary_enabled,organ,-0.3
+default,Bank B/Solo n Walk B3,organ.rotary_drive,organ,-5.3
+default,Bank B/Solo n Walk B3,organ.rotary_speed,organ,-12.2
+default,Bank B/Solo n Walk B3,organ.fx.amp_enabled,organ.fx,-10.7
+default,Bank B/Solo n Walk B3,organ.fx.eq_bass_db,organ.fx,-10.4
+default,Bank B/Solo n Walk B3,organ.fx.eq_mid_db,organ.fx,-27.5
+default,Bank B/Solo n Walk B3,organ.fx.comp_enabled,organ.fx,-18.9
+default,Bank B/Solo n Walk B3,organ.fx.comp_amount,organ.fx,-18.9
+default,Bank B/Solo n Walk B3,organ.fx.reverb_color,organ.fx,-41.1
+default,Bank D/Broken Chip,synth.voice_priority,synth.layer_b,-21.6
+default,Bank D/Broken Chip,synth.voice_priority,synth.layer_c,-200.0
+default,Bank E/B3 Squabble,organ.vibrato_on,organ,-4.3
+default,Bank E/B3 Squabble,organ.vibrato_type,organ,0.3
+default,Bank E/B3 Squabble,organ.rotary_enabled,organ,4.0
+default,Bank A/Dual Gates,synth.arp.range,synth.layer_a,-200.0
+default,Bank A/Dual Gates,synth.lfo_mst_clk,synth.layer_a,1.7
+default,Bank A/Dual Gates,synth.fx.mod1_clock_sync,synth.fx_a,-2.6
+default,Bank A/Dual Gates,synth.arp.range,synth.layer_b,-200.0
+default,Bank A/Dual Gates,synth.lfo_mst_clk,synth.layer_b,-5.4
+default,Bank A/Dual Gates,synth.fx.mod1_clock_sync,synth.fx_b,-9.2
+default,Bank C/Crackle n Pd Whl,global.performance.kb_hold,global,-26.6
+default,Bank C/Crackle n Pd Whl,synth.level_morph,synth.layer_a,-28.4
+default,Bank D/Marimba Pad Whl,synth.level_morph,synth.layer_b,-30.6
+default,Bank E/J3 E Pno Pad,global.master_clock_kbd_sync,global,-200.0
+default,Bank E/Topliner,synth.voice_priority,synth.layer_a,-13.6
+default,Bank E/Topliner,synth.fx.reverb_amount_morph,synth.fx_a,-2.1
+default,Bank E/Topliner,synth.fx.reverb_amount_morph,synth.fx_b,-0.9
+default,Bank A/Boxxx,global.performance.kb_hold,global,-2.1
+default,Bank A/Boxxx,synth.arp.zigzag,synth.layer_b,-200.0
+default,Bank A/Boxxx,synth.arp.direction,synth.layer_b,-200.0
+default,Bank A/Boxxx,synth.arp.range,synth.layer_b,-200.0
+default,Bank A/Boxxx,synth.lfo_mst_clk,synth.layer_b,-200.0
+default,Bank A/Boxxx,piano.fx.delay_clock_sync,piano.fx_a,-16.5
+default,Bank A/Boxxx,piano.fx.mod1_clock_sync,piano.fx_a,-10.8
+default,Bank C/Andromeda,synth.fx.mod2_amount_morph,synth.fx_a,2.7
+default,Bank C/Night Gaunts Whl,synth.arp.direction,synth.layer_a,-200.0
+default,Bank C/Night Gaunts Whl,synth.arp.range,synth.layer_a,-200.0
+default,Bank C/Night Gaunts Whl,synth.filter_env_amount_morph,synth.layer_a,-7.4
+default,Bank C/Night Gaunts Whl,synth.lfo_mst_clk,synth.layer_c,-200.0
+default,Bank A/Mm-Oh Choir Whl,synth.level_morph,synth.layer_a,2.5
+default,Bank A/Mm-Oh Choir Whl,synth.level_morph,synth.layer_b,-0.5
+default,Bank B/Heart Strings II,synth.raw.smp_dynamic,synth.layer_a,0.3
+default,Bank B/Heart Strings II,synth.raw.smp_dynamic,synth.layer_b,-19.5
+default,Bank B/Heart Strings II,synth.raw.smp_dynamic,synth.layer_c,-5.5
+default,Bank C/Syn Flute,synth.lfo_mst_clk,synth.layer_a,-19.1
+default,Bank C/Syn Flute,synth.fx.mod1_clock_sync,synth.fx_a,-6.0
+default,Bank D/Dynamic Orch,global.global_fx.compressor,global,-200.0
+default,Bank F/ZigZag Arp J3,synth.arp.direction,synth.layer_a,1.2
+default,Bank A/Intense Score,synth.raw.smp_dynamic,synth.layer_a,-2.0
+default,Bank A/The Gospel II,organ.vibrato_on,organ,-4.3
+default,Bank A/The Gospel II,organ.vibrato_on_b,organ,-200.0
+default,Bank A/The Gospel II,organ.vibrato_type,organ,-0.6
+default,Bank A/The Gospel II,organ.rotary_drive,organ,-12.6
+default,Bank A/The Gospel II,organ.fx.reverb_color,organ.fx,-26.9
+default,Bank B/Soul Bass Split,synth.voice_priority,synth.layer_a,-200.0
+default,Bank D/Calling Whl,global.global_fx.delay,global,-200.0
+default,Bank D/Calling Whl,global.master_clock_kbd_sync,global,-200.0
+default,Bank D/Calling Whl,synth.filter_env_amount_morph,synth.layer_b,-17.8
+default,Bank D/Calling Whl,synth.filter_resonance_morph,synth.layer_b,-34.4
+default,Bank D/Calling Whl,synth.lfo_mst_clk,synth.layer_c,-200.0
+default,Bank D/Calling Whl,synth.filter_env_amount_morph,synth.layer_c,-10.0
+default,Bank D/Calling Whl,synth.fx.mod1_clock_sync,synth.fx_c,-23.7
+default,Bank D/Calling Whl,piano.fx.delay_clock_sync,piano.fx_a,-11.0
+default,Bank E/B3 Synth Layer,organ.vibrato_type,organ,-3.9
+default,Bank E/B3 Synth Layer,organ.rotary_speed,organ,-5.3
+default,Bank E/Lost Cause EP,piano.fx.comp_fast,piano.fx_b,-28.1
+default,Bank F/FM Harpies,synth.arp.zigzag,synth.layer_a,-7.6
+default,Bank F/FM Harpies,synth.arp_range_morph,synth.layer_a,-7.9
+default,Bank F/FM Harpies,synth.filter_env_amount_morph,synth.layer_a,-20.9
+default,Bank F/FM Harpies,synth.osc_env_amount_morph,synth.layer_a,-34.3
+default,Bank F/FM Harpies,synth.arp.zigzag,synth.layer_c,-200.0
+default,Bank F/FM Harpies,synth.osc_env_amount_morph,synth.layer_c,-16.3
+default,Bank F/Taped Section,synth.fx.delay_rate_morph,synth.fx_a,-20.7
+default,Bank A/Shoreline Whl,synth.fx.eq_mid_freq_morph,synth.fx_a,-17.9
+default,Bank A/Shoreline Whl,synth.fx.mod1_clock_sync,synth.fx_b,-17.6
+default,Bank A/Shoreline Whl,synth.fx.mod1_clock_sync,synth.fx_c,-53.2
+default,Bank A/Shoreline Whl,piano.fx.mod1_clock_sync,piano.fx_a,-19.4
+default,Bank A/Shoreline Whl,piano.fx.delay_clock_sync,piano.fx_b,-4.8
+default,Bank A/Shoreline Whl,piano.fx.mod1_clock_sync,piano.fx_b,-24.7
+default,Bank B/Choral Pad,synth.raw.smp_dynamic,synth.layer_a,-200.0
+default,Bank B/Choral Pad,synth.raw.smp_dynamic,synth.layer_b,-200.0
+default,Bank B/Choral Pad,synth.raw.smp_dynamic,synth.layer_c,-200.0
+default,Bank C/B3 70s Rock,organ.rotary_drive,organ,-9.2
+default,Bank C/B3 70s Rock,organ.rotary_speed,organ,-4.4
+default,Bank C/B3 70s Rock,organ.fx.amp_enabled,organ.fx,4.7
+default,Bank C/B3 70s Rock,organ.fx.amp_drive,organ.fx,-1.6
+default,Bank C/B3 70s Rock,organ.fx.amp_type_new,organ.fx,5.8
+default,Bank C/B3 70s Rock,organ.fx.eq_treble_db,organ.fx,-17.5
+default,Bank C/B3 70s Rock,organ.fx.reverb_color,organ.fx,-34.6
+default,Bank E/Flammable AT,synth.fx.amp_drive_morph,synth.fx_a,-5.6
+default,Bank F/Cassette Pad AT,synth.osc_env_amount_morph,synth.layer_a,4.3
+default,Bank A/B3 Chords n Solo,organ.percussion_on_b,organ,-6.3
+default,Bank A/B3 Chords n Solo,organ.vibrato_on_b,organ,-10.9
+default,Bank A/B3 Chords n Solo,organ.rotary_drive,organ,-7.5
+default,Bank A/B3 Chords n Solo,organ.layer_a_octave,organ,-1.8
+default,Bank A/Momentum Whl,global.master_clock_kbd_sync,global,-200.0
+default,Bank A/Momentum Whl,synth.arp.zigzag,synth.layer_a,-11.9
+default,Bank A/Momentum Whl,synth.fx.delay_mix_morph,synth.fx_a,-11.7
+default,Bank A/Momentum Whl,synth.arp.zigzag,synth.layer_b,-200.0
+default,Bank A/Momentum Whl,synth.fx.delay_mix_morph,synth.fx_b,-21.9
+default,Bank B/B3 Bassline,organ.b3_bass_a,organ,-1.9
+default,Bank B/B3 Bassline,organ.percussion_on_b,organ,-14.3
+default,Bank B/B3 Bassline,organ.rotary_drive,organ,-10.2
+default,Bank D/Sidechain String,synth.fx.mod1_clock_sync,synth.fx_a,-13.5
+default,Bank D/Sidechain String,synth.fx.mod1_clock_sync,synth.fx_b,-8.6
+default,Bank E/Church Layer 1,organ.percussion_on_b,organ,-200.0
+default,Bank E/Church Layer 1,organ.vibrato_on_b,organ,-200.0
+default,Bank E/Church Layer 1,organ.layer_a_octave,organ,-9.8
+default,Bank E/Church Layer 1,organ.layer_b_octave,organ,-200.0
+default,Bank E/Church Layer 1,organ.fx.reverb_color,organ.fx,-40.2
+pan-and-global-optin,Bank A/J3 Open Sky,synth.vibrato_mode,synth.layer_a,-16.4
+pan-and-global-optin,Bank A/J3 Open Sky,synth.pan,synth.layer_a,-42.6
+pan-and-global-optin,Bank A/J3 Open Sky,synth.vibrato_mode,synth.layer_b,-200.0
+pan-and-global-optin,Bank A/J3 Open Sky,synth.pan,synth.layer_b,-44.7
+pan-and-global-optin,Bank A/The Long Dark Whl,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank C/Flautando Pad,global.global_fx.reverb,global,-10.8
+pan-and-global-optin,Bank E/Babylon EP Whl,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank E/Babylon EP Whl,global.global_fx.reverb,global,-87.7
+pan-and-global-optin,Bank E/Babylon EP Whl,piano.fx.comp_fast,piano.fx_a,-200.0
+pan-and-global-optin,Bank E/Babylon EP Whl,piano.fx.comp_fast,piano.fx_b,-200.0
+pan-and-global-optin,Bank E/Modern Descender,synth.vibrato_mode,synth.layer_a,-1.0
+pan-and-global-optin,Bank E/Modern Descender,synth.vibrato_mode,synth.layer_b,-0.3
+pan-and-global-optin,Bank E/Worn Out Poly,synth.vibrato_mode,synth.layer_a,2.8
+pan-and-global-optin,Bank F/FM Keys Pad Whl,synth.vibrato_mode,synth.layer_a,-14.3
+pan-and-global-optin,Bank A/Filter Bank Ld,synth.glide,synth.layer_a,0.9
+pan-and-global-optin,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_a,-200.0
+pan-and-global-optin,Bank A/Filter Bank Ld,synth.glide,synth.layer_b,-7.2
+pan-and-global-optin,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_b,-200.0
+pan-and-global-optin,Bank A/Filter Bank Ld,synth.glide,synth.layer_c,-11.9
+pan-and-global-optin,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_c,-200.0
+pan-and-global-optin,Bank A/Space Drama II,synth.vibrato_mode,synth.layer_b,-200.0
+pan-and-global-optin,Bank A/Space Drama II,synth.glide,synth.layer_b,-3.1
+pan-and-global-optin,Bank A/Space Drama II,synth.voice_priority,synth.layer_b,-6.4
+pan-and-global-optin,Bank C/Dance Lead,synth.glide,synth.layer_a,1.8
+pan-and-global-optin,Bank C/Dance Lead,synth.glide,synth.layer_b,-6.9
+pan-and-global-optin,Bank C/Dance Lead,synth.glide,synth.layer_c,-9.1
+pan-and-global-optin,Bank D/Melody Pad,synth.vibrato_mode,synth.layer_a,-9.7
+pan-and-global-optin,Bank A/Sidechain Whl II,synth.vibrato_mode,synth.layer_a,-2.0
+pan-and-global-optin,Bank B/Lush 12db Pad,synth.vibrato_mode,synth.layer_a,1.9
+pan-and-global-optin,Bank C/Bounce Clav,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank C/Bounce Clav,global.global_fx.delay,global,-200.0
+pan-and-global-optin,Bank C/Bounce Clav,global.global_fx.reverb,global,-23.0
+pan-and-global-optin,Bank C/Bounce Clav,synth.vibrato_mode,synth.layer_a,-0.6
+pan-and-global-optin,Bank C/Bounce Clav,synth.glide,synth.layer_a,-200.0
+pan-and-global-optin,Bank C/Bounce Clav,synth.fx.comp_fast,synth.fx_a,-200.0
+pan-and-global-optin,Bank C/Bounce Clav,piano.fx.comp_fast,piano.fx_a,-18.2
+pan-and-global-optin,Bank C/Orchestra Pd Whl,global.global_fx.reverb,global,-28.3
+pan-and-global-optin,Bank D/HP Splash Whl,synth.vibrato_mode,synth.layer_b,-17.5
+pan-and-global-optin,Bank E/Forlorn Whl,global.global_fx.reverb,global,-0.6
+pan-and-global-optin,Bank E/Square Shape Pad,synth.vibrato_mode,synth.layer_a,1.3
+pan-and-global-optin,Bank A/NS4 Palette,organ.vibrato_on_b,organ,-200.0
+pan-and-global-optin,Bank B/HiFi Grand Str,synth.pan,synth.layer_a,-23.4
+pan-and-global-optin,Bank B/HiFi Grand Str,synth.pan,synth.layer_b,-38.4
+pan-and-global-optin,Bank B/Waits Upright,piano.fx.comp_fast,piano.fx_a,-200.0
+pan-and-global-optin,Bank C/LoFi Piano,synth.glide,synth.layer_b,-200.0
+pan-and-global-optin,Bank E/Cinema Rise,synth.glide,synth.layer_a,-200.0
+pan-and-global-optin,Bank E/Cinema Rise,synth.glide,synth.layer_b,-200.0
+pan-and-global-optin,Bank E/Cinema Rise,synth.glide,synth.layer_c,-200.0
+pan-and-global-optin,Bank F/B3 Meditation II,organ.vibrato_on_b,organ,-13.6
+pan-and-global-optin,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_a,-8.8
+pan-and-global-optin,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_b,-7.1
+pan-and-global-optin,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_c,0.9
+pan-and-global-optin,Bank C/Ghost Melody,synth.glide,synth.layer_c,-7.4
+pan-and-global-optin,Bank C/Ghost Melody,synth.voice_priority,synth.layer_c,-17.5
+pan-and-global-optin,Bank D/Quintet Bass Spl,global.global_fx.reverb,global,-11.0
+pan-and-global-optin,Bank F/1905 Orchestra,synth.pan,synth.layer_a,-16.3
+pan-and-global-optin,Bank F/1905 Orchestra,synth.pan,synth.layer_b,-20.3
+pan-and-global-optin,Bank F/Forever Split,synth.glide,synth.layer_a,-4.2
+pan-and-global-optin,Bank F/Unclocked Pad,synth.glide,synth.layer_c,-200.0
+pan-and-global-optin,Bank C/Digi Heaven,synth.pan,synth.layer_b,-25.7
+pan-and-global-optin,Bank C/Digi Heaven,synth.pan,synth.layer_c,-26.5
+pan-and-global-optin,Bank D/Memory Glitch,synth.glide,synth.layer_b,-10.4
+pan-and-global-optin,Bank D/Windhoek B3 II,global.global_fx.reverb,global,-118.5
+pan-and-global-optin,Bank E/Vibra-Spin Whl,global.global_fx.reverb,global,-16.8
+pan-and-global-optin,Bank E/Vibra-Spin Whl,organ.vibrato_on_b,organ,-4.8
+pan-and-global-optin,Bank E/Vibra-Spin Whl,synth.pan,synth.layer_a,-16.3
+pan-and-global-optin,Bank B/Chrome Layer,synth.pan,synth.layer_a,-17.9
+pan-and-global-optin,Bank B/Chrome Layer,synth.pan,synth.layer_c,-16.8
+pan-and-global-optin,Bank B/Marcus Solo J3,synth.glide,synth.layer_a,2.8
+pan-and-global-optin,Bank C/C and G,global.global_fx.reverb,global,-88.8
+pan-and-global-optin,Bank A/B3 Old Forest,global.global_fx.reverb,global,-15.3
+pan-and-global-optin,Bank B/Gradient Whl,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank B/Gradient Whl,synth.pan,synth.layer_b,-22.5
+pan-and-global-optin,Bank B/Gradient Whl,piano.fx.comp_fast,piano.fx_a,-200.0
+pan-and-global-optin,Bank D/Rehearsal Pipes,global.global_fx.delay,global,-200.0
+pan-and-global-optin,Bank D/Rehearsal Pipes,global.global_fx.reverb,global,-10.6
+pan-and-global-optin,Bank E/PineScape Synth,synth.glide,synth.layer_c,-6.5
+pan-and-global-optin,Bank B/Fan Club Piano,piano.fx.comp_fast,piano.fx_a,-18.1
+pan-and-global-optin,Bank D/Mirror Image Pad,synth.voice_priority,synth.layer_b,-26.1
+pan-and-global-optin,Bank D/Mirror Image Pad,synth.pan,synth.layer_b,-29.8
+pan-and-global-optin,Bank F/Eddie OB,synth.pan,synth.layer_a,-7.0
+pan-and-global-optin,Bank F/Eddie OB,synth.pan,synth.layer_b,-7.0
+pan-and-global-optin,Bank A/Silver Rush,global.global_fx.reverb,global,-11.6
+pan-and-global-optin,Bank C/Chord N Melody,synth.pan,synth.layer_a,-15.8
+pan-and-global-optin,Bank C/Chord N Melody,synth.pan,synth.layer_b,-13.9
+pan-and-global-optin,Bank C/Winter Breeze Db,synth.pan,synth.layer_c,-21.1
+pan-and-global-optin,Bank E/Helium Whl,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank E/Steam Piano,piano.fx.comp_fast,piano.fx_a,-200.0
+pan-and-global-optin,Bank F/Rudiments,synth.pan,synth.layer_a,-19.6
+pan-and-global-optin,Bank F/Rudiments,synth.pan,synth.layer_b,-23.4
+pan-and-global-optin,Bank F/Old Room Upright,global.global_fx.delay,global,-200.0
+pan-and-global-optin,Bank B/Newschool Old J3,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank F/Clean Marimba AT,global.global_fx.delay,global,-200.0
+pan-and-global-optin,Bank B/Wormhole Organ,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_a,-200.0
+pan-and-global-optin,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_b,-26.1
+pan-and-global-optin,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_c,-200.0
+pan-and-global-optin,Bank E/Americana II,synth.voice_priority,synth.layer_b,-4.9
+pan-and-global-optin,Bank E/J3 Super Sawz,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank A/Pinky Lead,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank A/Pinky Lead,synth.voice_priority,synth.layer_c,-23.7
+pan-and-global-optin,Bank C/Melody Pearls,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank C/Melody Pearls,piano.fx.comp_fast,piano.fx_a,-200.0
+pan-and-global-optin,Bank D/Studio Keys 2,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank D/Broken Chip,synth.voice_priority,synth.layer_b,-21.6
+pan-and-global-optin,Bank D/Broken Chip,synth.voice_priority,synth.layer_c,-200.0
+pan-and-global-optin,Bank E/J3 E Pno Pad,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank E/Topliner,synth.voice_priority,synth.layer_a,-13.4
+pan-and-global-optin,Bank D/Dynamic Orch,global.global_fx.compressor,global,-200.0
+pan-and-global-optin,Bank A/The Gospel II,organ.vibrato_on_b,organ,-200.0
+pan-and-global-optin,Bank B/Soul Bass Split,synth.voice_priority,synth.layer_a,-200.0
+pan-and-global-optin,Bank D/Calling Whl,global.global_fx.delay,global,-200.0
+pan-and-global-optin,Bank D/Calling Whl,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank E/Lost Cause EP,piano.fx.comp_fast,piano.fx_b,-28.1
+pan-and-global-optin,Bank A/B3 Chords n Solo,organ.vibrato_on_b,organ,-10.9
+pan-and-global-optin,Bank A/Momentum Whl,global.master_clock_kbd_sync,global,-200.0
+pan-and-global-optin,Bank E/Church Layer 1,organ.vibrato_on_b,organ,-200.0
+firmware-all,Bank A/J3 Open Sky,synth.vibrato_mode,synth.layer_a,-16.3
+firmware-all,Bank A/J3 Open Sky,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank A/J3 Open Sky,synth.vibrato_mode,synth.layer_b,-200.0
+firmware-all,Bank A/J3 Open Sky,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank A/The Long Dark Whl,global.global_fx.compressor,global,-200.0
+firmware-all,Bank C/Flautando Pad,global.global_fx.reverb,global,-200.0
+firmware-all,Bank E/Babylon EP Whl,global.global_fx.compressor,global,-200.0
+firmware-all,Bank E/Babylon EP Whl,global.global_fx.reverb,global,-200.0
+firmware-all,Bank E/Babylon EP Whl,piano.fx.comp_fast,piano.fx_a,-200.0
+firmware-all,Bank E/Babylon EP Whl,piano.fx.comp_fast,piano.fx_b,-200.0
+firmware-all,Bank E/Modern Descender,synth.vibrato_mode,synth.layer_a,-1.0
+firmware-all,Bank E/Modern Descender,synth.vibrato_mode,synth.layer_b,-0.3
+firmware-all,Bank E/Worn Out Poly,synth.vibrato_mode,synth.layer_a,2.8
+firmware-all,Bank F/FM Keys Pad Whl,synth.vibrato_mode,synth.layer_a,-14.3
+firmware-all,Bank A/Filter Bank Ld,synth.glide,synth.layer_a,0.9
+firmware-all,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_a,-200.0
+firmware-all,Bank A/Filter Bank Ld,synth.glide,synth.layer_b,-7.2
+firmware-all,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_b,-200.0
+firmware-all,Bank A/Filter Bank Ld,synth.glide,synth.layer_c,-11.9
+firmware-all,Bank A/Filter Bank Ld,synth.fx.comp_fast,synth.fx_c,-200.0
+firmware-all,Bank A/Space Drama II,synth.vibrato_mode,synth.layer_b,-200.0
+firmware-all,Bank A/Space Drama II,synth.glide,synth.layer_b,-3.1
+firmware-all,Bank A/Space Drama II,synth.voice_priority,synth.layer_b,-6.4
+firmware-all,Bank C/Dance Lead,synth.glide,synth.layer_a,1.8
+firmware-all,Bank C/Dance Lead,synth.glide,synth.layer_b,-6.9
+firmware-all,Bank C/Dance Lead,synth.glide,synth.layer_c,-9.1
+firmware-all,Bank D/Melody Pad,synth.vibrato_mode,synth.layer_a,-9.7
+firmware-all,Bank A/Sidechain Whl II,synth.vibrato_mode,synth.layer_a,-2.0
+firmware-all,Bank B/Lush 12db Pad,synth.vibrato_mode,synth.layer_a,1.9
+firmware-all,Bank C/Bounce Clav,global.global_fx.compressor,global,-200.0
+firmware-all,Bank C/Bounce Clav,global.global_fx.delay,global,-200.0
+firmware-all,Bank C/Bounce Clav,global.global_fx.reverb,global,-200.0
+firmware-all,Bank C/Bounce Clav,synth.vibrato_mode,synth.layer_a,-0.6
+firmware-all,Bank C/Bounce Clav,synth.glide,synth.layer_a,-200.0
+firmware-all,Bank C/Bounce Clav,synth.fx.comp_fast,synth.fx_a,-18.1
+firmware-all,Bank C/Bounce Clav,piano.fx.comp_fast,piano.fx_a,-50.6
+firmware-all,Bank C/Orchestra Pd Whl,global.global_fx.reverb,global,-200.0
+firmware-all,Bank D/HP Splash Whl,synth.vibrato_mode,synth.layer_b,-17.5
+firmware-all,Bank E/Forlorn Whl,global.global_fx.reverb,global,-200.0
+firmware-all,Bank E/Square Shape Pad,synth.vibrato_mode,synth.layer_a,1.3
+firmware-all,Bank A/NS4 Palette,organ.vibrato_on_b,organ,-200.0
+firmware-all,Bank B/HiFi Grand Str,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank B/HiFi Grand Str,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank B/Waits Upright,piano.fx.comp_fast,piano.fx_a,-200.0
+firmware-all,Bank C/LoFi Piano,synth.glide,synth.layer_b,-200.0
+firmware-all,Bank E/Cinema Rise,synth.glide,synth.layer_a,-200.0
+firmware-all,Bank E/Cinema Rise,synth.glide,synth.layer_b,-200.0
+firmware-all,Bank E/Cinema Rise,synth.glide,synth.layer_c,-200.0
+firmware-all,Bank F/B3 Meditation II,organ.vibrato_on_b,organ,-1.1
+firmware-all,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_a,-8.8
+firmware-all,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_b,-7.1
+firmware-all,Bank A/4 Osc Funk Bass,synth.vibrato_mode,synth.layer_c,0.9
+firmware-all,Bank C/Ghost Melody,synth.glide,synth.layer_c,-7.4
+firmware-all,Bank C/Ghost Melody,synth.voice_priority,synth.layer_c,-17.5
+firmware-all,Bank D/Quintet Bass Spl,global.global_fx.reverb,global,-200.0
+firmware-all,Bank F/1905 Orchestra,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank F/1905 Orchestra,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank F/Forever Split,synth.glide,synth.layer_a,-4.2
+firmware-all,Bank F/Unclocked Pad,synth.glide,synth.layer_c,-200.0
+firmware-all,Bank C/Digi Heaven,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank C/Digi Heaven,synth.pan,synth.layer_c,-200.0
+firmware-all,Bank D/Memory Glitch,synth.glide,synth.layer_b,-10.4
+firmware-all,Bank D/Windhoek B3 II,global.global_fx.reverb,global,-200.0
+firmware-all,Bank E/Vibra-Spin Whl,global.global_fx.reverb,global,-200.0
+firmware-all,Bank E/Vibra-Spin Whl,organ.vibrato_on_b,organ,2.9
+firmware-all,Bank E/Vibra-Spin Whl,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank B/Chrome Layer,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank B/Chrome Layer,synth.pan,synth.layer_c,-200.0
+firmware-all,Bank B/Marcus Solo J3,synth.glide,synth.layer_a,2.8
+firmware-all,Bank C/C and G,global.global_fx.reverb,global,-200.0
+firmware-all,Bank A/B3 Old Forest,global.global_fx.reverb,global,-200.0
+firmware-all,Bank B/Gradient Whl,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank B/Gradient Whl,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank B/Gradient Whl,piano.fx.comp_fast,piano.fx_a,-200.0
+firmware-all,Bank D/Rehearsal Pipes,global.global_fx.delay,global,-200.0
+firmware-all,Bank D/Rehearsal Pipes,global.global_fx.reverb,global,-200.0
+firmware-all,Bank E/PineScape Synth,synth.glide,synth.layer_c,-6.5
+firmware-all,Bank B/Fan Club Piano,piano.fx.comp_fast,piano.fx_a,-18.1
+firmware-all,Bank D/Mirror Image Pad,synth.voice_priority,synth.layer_b,-25.3
+firmware-all,Bank D/Mirror Image Pad,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank F/Eddie OB,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank F/Eddie OB,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank A/Silver Rush,global.global_fx.reverb,global,-200.0
+firmware-all,Bank C/Chord N Melody,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank C/Chord N Melody,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank C/Winter Breeze Db,synth.pan,synth.layer_c,-200.0
+firmware-all,Bank E/Helium Whl,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank E/Steam Piano,piano.fx.comp_fast,piano.fx_a,-200.0
+firmware-all,Bank F/Rudiments,synth.pan,synth.layer_a,-200.0
+firmware-all,Bank F/Rudiments,synth.pan,synth.layer_b,-200.0
+firmware-all,Bank F/Old Room Upright,global.global_fx.delay,global,-200.0
+firmware-all,Bank B/Newschool Old J3,global.global_fx.compressor,global,-200.0
+firmware-all,Bank F/Clean Marimba AT,global.global_fx.delay,global,-200.0
+firmware-all,Bank B/Wormhole Organ,global.global_fx.compressor,global,-200.0
+firmware-all,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_a,-200.0
+firmware-all,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_b,-26.1
+firmware-all,Bank D/Big Analog Pluck,synth.fx.comp_fast,synth.fx_c,-200.0
+firmware-all,Bank E/Americana II,synth.voice_priority,synth.layer_b,-4.9
+firmware-all,Bank E/J3 Super Sawz,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank A/Pinky Lead,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank A/Pinky Lead,synth.voice_priority,synth.layer_c,-23.7
+firmware-all,Bank C/Melody Pearls,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank C/Melody Pearls,piano.fx.comp_fast,piano.fx_a,-200.0
+firmware-all,Bank D/Studio Keys 2,global.global_fx.compressor,global,-200.0
+firmware-all,Bank D/Broken Chip,synth.voice_priority,synth.layer_b,-21.6
+firmware-all,Bank D/Broken Chip,synth.voice_priority,synth.layer_c,-200.0
+firmware-all,Bank E/J3 E Pno Pad,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank E/Topliner,synth.voice_priority,synth.layer_a,-13.6
+firmware-all,Bank D/Dynamic Orch,global.global_fx.compressor,global,-200.0
+firmware-all,Bank A/The Gospel II,organ.vibrato_on_b,organ,-200.0
+firmware-all,Bank B/Soul Bass Split,synth.voice_priority,synth.layer_a,-200.0
+firmware-all,Bank D/Calling Whl,global.global_fx.delay,global,-200.0
+firmware-all,Bank D/Calling Whl,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank E/Lost Cause EP,piano.fx.comp_fast,piano.fx_b,-28.1
+firmware-all,Bank A/B3 Chords n Solo,organ.vibrato_on_b,organ,0.8
+firmware-all,Bank A/Momentum Whl,global.master_clock_kbd_sync,global,-200.0
+firmware-all,Bank E/Church Layer 1,organ.vibrato_on_b,organ,-200.0

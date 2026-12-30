@@ -18,13 +18,13 @@ use super::Stage4Engine;
 use crate::midi_clock::{CLOCK_BPM_MAX, CLOCK_BPM_MIN};
 
 /// The stored value `Soft`. VERIFIED (module note).
-/// Checked by `tools/arm_master_clock.py`.
+/// Checked by `tools/arm_master_clock.py` and statically by `tools/verify_piano_pedal_clock_sync.py`.
 const SOFT: u8 = 1;
 /// The stored value `Hard`, which restarts the clock. VERIFIED (module note).
-/// Checked by `tools/arm_master_clock.py`.
+/// Checked by `tools/arm_master_clock.py` and statically by `tools/verify_piano_pedal_clock_sync.py`.
 const RESTART: u8 = 2;
 /// One beat of the position word (32 beats in 24 bits). VERIFIED: the compare of the ARM `Soft`
-/// branch, `tools/arm_master_clock.py`.
+/// branch, `tools/arm_master_clock.py` and statically by `tools/verify_piano_pedal_clock_sync.py`.
 const BEAT_WORD: u32 = 0x8_0000;
 
 /// What the clock takes as still held after the keys are up. Kept apart from the audio sustain,

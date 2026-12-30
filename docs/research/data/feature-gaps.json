@@ -9,12 +9,12 @@
   "piano": {
    "programs_using": 272,
    "with_gap": 272,
-   "with_unmodelled": 14
+   "with_unmodelled": 0
   },
   "synth": {
    "programs_using": 289,
    "with_gap": 289,
-   "with_unmodelled": 160
+   "with_unmodelled": 153
   },
   "fx": {
    "programs_using": 384,
@@ -23,7 +23,7 @@
   }
  },
  "with_gap": 384,
- "with_unmodelled": 195,
+ "with_unmodelled": 179,
  "rules": [
   {
    "key": "piano.level_slew",
@@ -44,16 +44,6 @@
    "label": "Key release of the main voice (every piano layer): engine time",
    "optin": "piano_release_time, piano_shaped_release",
    "ref": "docs/decisions/D1912"
-  },
-  {
-   "key": "piano.extra_voice",
-   "area": "piano",
-   "status": "assumed",
-   "programs": 250,
-   "uses": 276,
-   "label": "Extra first voice on classes 1, 2, 3, 5, 6: played, the SMP mutes it",
-   "optin": "piano_extra_mute",
-   "ref": "piano/extra_voice.rs"
   },
   {
    "key": "piano.pedal_noise",
@@ -266,16 +256,6 @@
    "ref": "organ/rotary.rs"
   },
   {
-   "key": "synth.pstick",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 21,
-   "uses": 36,
-   "label": "Program pitch stick off or bend range other than 2: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
-  },
-  {
    "key": "synth.osc.shape_saw",
    "area": "synth",
    "status": "unmodelled",
@@ -324,16 +304,6 @@
    "label": "Piano Unison: assumed detunes",
    "optin": "piano_unison",
    "ref": "piano.rs"
-  },
-  {
-   "key": "piano.pstick",
-   "area": "piano",
-   "status": "unmodelled",
-   "programs": 14,
-   "uses": 14,
-   "label": "Program routes the pitch stick to a Piano layer: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
   },
   {
    "key": "synth.osc.wavetable",
@@ -534,16 +504,6 @@
    "label": "Drawbar morphs: decoded, never applied",
    "optin": "",
    "ref": "cbin/organ_preset.rs"
-  },
-  {
-   "key": "organ.pstick",
-   "area": "organ",
-   "status": "unmodelled",
-   "programs": 0,
-   "uses": 0,
-   "label": "Program routes the pitch stick to Organ: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
   },
   {
    "key": "piano.class_unchecked",

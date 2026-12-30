@@ -91,8 +91,17 @@ impl PianoLayer {
                     r.move_to(v.gain, engine_gain(gain * zone), self.sample_rate);
                 }
                 None => {
+                    // When a lifted job builds a voice whose held keys were already released under
+                    // the pedal (`since > 0`), the firmware ramps down from the built gain over
+                    // 100 ms rather than starting at 0.0 (`docs/research/piano-resonance-voices.md` s12).
+                    let start = if since > 0 && v.gain == 0.0 {
+                        r.target
+                    } else {
+                        v.gain
+                    };
+                    v.gain = start;
                     v.releasing = true;
-                    r.move_to(v.gain, 0.0, self.sample_rate);
+                    r.move_to(start, 0.0, self.sample_rate);
                 }
             }
         }

@@ -1,6 +1,9 @@
+import os
 import zipfile
+from pathlib import Path
 
 import ns4_settings as st
+import testskip
 
 
 def payload(**values):
@@ -49,3 +52,24 @@ def test_negative_values_and_wide_ranges_decode(tmp_path, capsys):
     assert st.main([str(f), "--check"]) == 0
     assert "FineTune: -50, default 0" in capsys.readouterr().out
     assert st.main([str(f)]) == 0
+
+
+def test_local_factory_settings_header_and_defaults():
+    backup_path = Path(
+        os.environ.get(
+            "NS4_FACTORY_BACKUP", ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"
+        )
+    )
+    if not backup_path.is_file():
+        testskip.skip("local factory .ns4b not present")
+    payload_bytes = st.read_file(backup_path)
+    assert len(payload_bytes) == st.PAYLOAD_LEN
+    assert payload_bytes[0] == st.BLOCK_TAG
+    values = st.decode(payload_bytes, st.params())
+    by_name = {v.name: v for v in values}
+    assert by_name["OrganTrigPoint"].value == 1
+    assert by_name["OrganTrigPoint"].default == 1
+    nonzero = [v for v in values if v.default]
+    equal = [v for v in nonzero if v.value == v.default]
+    assert len(nonzero) == 29
+    assert len(equal) == 27

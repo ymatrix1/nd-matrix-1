@@ -41,9 +41,21 @@ pub struct Block {
 }
 
 impl<A: ArmHost> LleEngine<A> {
-    /// Takes the memory [`Self::process_block`] needs. Call once, before the first block.
+    /// Takes the memory [`Self::process_block`] needs. Call once, before the first block. From
+    /// here on the ARM prints no warning text (it would allocate and write to stderr inside a
+    /// block); read [`Self::arm_warning_counts`] instead.
     pub fn prepare_block(&mut self) {
         self.reserve_host(HOST_ROOM);
+        if let Some(m) = self.arm.machine_dbg() {
+            m.quiet_warnings = true;
+        }
+    }
+
+    /// `(irq_time_resumed, irq_while_masked)` of the ARM since its power-on, the counters its
+    /// warnings report (`arm_faults`); `None` for a host without a machine.
+    pub fn arm_warning_counts(&mut self) -> Option<(u64, u64)> {
+        let m = self.arm.machine_dbg()?;
+        Some((m.irq_time_resumed, m.irq_while_masked))
     }
 
     /// Fills `left` and `right` (the shorter length counts) with the next frames at the rate of
@@ -125,6 +137,13 @@ mod tests {
             (dac_sample(f32::NAN), dac_sample(f32::INFINITY)),
             (0.0, 0.0)
         );
+    }
+
+    #[test]
+    fn a_double_has_no_warning_counts() {
+        let mut e = LleEngine::new(FakeArm::default(), vec![], vec![], Precision::Exact).unwrap();
+        e.prepare_block();
+        assert_eq!(e.arm_warning_counts(), None);
     }
 
     #[test]

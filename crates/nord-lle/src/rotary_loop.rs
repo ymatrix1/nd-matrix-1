@@ -171,6 +171,8 @@ struct Hook {
     fx: [usize; 2],
     bus: [Watch; 2],
     strip: Watch,
+    /// Kept buffer of the window writes of PNO core 1.
+    window: Vec<(u32, u32)>,
 }
 
 fn core(nodes: &mut [Box<dyn BusNode>], i: usize) -> Option<&mut Core> {
@@ -222,9 +224,11 @@ impl PassHook for Hook {
             }
         }
         if node == self.pno[0] {
-            let writes = core(nodes, node).map(Core::take_window_writes);
-            if let (Some(writes), Some(c)) = (writes, core(nodes, self.pno[1])) {
-                for (a, v) in writes {
+            if let Some(c) = core(nodes, node) {
+                c.swap_window_writes(&mut self.window);
+            }
+            if let Some(c) = core(nodes, self.pno[1]) {
+                for (a, v) in self.window.drain(..) {
                     let _ = c.dm_write(a - WINDOW.start, v);
                 }
             }
@@ -257,6 +261,7 @@ impl<A: ArmHost> LleEngine<A> {
         let hook = Hook {
             bus: [Watch::of(&plan.tx[0]), Watch::of(&plan.tx[1])],
             strip: Watch::of(&plan.strip.tx),
+            window: Vec::new(),
             plan,
             pno,
             fx,

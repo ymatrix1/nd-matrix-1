@@ -75,9 +75,14 @@ impl Stage4Engine {
     /// A press (`down`) or release edge of the sostenuto pedal for the organ and synth layers.
     /// SUSTPED gates it, as it gates sustain.
     ///
-    /// EMPIRICAL (`tools/arm_synth_sustain.py`, `synth-sustped.md` s5): a second press before a
-    /// release captures nothing, and one release ends the hold. ASSUMED: two pedals assigned
-    /// Sostenuto reach the firmware as these same presses and releases (no pedal board harness).
+    /// VERIFIED (OS v1.66, `tools/verify_telemetry_sustain.py`; ARM run `tools/arm_synth_sustain.py`,
+    /// `synth-sustped.md` s5): KeyMgr `0xC00C73EC` guards sostenuto (`0x22`) with one flag at
+    /// `+0xA48`: the press branch (`0xC00C75F8`) returns when it is 1, scans 128 note slots
+    /// (`+0x3C..=+0x238`), latches `+0xA4C` when sustain `+0x840 > 1`, and sets `+0xA48 = 1`; the
+    /// release branch (`0xC00C7430`) returns when it is 0 and clears `+0xA48 = 0` at `0xC00C7570`.
+    /// So a second press before a release captures nothing, and one release ends the hold.
+    /// ASSUMED: two pedals assigned Sostenuto reach the firmware as these same presses and releases
+    /// (no pedal board harness).
     pub(super) fn set_sostenuto_hold(&mut self, down: bool) {
         self.clock_sostenuto(down);
         for layer in HELD_LAYERS {
