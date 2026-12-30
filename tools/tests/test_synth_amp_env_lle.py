@@ -24,5 +24,5 @@ def test_words_reads_both_probes_and_reports_a_missing_one():
 def test_exact_round_trips_float32_and_cases_expand_per_velocity():
     assert t.exact(0.1) == "0.100000001"
     rows = t.expand()
-    assert sum(1 for r in rows if r[0] == "attack") == 36
+    assert sum(1 for r in rows if r[0] == "attack") == 42
     assert {r[3] for r in rows if r[0] == "attack"} == {127, 20}
