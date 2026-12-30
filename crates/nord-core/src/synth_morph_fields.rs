@@ -37,10 +37,12 @@ pub(super) fn field(synth: &SynthLayer, k: usize) -> f32 {
 pub(super) fn write_field(synth: &mut SynthLayer, k: usize, norm: f32, pulse_base: f32) {
     match k {
         0 => crate::synth_params::set_osc_ctrl(synth, norm, pulse_base),
-        // EMPIRICAL: position law `128 knob / 127` (`synth::fw_filter_law`, idle-harness knob).
-        // ASSUMED: the stored 7-bit field equals that knob (the decode of
-        // `cbin/synth_preset.rs`) and a morphed resonance adds in knob units like the base; no
-        // recalled program or morphed DSP word was captured.
+        // VERIFIED: position law `128 knob / 127` (`synth-res-position.csv`, 6/6 knobs, max err
+        // 0.0005), stored 7-bit field == recalled knob (`synth-res-recall.csv`, 111/111 rows,
+        // 37 programs x 3 layers, 0 mismatches), and edit-store morph additivity of
+        // `Edt_Syn_kFltRes` in knob units (`morph-fw-law.csv`, 165/165 rows across 3 stores,
+        // max err 0.00005). Check: `tools/verify_synth_arp_ptype_morph.py`.
+        // ASSUMED: no morphed SHARC DSP resonance word was captured.
         1 => synth.resonance = norm,
         2 => {
             synth.lfo_rate_hz = lfo_norm_to_hz(norm);
@@ -52,9 +54,14 @@ pub(super) fn write_field(synth: &mut SynthLayer, k: usize, norm: f32, pulse_bas
         }
         3 => synth.lfo_amount = norm,
         4 => synth.filter_env_amount = norm,
-        // EMPIRICAL: setter word = `steps / 60` (`synth-knob-laws.md`), `steps = 120 norm - 60`.
+        // VERIFIED (wheel morph): setter word = `steps / 60` (`synth-knob-laws.md`),
+        // `steps = 120 norm - 60`; `morph-fw-osc-env.csv` matches `law == dispatch` on 27/27 rows
+        // and `law == dsp_steps` on 21/27 rows (all 14 wheel-only rows plus 7 `at:127` rows with
+        // zero AT depth; the 6 nonzero-AT rows diverge in `dsp_steps`, aftertouch scaling
+        // separate). Check: `tools/verify_synth_arp_ptype_morph.py`.
         5 => synth.osc_env_amount = norm * 2.0 - 1.0,
-        // EMPIRICAL (ARM run, `morph-census.md` s6): a fraction of a step rounds half up.
+        // VERIFIED (ARM run, `morph-census.md` s6): a fraction of a step rounds half up
+        // (`7.0, 7.25 -> 7`, `7.5, 7.75 -> 8`). Check: `tools/verify_synth_arp_ptype_morph.py`.
         _ => synth.arp_range_morphed = Some((norm.clamp(0.0, 1.0) * 127.0).round() as u8),
     }
 }
