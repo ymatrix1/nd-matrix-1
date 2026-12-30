@@ -12,11 +12,10 @@
 //! [`GOLDEN_TOLERANCE`] (f32 arithmetic here, 40-bit registers and truncating stores there).
 //! The context layout below is the firmware's (offsets from `I1`); the left threshold word is the
 //! right makeup word (VERIFIED overlap). VERIFIED against OS v1.66 `FX/core1_sram.bin` and
-//! `boot_log.jsonl` (`tools/fx_compressor_row.py row|scan`, `tools/verify_lle_fx_wave15.py`):
-//! rows 0..3 (`0xB0168`, `0xB0180`, `0xB0198`, `0xB01B0`) are bit-identical for the gain-law words
-//! (`SLOPE = [0.75, 1.0]`, `REDUCTION_SCALE = 0.010416666`, `TABLE1 = 1.5258789e-5`,
-//! `LOG_GAIN = 6.0`, `SMOOTH = 0.99078`), and across all 10 ARM-written instances on FX cores 1
-//! and 2 the ARM performs 0 writes to those offsets. ASSUMED: which ARM parameters (`kCmpAmt`,
+//! `boot_log.jsonl` (`tools/verify_lle_fx_wave15.py`): the context words of rows 0..3 (`0xB0168`,
+//! `0xB0180`, `0xB0198`, `0xB01B0`) are bit-identical, and the boot log holds no FX write at the
+//! gain-law offsets of the five rows from `0xB0168` to `0xB01C8`. The tool does not check the
+//! values of those words. ASSUMED: which ARM parameters (`kCmpAmt`,
 //! `kCmpResponse`) write which word, so [`FwCompressor::new`] only builds a neutral context.
 
 /// Number of context words (`I1 - 0x20 ..= I1 - 0x07`).

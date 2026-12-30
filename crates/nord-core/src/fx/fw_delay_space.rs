@@ -7,11 +7,10 @@
 //! fixed mix. It processes the whole delay output once, outside the feedback loop: dry plus
 //! repeats. Feedback and delay mix change none of its words.
 //!
-//! VERIFIED: the constants are the words the ARM writes (re-verified live on OS v1.66
-//! `settled.snap`: `tools/fx_delay_space.py words`, unit 0 types 10 and 11 give delays
-//! `[[456, 1112, 880, 688], [488, 1152, 856, 640]]`, `g = 0.7/-0.7`, wet/dry `0.707/0.707` and
-//! `1.0/0.0`, unchanged by feedback and mix; `tools/verify_lle_fx_wave15.py` parses `DELAYS`, `G`,
-//! `MIX`). EMPIRICAL (recorded run): the structure matches the routine run alone on the live oracle (`tools/fx_delay_space.py compare`,
+//! VERIFIED: the constants are the words the ARM writes (`tools/fx_delay_space.py words`; `tools/verify_lle_fx_wave15.py`
+//! only compares `DELAYS`, `G` and `MIX` with literals typed into it, not with the firmware).
+//! EMPIRICAL (recorded run): the structure matches the routine run alone on the live oracle
+//! (`tools/fx_delay_space.py compare`,
 //! `docs/research/fx-delay-space.md`). ASSUMED on hardware: that the dry note is diffused too.
 
 use super::{DelayFeedbackFx, LayerFxChain};
