@@ -42,7 +42,7 @@ So the default agrees with the synths on average, by a coincidence of two errors
 
 ## Implications
 
-- The port stays opt-in: many programs get further from the LLE with it.
+- The port stays opt-in ([D2099](../decisions/D2099-sample-map-gain-opt-in.md)): many programs get further from the LLE with it.
 - The stroke gain must not be read as a playback gain.
 
 ## Follow-ups
