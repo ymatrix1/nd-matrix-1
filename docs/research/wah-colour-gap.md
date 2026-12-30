@@ -6,6 +6,8 @@
 
 All numbers are **EMPIRICAL**: one deterministic run, note 60, velocity 100. "Colour" is the census mean absolute third-octave gap with effects on, in dB.
 
+**Superseded in part (2026-12-30, [wah-input-level](wah-input-level.md)):** these runs had the oracle's FX cores at half the firmware pass rate. At the firmware rate ([D1742](../decisions/D1742-lle-fx-firmware-pass-rate-default.md)) `Clav LFO Wah Whl` reads 1.4 dB with the rocker filter bypassed and 3.9 dB with it on, not 9.6, with the port unchanged.
+
 ## 1. Short answer
 
 | Part of the gap | Cause | State |
