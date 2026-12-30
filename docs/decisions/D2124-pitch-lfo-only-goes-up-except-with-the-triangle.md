@@ -6,4 +6,4 @@
 - **Decision:** `SynthLayer::fw_lfo_pitch_unipolar` is on by default: saw, saw down, square and S&H go from the note up to the table depth. `--legacy-synth-lfo-pitch-unipolar` and `--legacy-all` restore the centred swing.
 - **Why:** The words are read from the running machine for all 15 destination and wave pairs, and the native pitch range then matches the LLE audio.
 - **Alternatives:** Opt-in (rejected: D2026 covers a `VERIFIED` change proven on the LLE with an opt-out).
-- **Impact:** Sound changes only for a pitch LFO with a wave other than the triangle: 2 factory programs (`5th Poly Arp`, `ScissorSplit Whl`). `render_hash` is unchanged. The 17 clip guard was not run.
+- **Impact:** Sound changes only for a pitch LFO with a wave other than the triangle: 2 factory programs; at rest only `5th Poly Arp` changes over the 384 (`ScissorSplit Whl` puts the amount on the wheel). Against the LLE its colour gap goes from 10.3 to 7.8 dB and width from -4.0 to 0.5 dB; the low band moves from -6.7 to -13.8 dB. `render_hash` is unchanged. The 17 clip guard was not run.

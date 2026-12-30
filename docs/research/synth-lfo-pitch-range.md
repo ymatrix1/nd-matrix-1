@@ -32,6 +32,17 @@ The LFO does run in the LLE: `DM(0xC00C8)` and `DM(0xC1E37)` advance with the ti
 
 Default since D2026 (`SynthLayer::fw_lfo_pitch_unipolar`, `fw_lfo_output::pitch_wave`); `--legacy-synth-lfo-pitch-unipolar` and `--legacy-all` restore the centred swing.
 
+## Factory bank
+
+Default renders of the 384 programs before and after (`lle_census_native`, note 60, velocity 100): 2 of 912 WAVs differ, both of `5th Poly Arp`. `ScissorSplit Whl` stores its pitch amount on the wheel, so it does not change at rest. Against the LLE (native minus LLE, EMPIRICAL, one run):
+
+| `5th Poly Arp`, effects on | Level | Colour | Tail | Width | Low band | Mid | High |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Before | 17.0 | 10.3 | -1.4 | -4.0 | -6.7 | 3.4 | -2.9 |
+| After | 16.5 | 7.8 | -2.2 | 0.5 | -13.8 | 4.1 | -1.1 |
+
+Level, colour and width move towards the LLE; the low band moves away (the arpeggio plays fewer low notes than before; not traced against the LLE's) and the tail by 0.8 dB. Levels include the census offset of about 10.7 dB.
+
 ## Not covered
 
 - The depth table (`lfo_pitch_semitones`) is unchanged.
