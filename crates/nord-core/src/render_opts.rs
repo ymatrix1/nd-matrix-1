@@ -1891,6 +1891,10 @@ impl FirmwareOptions {
         if let Some(v) = value("--farfisa-vibrato") {
             o.farfisa_vibrato = Some(parse_on_off("--farfisa-vibrato", v)?);
         }
+        // the processor path includes the generator's vibrato LFO unless it is switched off
+        if o.farfisa_processor == Some(true) && o.farfisa_vibrato.is_none() {
+            o.farfisa_vibrato = Some(true);
+        }
         if let Some(v) = value("--b3-processor-fast") {
             o.b3_processor_fast = Some(parse_on_off("--b3-processor-fast", v)?);
         }

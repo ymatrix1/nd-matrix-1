@@ -55,6 +55,9 @@ ORGAN_SETS = {
         "--b3-scanner",
         "on",
     ],
+    # the Farfisa firmware path: divider, processor and the generator's LFO, then without the LFO
+    "farfisa_proc": ["--farfisa-processor", "on"],
+    "farfisa_proc_no_lfo": ["--farfisa-processor", "on", "--farfisa-vibrato", "off"],
 }
 PIANO_SETS = {"default": [], "fx1": ["--firmware-piano-fx1"]}
 #: Marks a program whose LLE run failed, so it is not counted as silent.
