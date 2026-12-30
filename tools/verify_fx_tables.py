@@ -18,7 +18,7 @@ FX_PARAM_FITS = ROOT / "docs" / "research" / "data" / "fx-param-fits.csv"
 TABLES_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "tables.rs"
 FW_DELAY_TABLE_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "fw_delay_table.rs"
 FW_DELAY_SYNC_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "fw_delay_sync.rs"
-DEFAULT_BANK0 = Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin")
+DEFAULT_BANK0 = ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin"
 
 DSP_FRAME_RATE_HZ = 43402.34375
 
@@ -84,6 +84,24 @@ def parse_rust_array(path: Path, name: str, cast) -> list:
     if not m:
         raise ValueError(f"Array {name} not found in {path}")
     return [cast(tok) for tok in re.findall(r"0x[0-9a-fA-F]+|-?\d+(?:\.\d+)?", m.group(1))]
+
+
+def parse_rust_f32(path: Path, name: str) -> float:
+    text = path.read_text(encoding="utf-8")
+    m = re.search(rf"const\s+{name}\s*:\s*f32\s*=\s*([0-9_.]+)\s*;", text)
+    if not m:
+        raise ValueError(f"Constant {name} not found in {path}")
+    return float(m.group(1).replace("_", ""))
+
+
+def eq_corner_mismatches(eq: dict[str, object], tables_rs: Path = TABLES_RS) -> list[str]:
+    """Names of the ``tables.rs`` EQ corners that differ from the CSV corners by 0.01 Hz or more."""
+    bad = []
+    for name, key in (("EQ_BASS_HZ", "bass_hz"), ("EQ_TREBLE_HZ", "treble_hz")):
+        want = parse_rust_f32(tables_rs, name)
+        if not eq[key] or any(abs(hz - want) >= 0.01 for hz in eq[key].values()):
+            bad.append(name)
+    return bad
 
 
 def fw_delay_index(table: list[int], v: int) -> float:
@@ -172,6 +190,9 @@ def main() -> None:
         print("bank0_CODE.bin offsets:", {k: hex(v) for k, v in offs.items()})
     else:
         print("bank0_CODE.bin not present; skipped binary offset check")
+    bad = eq_corner_mismatches(eq)
+    if bad:
+        raise SystemExit(f"tables.rs corners differ from fx-param-fits.csv: {', '.join(bad)}")
 
 
 if __name__ == "__main__":
