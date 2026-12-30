@@ -34,7 +34,10 @@ pub use pedals::{
     ControlFunc, FootSwitchFunc, PedalSource, PedalState, RightPedal, RotorFunc, SwellFunc,
     B3_SWELL_FLOOR, HALF_PEDAL_MIN,
 };
-pub use pstick::{PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE, PSTICK_RANGE_LIST};
+pub use pstick::{
+    synth_bend_semitones, PSTICK_DEFAULT_RANGE, PSTICK_MAX_RANGE, PSTICK_MIN_RANGE,
+    PSTICK_RANGE_LIST,
+};
 
 mod appendix_cc;
 mod aux_kb;
@@ -343,9 +346,13 @@ pub struct Stage4Engine {
     pub program_fx_global: bool,
     /// The loaded program's panel settings, for STORE (`panel_store.rs`).
     panel_baseline: panel_store::PanelBaseline,
-    /// Opt-in (`--program-performance`): a loaded program sets the pitch stick routing and Synth
-    /// ranges and the Synth KB Hold (`cbin::program_perf`). Set with `set_program_performance`.
+    /// A loaded program sets the pitch stick routing and Synth ranges and the Synth KB Hold
+    /// (`cbin::program_perf`). On by default, `--legacy-program-performance` turns it off. Set
+    /// with `set_program_performance`.
     pub program_performance: bool,
+    /// The Synth layers bend by the firmware law (`pstick::synth_bend_semitones`). On by default,
+    /// `--legacy-synth-pstick-law` turns it off. Set with `set_synth_pstick_law`.
+    pub synth_pstick_law: bool,
     /// A loaded program applies its KB Hold (on by default, D1678). Set with
     /// `set_program_kb_hold`.
     pub program_kb_hold: bool,
@@ -514,7 +521,8 @@ impl Stage4Engine {
             appendix_tune: Default::default(),
             program_fx_global: false,
             panel_baseline: Default::default(),
-            program_performance: false,
+            program_performance: true,
+            synth_pstick_law: true,
             program_kb_hold: true,
             program_extern: true,
             program_switched_on: Default::default(),

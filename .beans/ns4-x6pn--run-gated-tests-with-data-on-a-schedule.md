@@ -25,3 +25,5 @@ A check that did not run does not look like a passed one (bean `ns4-sk1p`).
 Committing firmware-derived fixtures (D20, D128).
 
 ## Summary of Changes
+
+- D2036: `.github/workflows/firmware-gated.yml` runs the gated suites daily on `main` with the OS v1.66 update only and reports skip counts. Factory bank checks still skip, and the two `ns4-x6pn` failures stay open: they are on the job's expected list (D2036), run and print as failed, and do not turn it red.
