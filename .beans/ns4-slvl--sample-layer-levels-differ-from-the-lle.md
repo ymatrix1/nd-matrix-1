@@ -27,3 +27,11 @@ None yet.
 ## 2026-12-30
 Cause partly found: the LLE takes a sample's level from the map gains of the `.nsmp4`, the engine from the stroke gain. With the map gains `Cute Orchestra` and `Hybrid Str Whl` move towards the LLE; `Vibra Band`, `Intense Score`, `Brass and Wind` and `Sunrise Mello` do not. The map law alone leaves sample programs about 6 dB above the LLE, so it is opt-in.
 
+
+## Left (2026-12-30, work stopped here)
+
+- Find the fixed attenuation of the sample path: with the map gains (opt-in `--sample-map-gain`, PR 2099) sample programs sit about 6 dB above the LLE.
+- Explain `Vibra Band`, `Intense Score`, `Brass and Wind` and `Sunrise Mello`, which the layer pan still moves away from the LLE.
+- Sample velocity below 100 parts from the LLE on two measured layers.
+- The LLE picks the map gain by the sounding key; check whether the zone choice follows an octave shift too.
+- Owner decision: the layer pan default of PR 1984 (D1984), not covered by D2026.
