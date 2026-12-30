@@ -160,6 +160,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_drive_filter_off = src.synth_drive_filter_off;
             dst.synth_filter_2f = src.synth_filter_2f;
             dst.synth_lfo_unipolar = src.synth_lfo_unipolar;
+            dst.synth_lfo_pitch_unipolar = src.synth_lfo_pitch_unipolar;
             dst.synth_stage3 = src.synth_stage3;
             dst.synth_stage_unison = src.synth_stage_unison;
             dst.legacy_synth_stage_unison = src.legacy_synth_stage_unison;

@@ -85,6 +85,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
+    if has("--synth-lfo-pitch-unipolar") {
+        o.synth_lfo_pitch_unipolar = true;
+    }
     if has("--synth-fw-lfo-gen") {
         o.synth_fw_lfo_gen = true;
     }

@@ -6,6 +6,23 @@
 //! `+/-128 amount` (`fw_cutoff_env.rs`, D326).
 
 use super::fw_cutoff_env::{fw_hz_of_r, FW_LFO_DEPTH_FULL, FW_LFO_SEMITONES_PER_UNIT, FW_R_CLIP};
+use crate::synth_types::LfoShape;
+
+/// The wave value the pitch destination plays, as a factor on the full depth (default;
+/// `--legacy-synth-lfo-pitch-unipolar` opts out).
+///
+/// VERIFIED: the offset word `DM(0xC13A9)` is 1 for every destination and wave except pitch with
+/// the triangle, where it is 0 and the depth word is doubled, so both peak alike
+/// (`data/synth-lfo-dest-words.csv`, `tools/lle_lfo_dest.py`, test
+/// `only_the_triangle_pitches_both_ways`): the triangle swings `+-depth`, the other waves go from
+/// the note up to `depth` (`docs/research/synth-lfo-pitch-range.md`).
+pub(super) fn pitch_wave(shape: LfoShape, wave: f32, unipolar: bool) -> f32 {
+    if unipolar && shape != LfoShape::Triangle {
+        (1.0 + wave.clamp(-1.0, 1.0)) * 0.5
+    } else {
+        wave
+    }
+}
 
 /// VERIFIED: the LFO word for a wave value `wave` in `-1..=1`, as a Q31 fraction. Code at pc
 /// `0x1272a0..0x12732d` (offset word `DM(0xC13A9) = 1.0`, `FIX .. BY 29`) and the four probed
@@ -64,6 +81,74 @@ mod tests {
         };
         let (unipolar, centred) = (brightness(true), brightness(false));
         assert!(unipolar > centred, "{unipolar} {centred}");
+    }
+
+    #[test]
+    fn only_the_triangle_pitches_both_ways() {
+        let csv = include_str!("../../../../docs/research/data/synth-lfo-dest-words.csv");
+        let rows: Vec<Vec<&str>> = csv
+            .lines()
+            .skip(1)
+            .map(|l| l.split(',').collect())
+            .collect();
+        assert_eq!(rows.len(), 15);
+        let word = |s: &str| u32::from_str_radix(s, 16).unwrap();
+        let shapes = [
+            ("Triangle", LfoShape::Triangle),
+            ("Saw", LfoShape::Saw),
+            ("SawDown", LfoShape::SawDown),
+            ("Square", LfoShape::Square),
+            ("SampleAndHold", LfoShape::SampleAndHold),
+        ];
+        let pitch = |name: &str| {
+            rows.iter()
+                .find(|r| r[0] == "OscPitch" && r[1] == name)
+                .unwrap()
+        };
+        let triangle = word(pitch("Triangle")[4]);
+        for (name, shape) in shapes {
+            let (offset, depth) = (f32::from_bits(word(pitch(name)[2])), word(pitch(name)[4]));
+            // peak of the term: depth word times the largest `wave + offset`
+            let peak = u64::from(depth) * (1.0 + offset) as u64;
+            assert_eq!(peak, u64::from(triangle), "{name}");
+            let (low, high) = (pitch_wave(shape, -1.0, true), pitch_wave(shape, 1.0, true));
+            assert_eq!(high, 1.0, "{name}");
+            assert_eq!(low, if offset == 0.0 { -1.0 } else { 0.0 }, "{name}");
+            assert_eq!(pitch_wave(shape, -0.3, false), -0.3);
+        }
+        assert!(rows
+            .iter()
+            .filter(|r| r[0] != "OscPitch")
+            .all(|r| r[2] == "3f800000"));
+    }
+
+    #[test]
+    fn the_pitch_range_is_the_default_with_a_legacy_opt_out() {
+        use crate::render_opts::FirmwareOptions;
+        assert!(FirmwareOptions::default().synth_lfo_pitch_unipolar);
+        for flag in ["--legacy-synth-lfo-pitch-unipolar", "--legacy-all"] {
+            let o = FirmwareOptions::from_args(&[flag.to_string()]).unwrap();
+            assert!(!o.synth_lfo_pitch_unipolar, "{flag}");
+        }
+    }
+
+    #[test]
+    fn a_square_lfo_never_pitches_below_the_note_with_the_switch() {
+        use crate::synth::{LfoDestination, SynthLayer};
+        // positive-going zero crossings over one second, a low square LFO on the pitch
+        let cycles = |unipolar| {
+            let mut s = SynthLayer::new(48_000.0);
+            s.fw_lfo_pitch_unipolar = unipolar;
+            s.lfo_dest = LfoDestination::OscPitch;
+            s.lfo_shape = LfoShape::Square;
+            s.lfo_amount = 0.5;
+            s.lfo_rate_hz = 2.0;
+            s.note_on(60, 100);
+            let x: Vec<f32> = (0..48_000).map(|_| s.render_frame()[0]).collect();
+            x.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count()
+        };
+        let (up_only, both) = (cycles(true), cycles(false));
+        assert!(up_only > both, "{up_only} {both}");
     }
 
     #[test]
