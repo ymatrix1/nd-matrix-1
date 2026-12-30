@@ -11,8 +11,10 @@ use crate::midi::{cc, MidiEvent};
 
 /// Foot pedal (or pedal-like controller) the firmware treats separately from plain CCs.
 ///
-/// ASSUMED: the CC 64 / 66 / 67 / 11 to pedal mapping follows `midi::cc`; how the ARM0 input path
-/// consumes pedals is unknown until `ns4-lle5`.
+/// VERIFIED: OS v1.66 `bank0_CODE.bin` MIDI CC dispatch `0xC0085780` compares CC 66 (`0xC0085780`),
+/// CC 67 (`0xC0085818`), and CC 64 (`0xC0085838`) directly (`tools/verify_mod2_event_sinc.py`,
+/// `docs/specs/lle-io.md`). CC 11 triggers DSP writes (`docs/specs/lle-io.md`); the jack mapping
+/// remains ASSUMED.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pedal {
     /// CC 64.
@@ -57,11 +59,12 @@ impl Pedal {
 
 /// Front-panel edit, addressed by the firmware's own ids.
 ///
-/// EMPIRICAL: encoder `index` and key `id` are the ids the ARM0 scan decoder posts as UI events
+/// VERIFIED: encoder `index` and key `id` are the ids the ARM0 scan decoder posts as UI events
 /// (`{tag, source, encoder index, delta}` and `{tag, 0, key id, 1 / 0}`), source
-/// `tools/arm_events.py` module doc, `docs/research/arm-oled-render.md` s15 (Program dial = index
-/// 6, PIANO SELECT = 7, Synth dials = 15, 14, 13); checked by `tools/arm_events.py turn`, not by
-/// a Rust test.
+/// `tools/arm_events.py` module doc (`TAG_ENCODER`, `TAG_KEY`, `QUEUE_TABLE` present in OS v1.66
+/// `bank0_CODE.bin`, `tools/verify_mod2_event_sinc.py`), `docs/research/arm-oled-render.md` s15
+/// (Program dial = index 6, PIANO SELECT = 7, Synth dials = 15, 14, 13); checked by
+/// `tools/arm_events.py turn` and `docs/specs/lle-io.md`, not by a Rust test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PanelEvent {
     /// Endless dial turned by `delta` detents (negative = counter-clockwise).

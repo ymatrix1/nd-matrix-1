@@ -14,10 +14,11 @@ use crate::fx::fw_short_float::fpack;
 
 /// Output frames one SY audio interrupt renders.
 ///
-/// EMPIRICAL: on the SY oracle the second 40 word slice of the frame holds the source at
+/// VERIFIED: on the SY oracle the second 40 word slice of the frame holds the source at
 /// `pos + step`, halfway between the plain samples of successive interrupts
 /// (`sharc-ref` test `the_packed_slice_holds_the_frame_halfway_to_the_next_interrupt`,
-/// `docs/research/sy-pitch-sport3.md` section 5).
+/// `docs/research/sy-pitch-sport3.md` section 5; `tools/verify_mod2_event_sinc.py` checks
+/// `FRAMES_PER_SY_INTERRUPT == 2.0` and `ORACLE` against `SY_FRAME_RATE_HZ`).
 pub const FRAMES_PER_SY_INTERRUPT: f64 = 2.0;
 
 /// Ratio of a 16-bit table entry: with `E = e >> 11` (5 bits) and `m = (e & 0x7FF) / 2048`,
