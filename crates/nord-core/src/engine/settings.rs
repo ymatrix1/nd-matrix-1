@@ -10,7 +10,8 @@
 //! `TonewheelMode`, `RotaryBalance`, transpose, fine tune, pedal noise, string res, click level)
 //! are `VERIFIED` against `docs/research/arm-edit-params.csv`, OS v1.66 `bank0_CODE.bin` string
 //! pointer tables (`0x2C2D90`, `0x2C2D9C`, `0x2C2DB0`), and the factory `Settings.ns4t` backup
-//! (0 mismatches; `python tools/verify_engine_settings.py`). The resulting legacy DSP gains and
+//! (0 mismatches; `python tools/verify_engine_settings.py`, which also reads the clamps, defaults and
+//! choice orders out of this file). The resulting legacy DSP gains and
 //! bleed/click scales remain `ASSUMED`; the four Rotary speed and acceleration choices are
 //! `VERIFIED` against the firmware (`organ::rotor_choices`).
 

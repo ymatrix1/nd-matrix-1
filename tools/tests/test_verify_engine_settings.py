@@ -56,3 +56,24 @@ def test_check_tables_detects_swapped_balance_order() -> None:
 def test_check_tables_handles_short_image() -> None:
     errors = ves.check_tables(b"\x00" * 16)
     assert len(errors) == len(ves.EXPECTED_TABLES)
+
+
+def test_check_rust_passes_and_detects_changed_sources() -> None:
+    settings = ves.SETTINGS_RS.read_text(encoding="utf-8")
+    routing = ves.ROUTING_RS.read_text(encoding="utf-8")
+    assert ves.check_rust(settings, routing) == []
+
+    mutations = (
+        ("settings", "70 - 10 * file.rotary_balance", "30 + 10 * file.rotary_balance"),
+        ("settings", "_ => TonewheelMode::Vintage2", "_ => TonewheelMode::Clean"),
+        ("routing", "bus_outputs: [0, 1, 4, 5],", "bus_outputs: [3, 3, 3, 3],"),
+    )
+    for which, old, new in mutations:
+        src = {"settings": settings, "routing": routing}
+        assert old in src[which]
+        src[which] = src[which].replace(old, new)
+        try:
+            errors = ves.check_rust(src["settings"], src["routing"])
+        except ValueError:
+            continue
+        assert errors, new

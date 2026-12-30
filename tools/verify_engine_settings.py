@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Verify `engine/output_routing.rs` and `engine/settings.rs` against firmware evidence.
 
-Checks three sources (without storing any firmware bytes or dumps in git, D20/D128):
+Always compares the constants, defaults and choice orders written in the two Rust files with
+the tables below. Checks three firmware sources (without storing any firmware bytes or dumps in
+git, D20/D128):
 
 1. `docs/research/arm-edit-params.csv` (always): parameter ranges (`min..=max`) and defaults
    for every System, Sound, and Output menu entry modeled in `engine/output_routing.rs` and
@@ -27,12 +29,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CSV = ROOT / "docs/research/arm-edit-params.csv"
+SETTINGS_RS = ROOT / "crates/nord-core/src/engine/settings.rs"
+ROUTING_RS = ROOT / "crates/nord-core/src/engine/output_routing.rs"
 LOAD_BASE = 0xC000_0000
 
 # (csv_name, min, max, default)
@@ -139,6 +144,95 @@ def check_tables(data: bytes, load_base: int = LOAD_BASE) -> list[str]:
     return errors
 
 
+def _find(src: str, pattern: str, what: str) -> tuple[str, ...]:
+    m = re.search(pattern, src, re.S)
+    if not m:
+        raise ValueError(f"{what} not found in the Rust source")
+    return m.groups()
+
+
+def _ints(text: str) -> list[int]:
+    return [int(tok) for tok in text.split(",") if tok.strip()]
+
+
+def check_rust(settings_src: str, routing_src: str) -> list[str]:
+    """Compare the constants, defaults and choice orders of the Rust sources with the tables."""
+    params = {name: (lo, hi, default) for name, lo, hi, default in EXPECTED_PARAMS}
+    tables = {name: items for name, _off, items in EXPECTED_TABLES}
+    errors: list[str] = []
+
+    def want(label: str, got: object, expected: object) -> None:
+        if got != expected:
+            errors.append(f"rust {label}: got {got!r}, want {expected!r}")
+
+    for const, name in (
+        ("GLOBAL_TRANSPOSE_RANGE", "Edt_Sys_kTransposeGlobal"),
+        ("FINE_TUNE_RANGE_CENTS", "Edt_Sys_kFineTune"),
+        ("PIANO_LEVEL_DB_RANGE", "Edt_Sys_kPedalNoiseLevel"),
+        ("PIANO_LEVEL_DB_RANGE", "Edt_Sys_kStringResonanceLevel"),
+    ):
+        (value,) = _find(settings_src, rf"const {const}: \w+ = ([0-9.]+);", const)
+        want(const, float(value), float(params[name][1]))
+
+    base, step, top = _find(
+        settings_src,
+        r"rotary_bass_percent: (\d+) - (\d+) \* file\.rotary_balance\.min\((\d+)\)",
+        "rotary_bass_percent from the file",
+    )
+    shares = [int(base) - int(step) * i for i in range(int(top) + 1)]
+    labels = [int(label.split("/")[0]) for label in tables["RotaryBalance"]]
+    want("rotary balance order", shares, labels)
+    (share,) = _find(settings_src, r"rotary_bass_percent: (\d+),", "rotary_bass_percent default")
+    want("rotary balance default", int(share), labels[params["Edt_Sys_kLeslieBalance"][2]])
+
+    modes = _find(
+        settings_src,
+        r"match file\.tonewheel_mode \{\s*0 => TonewheelMode::(\w+),\s*"
+        r"1 => TonewheelMode::(\w+),\s*_ => TonewheelMode::(\w+),",
+        "tonewheel mode arms",
+    )
+    mode_names = tuple(label.replace(" ", "") for label in tables["TonewheelMode"])
+    want("tonewheel mode order", modes, mode_names)
+    (mode,) = _find(settings_src, r"#\[default\]\s*(Clean|Vintage\d),", "TonewheelMode default")
+    want("tonewheel mode default", mode, mode_names[params["Edt_Sys_kToneWheelMode"][2]])
+
+    levels = _find(
+        settings_src,
+        r"let level = \|v: u8\| match v \{\s*0 => Level3::(\w+),\s*"
+        r"1 => Level3::(\w+),\s*_ => Level3::(\w+),",
+        "Level3 arms",
+    )
+    want("Level3 order", levels, tables["Level3"])
+    for field, name in (
+        ("rotor_speed", "Edt_Sys_kLeslieRotorSpeed"),
+        ("rotor_acc", "Edt_Sys_kLeslieRotorAcc"),
+        ("horn_speed", "Edt_Sys_kLeslieHornSpeed"),
+        ("horn_acc", "Edt_Sys_kLeslieHornAcc"),
+    ):
+        (level,) = _find(settings_src, rf"{field}: Level3::(\w+),", f"{field} default")
+        want(f"{field} default", level, tables["Level3"][params[name][2]])
+
+    (body,) = _find(routing_src, r"fn from_index\(i: u8\) -> Self \{(.*?)\n    \}", "from_index")
+    order = tuple(re.findall(r"=> Self::(\w+)", body))
+    want("OutChoice order", order, ("Pair12", "Pair34", "Out1", "Out2", "Out3", "Out4", "Both"))
+
+    def defaults(names: tuple[str, ...], prefix: str) -> list[int]:
+        return [params[prefix + name][2] for name in names]
+
+    buses = ("Main", "SubI", "SubII", "SubIII")
+    sources = ("Org", "Leslie", "PnoA", "PnoB", "SynA", "SynB", "SynC")
+    expected = {
+        "bus_outputs": defaults(buses, "Edt_Sys_kAudioRoutingDstBus"),
+        # The engine folds the Rotary Auto choice (8 Global, 5 Per Program) into its arrow.
+        "global_out": [min(v, 7) for v in defaults(sources, "Edt_Sys_kAudioRoutingDst")],
+        "bus": [min(v, 4) for v in defaults(sources, "Edt_Com_kAudioRoutingBus")],
+    }
+    for field, values in expected.items():
+        (got,) = _find(routing_src, rf"\n\s+{field}: \[([0-9, ]+)\],", f"{field} default")
+        want(f"{field} default", _ints(got), values)
+    return errors
+
+
 def check_backup(backup_path: Path, csv_path: Path = DEFAULT_CSV) -> list[str]:
     """Confirm factory `Settings.ns4t` holds firmware defaults for every checked `Edt_Sys_*`."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -172,6 +266,10 @@ def main(argv: list[str] | None = None) -> int:
 
     errors = check_csv(args.csv)
     checked = [f"csv: {len(EXPECTED_PARAMS)} params"]
+    errors += check_rust(
+        SETTINGS_RS.read_text(encoding="utf-8"), ROUTING_RS.read_text(encoding="utf-8")
+    )
+    checked.append("rust: defaults and choice orders")
     if args.image is not None:
         errors += check_tables(args.image.read_bytes())
         checked.append(f"image: {len(EXPECTED_TABLES)} pointer tables")
