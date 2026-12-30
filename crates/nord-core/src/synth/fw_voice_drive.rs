@@ -32,7 +32,8 @@ use crate::synth_types::FilterModel;
 /// native voice `+-0.070`, a ratio of 2.5. EMPIRICAL for the FM and WAVE stages: the Drive steps of
 /// one FM and one WAVE program match the LLE within 0.4 dB in level and 2nd harmonic and, at
 /// Drive 1 to 3, within 0.6 dB in the 3rd (`tools/synth_drive_units.py`,
-/// `docs/research/synth-pluck-drive-units.md` s7). Anything else (samples, placeholders) has no measured level and keeps the
+/// `docs/research/synth-pluck-drive-units.md` s7; CSV bounds checked by
+/// `tools/verify_synth_filter_drive.py`). Anything else (samples, placeholders) has no measured level and keeps the
 /// native sample as it is (ASSUMED).
 pub(super) fn chip_units(lle_level: Option<f32>, row_gain: f32, fw_stage: bool) -> f32 {
     let saw_anchor = 1.0 / (GAIN_PER_P16 * 0.25);
