@@ -81,6 +81,7 @@ impl Stage4Engine {
             organ.rotary_drive = (org.rotary_drive / 10.0).clamp(0.0, 1.0);
         }
         self.load_vox_vibrato(org);
+        self.load_rotary_program(org);
         let farfisa = org.farfisa_vibrato_type().unwrap_or(0);
         (
             self.organ_a.farfisa_vibrato_type,

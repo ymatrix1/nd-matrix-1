@@ -2,7 +2,8 @@
 //! `--b3-key-weights on|off` (the firmware key taper,
 //! `organ/b3_key_taper.rs`), `--b3-percussion-weights on|off` (`organ/b3_perc_weights.rs`),
 //! `--b3-wheel-law on|off` (the firmware leakage and Click Level curve, `organ/b3_wheel_law.rs`)
-//! `--vox-vibrato-program on|off` (`engine/vox_vibrato.rs`) and `--vox-key-queue on|off`
+//! `--vox-vibrato-program on|off` (`engine/vox_vibrato.rs`),
+//! `--leslie-program-fields on|off` (`engine/rotary_program.rs`) and `--vox-key-queue on|off`
 //! (`organ/vox_queue.rs`), and `--pipe2-wave on|off` (`organ/pipe2_wave.rs`).
 //!
 //! The native organ adds a bandpass noise burst on note-on / note-off (`organ/keyclick.rs`,
@@ -169,6 +170,13 @@ pub fn apply_b3_percussion_weights(engine: &mut Stage4Engine, on: Option<bool>) 
 pub fn apply_vox_vibrato(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
         engine.set_vox_vibrato_from_program(on);
+    }
+}
+
+/// Applies `--leslie-program-fields` (`None` leaves the engine untouched).
+pub fn apply_leslie_program_fields(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.set_rotary_program_fields(on);
     }
 }
 

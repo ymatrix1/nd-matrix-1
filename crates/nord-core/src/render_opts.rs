@@ -476,6 +476,10 @@ pub struct FirmwareOptions {
     /// `--vox-vibrato-program on|off` (`None` leaves the engine; on by default, D1314a): a Vox layer takes its vibrato depth from the
     /// program's Vox vibrato type, not the B3 type (`engine/vox_vibrato.rs`, D1089).
     pub vox_vibrato_program: Option<bool>,
+    /// `--leslie-program-fields on|off`, default off: the rotary of a program starts as stored
+    /// (speed and stop mode from the bits the firmware reads, mic distance, stop preset;
+    /// `engine/rotary_program.rs`).
+    pub leslie_program_fields: Option<bool>,
     /// `--vox-key-queue on|off` (`None` = the engine default, on since D1314): the Vox weights of
     /// a key follow the firmware queue order (`organ/vox_queue.rs`, D1104).
     pub vox_key_queue: Option<bool>,
@@ -1117,6 +1121,7 @@ impl Default for FirmwareOptions {
             sample_vel_filter: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
+            leslie_program_fields: None,
             vox_key_queue: None,
             farfisa_processor: None,
             b3_bass_processor: None,
@@ -1400,6 +1405,7 @@ impl FirmwareOptions {
             legacy_vox: true,
             legacy_b3: true,
             vox_vibrato_program: Some(false),
+            leslie_program_fields: None,
             percussion_b3_only: Some(false),
             b3_percussion_gain: Some(false),
             b3_percussion_envelope: Some(false),
@@ -1457,6 +1463,7 @@ impl FirmwareOptions {
             sample_vel_filter: None,
             pipe_steps: None,
             vox_vibrato_program: Some(true),
+            leslie_program_fields: None,
             vox_key_queue: None,
             farfisa_processor: None,
             b3_bass_processor: None,
@@ -1686,6 +1693,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--pipe-key-click") {
             o.pipe_key_click = Some(parse_on_off("--pipe-key-click", v)?);
+        }
+        if let Some(v) = value("--leslie-program-fields") {
+            o.leslie_program_fields = Some(parse_on_off("--leslie-program-fields", v)?);
         }
         if let Some(v) = value("--vox-vibrato-program") {
             o.vox_vibrato_program = Some(parse_on_off("--vox-vibrato-program", v)?);
@@ -2589,6 +2599,10 @@ impl FirmwareOptions {
             self.b3_percussion_weights,
         );
         crate::render_opts_organ_click::apply_vox_vibrato(engine, self.vox_vibrato_program);
+        crate::render_opts_organ_click::apply_leslie_program_fields(
+            engine,
+            self.leslie_program_fields,
+        );
         crate::render_opts_organ_click::apply_vox_key_queue(engine, self.vox_key_queue);
         apply_farfisa_processor(engine, self.farfisa_processor);
         apply_b3_bass_exact(engine, self.b3_bass_exact);
@@ -2813,6 +2827,10 @@ impl FirmwareOptions {
         crate::render_opts_organ_click::apply_vox_vibrato(
             engine,
             Some(self.vox_vibrato_program.unwrap_or(false)),
+        );
+        crate::render_opts_organ_click::apply_leslie_program_fields(
+            engine,
+            Some(self.leslie_program_fields.unwrap_or(false)),
         );
         crate::render_opts_organ_click::apply_vox_key_queue(
             engine,
@@ -3199,6 +3217,10 @@ impl FirmwareOptions {
         }
         if let Some(b) = self.vox_key_queue {
             parts.push(format!("vox-key-queue={}", if b { "on" } else { "off" }));
+        }
+        if let Some(b) = self.leslie_program_fields {
+            let v = if b { "on" } else { "off" };
+            parts.push(format!("leslie-program-fields={v}"));
         }
         if self.vox_vibrato_program == Some(false) {
             parts.push("vox-vibrato-program=off".into());
