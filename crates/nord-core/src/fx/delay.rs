@@ -9,12 +9,15 @@ use crate::phase_wrap::wrap_pos;
 
 impl LayerFxChain {
     pub(crate) fn target_delay_samples(&self, bpm: f32) -> f32 {
-        // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`)
-        // or tempo synced (division table VERIFIED, ms law EMPIRICAL from a recorded run, `fw_delay_sync`;
-        // the hand-off of the sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
+        // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`,
+        // 264 rows in `docs/research/data/fx-delay-time.csv`: 868..=61438 samples = 20.0 ms..1.416 s)
+        // or tempo synced (division and ratio tables VERIFIED against v1.66 `bank0_CODE.bin`,
+        // FNV-1a64 `0x9556B7D52FC7C7B5` and `0xCE38E6B979DDCD00`, `tools/verify_fx_delay_master.py`;
+        // ms law EMPIRICAL from a recorded run, `fw_delay_sync`; hand-off of the sync time to the
+        // unit is ASSUMED).
         //
         // Check: `law_reproduces_the_captured_words`,
-        // `the_division_and_ratio_tables_are_the_arm_ones`.
+        // `the_division_and_ratio_tables_are_the_arm_ones`, `tools/verify_fx_delay_master.py`.
         if let (true, Some(raw)) = (self.firmware_fx.delay_time, self.delay_rate_raw) {
             let raw = raw.min(fw_delay_time::MAX_RATE);
             let samples = if self.delay_clock_sync {
