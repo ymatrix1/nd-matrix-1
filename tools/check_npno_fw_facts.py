@@ -1,4 +1,6 @@
-"""Verify `.npno` header facts mirrored by `crates/nord-core/src/piano/npno_level/fw_facts.rs`.
+"""Verify `.npno` header facts of `crates/nord-core/src/piano/npno_level/fw_facts.rs`.
+
+The offsets, flags and release law constants are read from the Rust sources.
 
 Checks across the factory backup (`.ns4b`, all 38 `.npno` files) and optionally the unpacked
 OS v1.66 ARM image (`bank0_CODE.bin`). Exits 0 with a `SKIPPED` message when the bank is absent.
@@ -7,6 +9,7 @@ OS v1.66 ARM image (`bank0_CODE.bin`). Exits 0 with a `SKIPPED` message when the
 from __future__ import annotations
 
 import os
+import re
 import struct
 import sys
 import zipfile
@@ -14,18 +17,35 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION_V6 = 0x0464
+ROOT = Path(__file__).resolve().parents[1]
+NPNO_LEVEL_RS = ROOT / "crates/nord-core/src/piano/npno_level.rs"
+FW_FACTS_RS = ROOT / "crates/nord-core/src/piano/npno_level/fw_facts.rs"
+
+
+def rust_const(path: Path, name: str) -> float:
+    """Value of a numeric `const NAME: type = value;` in a Rust file."""
+    m = re.search(
+        rf"\bconst\s+{name}\s*:\s*\w+\s*=\s*(0x[0-9A-Fa-f_]+|[0-9_.]+)\s*;",
+        path.read_text(encoding="utf-8"),
+    )
+    if not m:
+        raise ValueError(f"constant {name} not found in {path}")
+    text = m.group(1).replace("_", "")
+    return int(text, 16) if text.startswith("0x") else float(text)
+
+
+VERSION_V6 = int(rust_const(FW_FACTS_RS, "VERSION_V6"))
 VERSION_OFFSETS = (0x30, 0x42, 0x648)
-COUNTS = 0x648
-CLASS_BYTE = 0x44
-CLASS_HARPSICHORD = 7
-KEYMAP = 0xB8
-KEY_RELEASE_CODE = 0x238
-SOFT_FLAG = 0x43C
-RELEASE_TYPE = 0x4C8
-STRING_RES_FLAG = 0x54B
-B_KEY_UP_SOFT = 0x5CE
-B_KEY_UP_SOFT_CLEAR_LEN = COUNTS - B_KEY_UP_SOFT  # 122 bytes before COUNTS (0x648..0x64E)
+COUNTS = int(rust_const(NPNO_LEVEL_RS, "COUNTS"))
+CLASS_BYTE = int(rust_const(NPNO_LEVEL_RS, "CLASS_BYTE"))
+CLASS_HARPSICHORD = int(rust_const(FW_FACTS_RS, "CLASS_HARPSICHORD"))
+KEYMAP = int(rust_const(NPNO_LEVEL_RS, "KEYMAP"))
+KEY_RELEASE_CODE = int(rust_const(FW_FACTS_RS, "KEY_RELEASE_CODE"))
+SOFT_FLAG = int(rust_const(FW_FACTS_RS, "SOFT_FLAG"))
+RELEASE_TYPE = int(rust_const(FW_FACTS_RS, "RELEASE_TYPE"))
+STRING_RES_FLAG = int(rust_const(FW_FACTS_RS, "STRING_RES_FLAG"))
+B_KEY_UP_SOFT = int(rust_const(FW_FACTS_RS, "B_KEY_UP_SOFT"))
+B_KEY_UP_SOFT_CLEAR_LEN = COUNTS - B_KEY_UP_SOFT  # bytes before COUNTS
 HEADER_LEN = 0x756
 
 KNOWN_CLASSES = frozenset({1, 2, 3, 4, 5, 6, 7, 14, 15, 16})
@@ -37,10 +57,10 @@ EXPECTED_STRING_RES_ZERO = 21
 MAX_FACTORY_KEY_CODE = 57
 MIN_FACTORY_KEY_CODE = 13
 
-# Release law constants mirrored from `fw_facts.rs`.
-REF_TAU_S = 0.044
-REF_CODE = 46.0
-MAX_TAU_S = 21.475
+# Release law constants of `fw_facts.rs`.
+REF_TAU_S = rust_const(FW_FACTS_RS, "REF_TAU_S")
+REF_CODE = rust_const(FW_FACTS_RS, "REF_CODE")
+MAX_TAU_S = rust_const(FW_FACTS_RS, "MAX_TAU_S")
 
 # ARM v1.66 `F16` release times (ms) from `tools/arm_piano_release_time.py` / `fw_facts.rs`.
 ARM_RELEASE_MS: tuple[tuple[int, float], ...] = (

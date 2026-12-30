@@ -100,3 +100,13 @@ def test_main_skips_when_bank_absent(tmp_path: Path, capsys) -> None:
     rc = mod.main([str(tmp_path / "missing.ns4b"), str(tmp_path / "missing.bin")])
     assert rc == 0
     assert "SKIPPED:" in capsys.readouterr().out
+
+
+def test_constants_are_read_from_the_rust_sources(tmp_path: Path) -> None:
+    src = mod.FW_FACTS_RS.read_text(encoding="utf-8")
+    decl = "const REF_TAU_S: f32 = 0.044;"
+    assert decl in src
+    mutated = tmp_path / "fw_facts.rs"
+    mutated.write_text(src.replace(decl, "const REF_TAU_S: f32 = 0.05;"), encoding="utf-8")
+    assert mod.rust_const(mod.FW_FACTS_RS, "REF_TAU_S") == mod.REF_TAU_S
+    assert mod.rust_const(mutated, "REF_TAU_S") == 0.05

@@ -1,8 +1,8 @@
 //! Per-sound data behind Dyn Comp and Soft Release, read from the `.npno` file for the opt-ins
 //! `PianoLayer::firmware_dyn_comp_law` and `PianoLayer::firmware_soft_release`.
 //!
-//! Offsets are file offsets. Header values across the 38 factory `.npno` files, the release-time
-//! law error, and the ARM String Res gate sites are checked by `tools/check_npno_fw_facts.py`.
+//! Offsets are file offsets. Header values across the 38 factory `.npno` files and the ARM String
+//! Res gate sites are checked by `tools/check_npno_fw_facts.py`, which reads this file's constants.
 //! Which of the file's three copies of the version word the loader reads, the version-5 gate
 //! (one-off run), and the 144-of-144 Soft Release key-up formula remain EMPIRICAL
 //! (D1293, `docs/research/piano-dyncomp-soft-release.md`).
@@ -28,14 +28,14 @@ const SOFT_FLAG: usize = 0x43C;
 /// (21 exponential, 5 timed ramp, 12 shaped).
 const RELEASE_TYPE: usize = 0x4C8;
 /// Per-key release code, used as the normal code by classes without a per-stroke one.
-/// VERIFIED (`tools/check_npno_fw_facts.py`): all 128 bytes across the 38 factory files lie in
-/// `13..=57`. That the key is the sounding one (octave shift included) is ASSUMED.
+/// EMPIRICAL: the offset's meaning (same source, s3); `tools/check_npno_fw_facts.py` finds all 128
+/// bytes of the 38 factory files in `13..=57`, which is consistent with it but does not prove it.
+/// That the key is the sounding one (octave shift included) is ASSUMED.
 const KEY_RELEASE_CODE: usize = 0x238;
 /// Per-key signed byte of the key-up level with Soft Release on (the normal table is `0x2B8`).
-/// VERIFIED (`tools/check_npno_fw_facts.py`): notes `0..=121` fit before `COUNTS` (`0x648`),
-/// covering every mapped factory key (max MIDI note `108`). Note: parsing 128 bytes overlaps
-/// `COUNTS` (`0x648..0x64E`) for MIDI notes `122..=127` (not mapped in any factory file).
-/// EMPIRICAL: 144 of 144 key-up level words (`piano-dyncomp-soft-release.md` s3).
+/// EMPIRICAL: 144 of 144 key-up level words (`piano-dyncomp-soft-release.md` s3). Notes
+/// `0..=121` fit before `COUNTS` (`0x648`), covering every mapped factory key (max MIDI note
+/// `108`); parsing 128 bytes overlaps `COUNTS` (`0x648..0x64E`) for notes `122..=127`.
 const B_KEY_UP_SOFT: usize = 0x5CE;
 /// Non-zero when the sound takes String Res resonance: the ARM skips that job on zero.
 /// VERIFIED (`tools/check_npno_fw_facts.py`, `tools/arm_piano_string_res_voices.py`): listing
@@ -63,11 +63,11 @@ const DEEMPHASIS_ROW: usize = 0xB5;
 /// EMPIRICAL: same source (s3).
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
 /// Time constant of release code [`REF_CODE`]; six codes double it.
-/// VERIFIED (`tools/check_npno_fw_facts.py`, `tools/arm_piano_release_time.py`): matches 14 ARM
-/// `F16` release words with max error `2.214%` at code `83` (`1.397%` over factory codes `13..=77`,
+/// EMPIRICAL: fit of 14 ARM `F16` release words (`tools/arm_piano_release_time.py`, the values
+/// recorded in `tools/check_npno_fw_facts.py`) with max error `2.214%` at code `83` (`1.397%` over factory codes `13..=77`,
 /// `0.041%` at code `46`, `0.000%` at code `100`).
 const REF_TAU_S: f32 = 0.044;
-/// The reference code of [`REF_TAU_S`], same check (`tools/check_npno_fw_facts.py`).
+/// EMPIRICAL: the code of [`REF_TAU_S`], same fit.
 const REF_CODE: f32 = 46.0;
 
 /// Data of one file that only the two opt-ins read.
