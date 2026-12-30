@@ -30,7 +30,7 @@ cargo test -p nord-core --lib default_amp_chain_equals_the_full_machine_reading
 
 ## FM and SAMPLES layers (2026-12-30)
 
-- **FM layers (VERIFIED):** the same chain word follows the same settled tables: 4 attack, 2 decay and 3 release indexes from FM layers A (`Coral Whl`, `FM Cloud Whl`, `Rich FM Pad Whl`, `Synth Clarinet`, `Dyn FM Keys`, `Sub Surface`), rows in [synth-amp-env-lle.csv](data/synth-amp-env-lle.csv), test `settled_amp_chain_equals_the_full_machine_reading`. `Digi Heaven` (attack index -54) has already finished its attack at tick 1580, so it is not an attack reading; it matches with its stored decay index 21.
+- **FM layers (VERIFIED):** the same chain word follows the same settled tables: 4 attack, 2 decay and 3 release indexes from FM layers A (`Coral Whl`, `FM Cloud Whl`, `Rich FM Pad Whl`, `Synth Clarinet`, `Dyn FM Keys`, `Sub Surface`), rows in [synth-amp-env-lle.csv](data/synth-amp-env-lle.csv), test `default_amp_chain_equals_the_full_machine_reading`. `Digi Heaven` (attack index -54) has already finished its attack at tick 1580, so it is not an attack reading; it matches with its stored decay index 21.
 - **SAMPLES layers (EMPIRICAL, audio):** the word reads 0 for a sample layer, so the envelopes of the audio were compared. The 23 factory programs that are one SAMPLES layer and nothing else, key 60, velocity 100, 2 s, effects off, key up at tick 30000, 20 ms RMS windows, native minus LLE after removing the median offset of the held part. Data: [synth-amp-env-sample-lle.csv](data/synth-amp-env-sample-lle.csv).
 
 | Measure, settled tables | Result |
@@ -40,9 +40,9 @@ cargo test -p nord-core --lib default_amp_chain_equals_the_full_machine_reading
 | Time to fall 20 dB after key up | within 0.02 s on 23 programs |
 | `Stereo AnaStr II` (the other one) | 16.7 / 8.3 dB; with `--sample-unison-fw` 1.2 / 0.8 dB, so it is the Unison, not the envelope |
 
-With the settled tables off (the default proposed by [D1949](../decisions/D1949-settled-envelope-rates-are-opt-in-again.md)) the release of `String Quintet` is 0.24 s and of `Fast Quintet` 0.26 s against 0.38 and 0.34 s on the machine.
+With the older tables (`--legacy-synth-settled-rates`, also the default that pull request #1949 proposes) the release of `String Quintet` is 0.24 s and of `Fast Quintet` 0.26 s against 0.38 and 0.34 s on the machine.
 
-Nothing is left to port for the amp envelope on FM or SAMPLES layers. Census row `synth.envelope.attack` still reads as not compared; its text lives in `tools/program_gap_synth.py`, which #1984 and #1982 also edit, so it is not changed here.
+Nothing is left to port for the amp envelope on FM or SAMPLES layers. Census row `synth.envelope.attack` still reads as not compared; its text lives in `tools/program_gap_synth.py`, which #1984 also edits, so it is not changed here.
 
 ## Limits
 

@@ -1,4 +1,4 @@
-slug,attack_max_db,hold_max_db,release_lle_s,release_settled_s,release_1949_default_s
+slug,attack_max_db,hold_max_db,release_lle_s,release_settled_s,release_older_tables_s
 Bank_A__Acoustic_Guitar,2.8,0.4,0.12,0.12,0.1
 Bank_A__Jazz_Guitar_II,1.9,0.5,0.04,0.04,0.04
 Bank_A__String_Quintet,1.0,0.5,0.38,0.36,0.24
