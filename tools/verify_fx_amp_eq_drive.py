@@ -3,11 +3,10 @@
 repo data and local OS v1.66 `bank0_CODE.bin` (zero firmware bytes or disassembly, D20/D128).
 
 Checks:
-- `fx/amp_eq.rs`: verifies the Amp Type UI string table (`Twin Type I`..`HP24`, followed by
-  `Amp Type`) at `0x2cc6cc..0x2cc748` in optional `--code bank0_CODE.bin`, specifically confirming
-  `LP24` at `0x2cc730` and `HP24` at `0x2cc738`.
-- `fx/amp_eq.rs`: confirms `amp_eq.rs` still documents the legacy RBJ cabinet voicing and
-  Butterworth-4 fallback Q as `EMPIRICAL`/`ASSUMED`.
+- The Amp Type UI string table (`Twin Type I`..`HP24`, followed by `Amp Type`) at
+  `0x2cc6cc..0x2cc748` in optional `--code bank0_CODE.bin`, including `LP24` at `0x2cc730`
+  and `HP24` at `0x2cc738`. This compares the image with the table in this tool only; it
+  does not read the names the app ships, so the `amp_eq.rs` tag stays `EMPIRICAL`.
 - `fx/drive_fallback.rs`: verifies `LIMIT_KNEE` (`-4.437 dBFS` ≈ `-4.4 dBFS`), `LIMIT_CEILING`
   (`-2.499 dBFS` ≈ `-2.5 dBFS`), `AMP_LAWS` (6 entries), `CLEAN_LAW`, and that the `soft_limit`
   formula stays bounded by `LIMIT_CEILING` across `[-8.0, 8.0]`.
@@ -25,7 +24,6 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AMP_EQ_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "amp_eq.rs"
 DRIVE_FALLBACK_RS = ROOT / "crates" / "nord-core" / "src" / "fx" / "drive_fallback.rs"
 
 #: Expected null-terminated ASCII UI labels in OS v1.66 `bank0_CODE.bin` (public panel names).
@@ -149,7 +147,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ns = ap.parse_args(argv)
 
     failed = 0
-    if ns.code and ns.code.is_file():
+    if ns.code and not ns.code.is_file():
+        print(f"error: --code {ns.code} is not a file")
+        return 1
+    if ns.code:
         diffs = check_amp_type_strings(ns.code.read_bytes())
         print(
             f"bank0_CODE.bin Amp Type UI strings (0x2cc6cc..0x2cc740): "
@@ -159,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
             print(f"  DIFF: {d}")
         failed += len(diffs)
     else:
-        print("bank0_CODE.bin: skipped (not provided or absent)")
+        print("bank0_CODE.bin: skipped (not provided)")
 
     consts = parse_drive_fallback_constants()
     res = check_drive_fallback_bounds(consts)
