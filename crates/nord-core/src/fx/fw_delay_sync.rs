@@ -72,8 +72,8 @@ pub fn swing_beats(b: f32) -> f32 {
 /// Delay time in ms at `bpm`: `f64` arithmetic (ratio, `* 4`, `* 60000`, `/ bpm`) and a round trip
 /// through `f32` (VERIFIED: handler `0xC010C514` branch `0xC010C828` calls `d2f` `0xC025D11C` at
 /// `0xC010C894` and `f2d` `0xC025CA38` at `0xC010C898`, with pool ref `0xC02B8B40` at `0xC010C940`,
-/// checked by `tools/verify_fx_chorus_sync_eq.py`; matches the recorded low word `0x60000000` of
-/// `666.667`).
+/// found by `tools/verify_fx_chorus_sync_eq.py`; the round trip in this function is checked by
+/// `captured_times_at_120_bpm`, which matches the recorded low word `0x60000000` of `666.667`).
 pub fn sync_ms(v: u16, bpm: f64) -> f64 {
     let ratio = f64::from(f32::from_bits(RATIO_BITS[division(v)]));
     f64::from((ratio * 4.0 * 60_000.0 / bpm.clamp(BPM_MIN, BPM_MAX)) as f32)
