@@ -214,8 +214,10 @@ impl FwStageState {
             // VERIFIED: the word is `s5 = knob / 127` (`tools/synth_shape_knob.py`, 128 knobs on the
             // ORG oracle, `docs/research/synth-shape-saw.md` s3).
             FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
-            // VERIFIED: `s17 = knob / 127 = ctrl` (`tools/synth_shape_knob.py`, worst error <= 1e-4
-            // over 128 knobs; `docs/research/synth-osc-ctrl-law.md` s1 and s3).
+            // VERIFIED (firmware word only): `s17 = knob / 127` (`tools/synth_shape_knob.py`,
+            // `docs/research/synth-osc-ctrl-law.md` s1 and s3). ASSUMED (engine input): this arm
+            // does not receive the knob. With `fw_osc_ctrl` on (default) `fw_osc_ctrl` bypasses it;
+            // with it off, `ctrl` is the strip shape, or a fixed 0.5 when that is unset.
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
             FwStage::Super => {
                 let u = spread_u(SUPER_SPREAD_MAX * ctrl);
@@ -226,14 +228,14 @@ impl FwStageState {
                     sum += saw_diff(*ph, dt_j);
                     *ph = wrap_pos(*ph + dt_j, 1.0);
                 }
-                // VERIFIED (`tools/verify_synth_fm_stages.py`, type 22 `a=0, b=0`): P[16] *
-                // P[-16..-9] = 1/16 across 16 voices (sum error 3e-8); folding both lanes to one
-                // 8-voice lane gives 0.125 per voice (`SUPER_RATIOS`/`SUPER_SPREAD_MAX` remain
-                // ASSUMED).
+                // VERIFIED (capture only, `tools/verify_synth_fm_stages.py`, type 22 `a=0, b=0`):
+                // `P[16] * P[-16..-9] = 1/16` for each of those 8 words. ASSUMED: the fold of both
+                // lanes to one 8 voice lane at 0.125 per voice (the engine's own reduction, no check
+                // reads this line), and `SUPER_RATIOS` / `SUPER_SPREAD_MAX`.
                 sum * g * 0.125
             }
-            // VERIFIED: `s5 = knob / 127 = ctrl` with LFO/env zero (`tools/synth_shape_knob.py`,
-            // `docs/research/synth-osc-ctrl-law.md` s1 and s3).
+            // ASSUMED: shape word = Osc Ctrl (idle 0.5 when the strip shape is unset). No check
+            // runs this stage.
             FwStage::ShapeSine => shape_sine_wave(t, i_sy, ctrl),
             FwStage::ShapeSineFold => shape_sine_fold(t, i_sy, ctrl),
             FwStage::ShapeSineGain => shape_sine_gain(t, i_sy, ctrl),

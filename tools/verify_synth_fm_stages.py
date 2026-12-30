@@ -7,7 +7,8 @@ Checks derived invariants against local OS v1.66 `bank0_CODE.bin`,
 - `W_CLIP` (`DM(0xC1478)`), `W_PER_SEMITONE` (`2 << (DM(0xC147A) & 0x3F)`),
   and the pitch table at `DM(0xC1476)` in `ORG/core2_sram.bin`.
 - Absence of `P[-5]` for FM strip types 49..53 in `synth-p-words.csv`.
-- Equal voice weights summing to 1.0 for SUPER 0 (type 22, `a=0, b=0`).
+- Equal weights of the 8 words `P[-16..-9]` of SUPER 0 (type 22, `a=0, b=0`); their sum is
+  doubled for the other lane (assumed, not read). No check here reads the Rust stages.
 - Divergence of MULTI (types 16..21, `a=0, b=0`) from equal 1/3 weights.
 
 Only derived numbers are printed; firmware binaries stay local (D20/D128).

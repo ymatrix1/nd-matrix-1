@@ -124,9 +124,9 @@ impl FmProgram {
     /// This program's static inputs with the position word and pitch term of `midi` (fractional)
     /// and `depth` in place of the table's `x` (`DM(-5, I2)` = `DM(0xC1F91)`). VERIFIED (D1313a):
     /// `render.rs` feeds `fw_fm::depth::Depth::value()`, which implements the Osc Ctrl spread
-    /// word `s5` (`tools/synth_osc_ctrl_law.py`, test
-    /// `negative_amount_and_velocity_equal_the_oracle_readings`, LLE recordings of `pno2:0xC1F91`
-    /// in `docs/research/fm-wave-lle-compare.md` s3).
+    /// word `s5` (`tools/synth_osc_ctrl_law.py`; oracle readings in test
+    /// `negative_amount_and_velocity_equal_the_oracle_readings`, LLE readings of `pno2:0xC1F91`
+    /// in `the_law_reproduces_the_lle_readings` and `docs/research/fm-wave-lle-compare.md` s3).
     pub fn inputs_at(&self, midi: f32, depth: f32) -> FmInputs {
         let mut inp = self.inp;
         inp.pos = [position_word(midi - 60.0); 2];
