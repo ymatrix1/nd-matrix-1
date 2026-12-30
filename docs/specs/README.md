@@ -16,6 +16,7 @@ Every subsystem of the ND Matrix 1 has a dedicated specification document in thi
 | [master-clock.md](master-clock.md) | Keyboard sync and the external MIDI clock tempo | `crates/nord-core/src/engine/clock_sync.rs`, `midi_clock.rs` |
 | [morph-and-zones.md](morph-and-zones.md) | 4-zone keybed split router, `Off`/`Small`/`Large` crossfades, Layer Scene II, Triple-Sensor velocity, 3-source Morphing Matrix | `crates/nord-core/src/morph.rs` |
 | [midi-and-control.md](midi-and-control.md) | Complete MIDI CC implementation table, Bank Select / Program Change, and panel parameter mapping | `crates/nord-core/src/midi.rs` |
+| [ui-components.md](ui-components.md) | The shared UI components, the ratchet on UI drawn outside them, the gap list and migration plan | `crates/nord-gui/src/modern_ui/components`, `tools/check_ui_components.py` |
 | [visual-style-and-panel.md](visual-style-and-panel.md) | Front-Panel UI layout and the original Slate Matrix identity (`#151C29` graphite-navy + `#243249` slate, D251), drawbar/fader LED ladders, dual OLEDs, Morph arcs | `crates/nord-plugin` (Phase 6) |
 | [program-handoff.md](program-handoff.md) | TD-12: control-thread shadow engine, `SwapState` hand-off, Undo / Redo snapshots, allocation proof | `crates/nord-core/src/engine/handoff.rs`, `crates/nord-gui/src/audio/control/` |
 | [gui-audio.md](gui-audio.md) | GUI audio callback, lock-free underrun meter (late blocks, worst block, peak), buffer flag, tail-spike findings | `crates/nord-gui/src/audio/{callback,meter,meter_ui}.rs`, `crates/nord-core/src/bench_gui*.rs` |

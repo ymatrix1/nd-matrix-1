@@ -66,9 +66,9 @@ fn handle_dropped_path(
     }
 }
 
-/// How long the notice about an ignored settings file stays (longer than a normal toast: it
-/// has to be read).
-const IGNORED_TOAST_SECS: f64 = 6.0;
+/// How long the notice about a loaded settings file stays (longer than a normal toast: it says
+/// what was left out).
+const SETTINGS_TOAST_SECS: f64 = 6.0;
 
 /// Opens one single file ([`file_picker::LOOSE_EXTS`]), dropped or picked. Pianos and samples go
 /// to the focused layer; a CBIN file goes where its header tag says.
@@ -99,10 +99,9 @@ pub(super) fn open_loose_file(
             Ok(Opened::Preset(section, name)) => {
                 modern.show_toast(format!("Loaded {section:?} preset: {name}"), now);
             }
-            Ok(Opened::SettingsIgnored) => {
-                let msg = "Settings file (.ns4t) not applied: all of its system, pedal and MIDI \
-                           settings are ignored";
-                modern.toast = Some((msg.to_string(), now + IGNORED_TOAST_SECS));
+            Ok(Opened::Settings) => {
+                let msg = crate::library::SETTINGS_APPLIED.to_string();
+                modern.toast = Some((msg, now + SETTINGS_TOAST_SECS));
             }
             Err(e) => modern.show_toast(format!("Error: {e}"), now),
         },
@@ -129,7 +128,7 @@ fn paint_drop_hint(ctx: &egui::Context) {
             p.text(
                 screen.center(),
                 Align2::CENTER_CENTER,
-                "Drop Firmware updater or Sound Bank (.ns4b / .ns4pbundle) to load",
+                "Drop a Firmware updater, a sound library or a sound file",
                 FontId::proportional(15.0),
                 Color32::WHITE,
             );
@@ -226,19 +225,20 @@ mod tests {
     }
 
     #[test]
-    fn single_files_drop_into_the_engine_and_a_settings_file_names_what_it_ignores() {
+    fn single_files_drop_into_the_engine_and_a_settings_file_says_what_it_left_out() {
         use nord_core::cbin::{PresetSection, SectionPreset};
         let preset = temp_path("Drop Organ.ns4o");
         let file = SectionPreset::init(PresetSection::Organ)
             .to_file(0, 0, 0)
             .unwrap();
         std::fs::write(&preset, file.to_bytes()).unwrap();
-        // A `.ns4t` of the right size and schema; no field of it is read.
+        // A `.ns4t` of the right size and schema.
         let mut bytes = file.to_bytes()[..48].to_vec();
         bytes[8..12].copy_from_slice(b"ns4t");
         bytes[20..24].copy_from_slice(&0x6Cu32.to_le_bytes());
         bytes[46..48].copy_from_slice(&0x6Cu16.to_be_bytes());
         bytes.resize(124, 0);
+        bytes[48] = 0x42;
         let settings = temp_path("Settings.ns4t");
         std::fs::write(&settings, bytes).unwrap();
 
@@ -275,10 +275,10 @@ mod tests {
         drop(&settings, &mut modern);
         let toast = modern.active_toast(4.0).expect("stays long enough to read");
         assert!(
-            toast.contains("system, pedal and MIDI settings are ignored"),
+            toast.contains("pedal and MIDI settings are not loaded"),
             "{toast}"
         );
-        assert_eq!(rx.try_iter().count(), 0);
+        assert_eq!(rx.try_iter().count(), 24, "one menu edit per setting");
 
         let _ = std::fs::remove_file(&preset);
         let _ = std::fs::remove_file(&settings);

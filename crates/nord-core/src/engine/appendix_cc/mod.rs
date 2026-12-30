@@ -1,14 +1,18 @@
 //! Controllers of manual Appendix II (p.68-70) received on top of `midi_dispatch.rs`: octave
-//! shifts, Synth pans, glide, oscillator, envelopes, LFO rate and amount, and the arpeggiator.
+//! shifts, Synth pans, glide, oscillator, envelopes, LFO rate and amount, the arpeggiator, and the
+//! effect controllers of `effects.rs`. The same switch receives poly key pressure (D2004).
 //! Spec: `docs/specs/midi-and-control.md` section 3.3; opt-in (`--firmware-appendix-cc`, D1877).
 //!
 //! VERIFIED (which parameter each number writes): the ARM run of `tools/arm_midi_cc.py` on OS
 //! v1.66, `docs/research/data/midi-cc-firmware.csv`; ranges from
-//! `docs/research/arm-edit-params.csv`. The value law is [`knob`]. A 7-bit value then reaches the
+//! `docs/research/arm-edit-params.csv`. The value law is [`knob`] (VERIFIED for all 128 values of
+//! every number here: `tools/arm_midi_cc_open.py laws`, `docs/research/data/midi-cc-laws.csv`,
+//! checked by the test `every_number_here_has_a_measured_law`). A 7-bit value then reaches the
 //! engine through the conversion a program load uses for the same stored field.
 //! ASSUMED: the value acts on layer A of its section (the firmware's boot focus), as the NRPNs do
 //! (`midi_nrpn.rs`); the engine has no MIDI focus. The pans name their layer.
 
+mod effects;
 mod envelope;
 mod tune;
 pub(super) use tune::TuneParts;
@@ -49,10 +53,6 @@ const ARP_RUN: u8 = 77;
 const LFO_RATE: u8 = 79;
 
 /// An octave shift of the firmware range `-6..=6`, held to what the engine layer plays.
-///
-/// ASSUMED for the controllers of this module: the value law [`knob`] is measured on CC45 / 46 / 58
-/// (`docs/research/undocumented-midi-cc.md`) and on every NRPN of at most 128 steps, not on these
-/// numbers one by one. A full 0..127 sweep of each in the ARM harness would confirm it.
 fn octave(value: u8, reach: i32) -> i8 {
     knob(value, -6, 6).clamp(-reach, reach) as i8
 }
@@ -106,6 +106,11 @@ impl Stage4Engine {
             }
             ARP_RANGE => self.arp_range_cc(v),
             ARP_RUN => self.arp_run_cc(knob(v, 0, 1) == 1),
+            effects::DELAY_MIX
+            | effects::DELAY_RATE
+            | effects::DELAY_FEEDBACK
+            | effects::EQ_MID_FREQ
+            | effects::ROTARY_DRIVE => self.effect_cc(controller, v),
             _ => return false,
         }
         true
@@ -170,6 +175,36 @@ mod tests {
         assert_eq!([0, 64, 127].map(|v| knob(v, -24, 24)), [-24, 0, 24]);
         assert_eq!([0, 63, 64, 127].map(|v| knob(v, 0, 1)), [0, 0, 1, 1]);
         assert!((0..128).all(|v| knob(v, 0, 127) == i32::from(v)));
+    }
+
+    #[test]
+    fn poly_key_pressure_acts_as_channel_aftertouch() {
+        let touch = |e: &mut Stage4Engine, channel, note| {
+            e.handle_midi(MidiEvent::PolyAftertouch {
+                channel,
+                note,
+                pressure: 127,
+            });
+            e.morph_controllers.aftertouch
+        };
+        let mut off = Stage4Engine::new(48_000.0);
+        assert_eq!(touch(&mut off, 0, 60), 0.0, "opt-in");
+        let mut e = engine();
+        assert_eq!(touch(&mut e, 5, 60), 0.0, "Global channel only");
+        assert_eq!(touch(&mut e, 0, 1), 1.0, "any key, sounding or not");
+    }
+
+    #[test]
+    fn every_number_here_has_a_measured_law() {
+        let table = include_str!("../../../../../docs/research/data/midi-cc-laws.csv");
+        for number in [
+            12, 35, 36, 40, 41, 44, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 68, 69, 71, 73, 74,
+            76, 77, 79,
+        ] {
+            let prefix = format!("{number},");
+            let row = table.lines().find(|l| l.starts_with(&prefix)).unwrap();
+            assert!(row.ends_with(",0"), "{row}");
+        }
     }
 
     #[test]

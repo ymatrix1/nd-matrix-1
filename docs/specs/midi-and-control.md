@@ -138,6 +138,8 @@ Received on the Global channel when Type is CC & NRPN and Ctrl receives. As on t
 
 The value-to-choice order of each setting follows the program file decoders; only 3:16 was checked on the DSP. A piano or synth switch that the engine gates behind a program load or firmware option keeps that gate. In the plugin the host parameters can replace these settings, as for the level CCs below.
 
+The same switch receives polyphonic key pressure (`0xA0`) as channel aftertouch of the same value, whatever the key (D2004; [midi-cc-open-controllers](../research/midi-cc-open-controllers.md), `VERIFIED`). It follows the Global channel and the Dev filter. MIDI learn does not take it as a source, and an aftertouch binding does not replace it. `handle_keyboard_midi` does not transmit it (`ASSUMED`).
+
 **Plugin:** before a program load the host parameters are written on every block and replace a level set by CC, as they replace drawbar CCs; after a load it stays until the host moves a level.
 
 **Firmware map:** the ARM accepts many more controllers than this table; the full measured list is [midi-cc-firmware](../research/midi-cc-firmware.md). The engine acts on the undocumented ones of section 3.2, and on request on those of section 3.3.
@@ -175,7 +177,7 @@ Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They foll
 
 Opt-in (D1877): `--firmware-appendix-cc`; by default these numbers are ignored. They follow the Global channel and the MIDI menu's Ctrl filter. A value acts on layer A of its section (`ASSUMED`: the engine has no MIDI focus); the pans name their layer. Panel moves are not transmitted.
 
-Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.md), `arm-edit-params.csv`). Value law `param = min + (v * (max - min + 1)) >> 7`: `ASSUMED` for these numbers (measured on CC45 / 46 / 58, section 3.2, and on the NRPNs). A value then goes through the conversion a program load uses for the same stored field.
+Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.md), `arm-edit-params.csv`). Value law `param = min + (v * (max - min + 1)) >> 7`: `VERIFIED` for all 128 values of each number ([midi-cc-laws.csv](../research/data/midi-cc-laws.csv)). A value then goes through the conversion a program load uses for the same stored field.
 
 | CC | Setting |
 |---:|---|
@@ -188,6 +190,10 @@ Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.
 | `54`, `79` | LFO amount, rate (the Master Clock division when the layer runs synced) |
 | `56` | Osc Ctrl |
 | `68`, `69`, `71` | Amp envelope attack, decay, release |
+| `93`, `95` | Delay dry/wet (a switched off delay stays silent) and feedback, every FX chain (`ASSUMED` target) |
+| `94` | Delay tempo, `v * 128`, every FX chain |
+| `107` | Amp/EQ mid frequency, every FX chain |
+| `110` | Rotary drive |
 | `74`, `76`, `77` | Arpeggiator rate, range (Gate hardness in Gate mode), run `>= 64`. Run from stopped starts the Arp mode of the stored direction (`ASSUMED`) |
 
 **Plugin:** before a program load the host parameters are written on every block and can replace these values, as for the level CCs (`ASSUMED`, not tested in a host).
@@ -247,7 +253,7 @@ Shift+Program 1..8 opens the menu on the Program OLED (`panel/bay_program/menu_s
 
 System page 5 Reset All Settings restores every default and sends the bound ones; it keeps Memory Protect. Memory Protect (page 1, default On, manual p.57) blocks STORE to a bank location with the message "Memory Protect is on"; storing to a Live slot is exempt. STORE AS (Shift+Store, `bay_program/name.rs`) proposes the current name; when a program of that exact name is stored or sits in the opened archive it proposes `Name 2`, `Name 3`, ... instead (an existing ` N` suffix is replaced, the base is cut to the 16-character limit; EMPIRICAL for `NS4 Palette` -> `NS4 Palette 2`, piano-pad video 5:40, the counter rules ASSUMED). The `Cat` soft button cycles the 26 firmware categories (`CATEGORIES`, VERIFIED against `bank0_CODE.bin@0x2BF3C8`) and starts on the category of the program stored at the current location, else `Undefined`.
 
-**Modern UI.** Reset All Settings keeps Memory Protect and the items stored with the program (`menus::stored_per_program`: Aux KB, Extern except Echo Global To Extern Ch, the Per Program bus assignments, Program Levels; manual p.57-58). Memory Protect (default On, and the firmware refuses a Store while it is on: VERIFIED, [arm-oled-render](../research/arm-oled-render.md) s12.2) greys out, in the standalone app, the store buttons of the Save window (also "Update", which only renames or re-files a preset) and the browser's overwrite and delete (context menu and inspector) (tooltip "Store Disabled: Memory Protected (Settings, System)"); a click opens a dialog that leads to Settings, System and never switches the protection off; the plugin keeps presets in the host project and is not gated ([D1880](../decisions/D1880-memory-protect-blocks-save.md)). In Global routing mode the bus card of the Output tab is titled "BUSES INACTIVE" (p.59). None of the per-program items is written to program files yet (OQ108).
+**Modern UI.** Reset All Settings keeps Memory Protect and the items stored with the program (`menus::stored_per_program`: Aux KB, Extern except Echo Global To Extern Ch, the Per Program bus assignments, Program Levels; manual p.57-58). Memory Protect (default On, and the firmware refuses a Store while it is on: VERIFIED, [arm-oled-render](../research/arm-oled-render.md) s12.2) greys out, in the standalone app, the store buttons of the Save window (also "Update", which only renames or re-files a preset) and the browser's overwrite and delete (context menu and inspector) (tooltip "Store Disabled: Memory Protected (Settings, System)"); a click opens a dialog that leads to Settings, System and never switches the protection off; the plugin keeps presets in the host project and is not gated ([D1880](../decisions/D1880-memory-protect-blocks-save.md)). In Global routing mode the bus card of the Output tab is titled "BUSES INACTIVE" (p.59). The Per Program bus assignments load from the program, show in the Output menu (which also follows recall, Undo and Paste in the standalone), survive the plugin's host parameters unless the bus parameter itself moves, and are stored by STORE (only when changed; [program-recall-fields](../research/program-recall-fields.md)). Extern settings and the Aux KB switch and curve also load from the program and show in their menus and the Synth Extern row (on by default, `--legacy-program-extern`, [D1974](../decisions/D1974-program-extern-and-aux-kb-load-by-default.md)). STORE writes them when changed ([cbin-and-presets](cbin-and-presets.md) section 5.7); the Aux KB layers and the Program Levels offset are not read (OQ108). Extern and the Aux KB switch and curve follow recall, Undo and Paste the same way and are written by a host parameter only when it moves.
 
 Mapping notes: the Aux KB synth choices (`---`, `A--`, `-B-`, `--C`, `AB-`, `A-C`, `-BC`, `ABC`) are mapped to layer masks by label (the host parameter `auxkb_synth` is a plain bitmask, so its index differs for `--C`, `AB-`); pedal Left/Middle and Sustain Type (Pedal pages 3-4) are `Bound` to the `pedal_assign` state; Foot Switch SW A choices without an engine function map to Off; Extern bank `--` (-1) is stored as 0. Previously `Unsupported`, now wired (see the beans): Organ Trigger Point, Output routing, MIDI Local Control / Sect On / Type / Ctrl / Dev / PC / Transpose At, Extern Echo / Velocity / Device MIDI, Pedal SW B.
 
@@ -257,7 +263,7 @@ Pure functions in [`nord_core::library_ops`](../../crates/nord-core/src/library_
 
 The Program Organize page (`bay_program/organize.rs`) is a dedicated screen: the PROGRAM dial moves the location pointer (item `organize.1.location`, 0..511), the soft buttons are **Swap**, **Move**, **Ok**, **Undo**. Swap or Move remembers the pointer as the source (pressing the same button again cancels), the dial then picks the destination, Ok runs the operation on the in-memory library (`UserLibrary`: stored programs plus the archive entries of the opened `.ns4b`, moved together as cells), Undo takes back the last operation or cancels a pending choice. Memory Protect blocks Ok and Undo with "Memory Protect is on", like a bank STORE. With a `.ns4b` open, program recall by location follows the archive headers (so moved programs recall from their new location) instead of the sorted catalog position. The Preset Organize page is section 5.3. Export backup ([cbin-and-presets.md](cbin-and-presets.md) section 5.5, `BackupLibraryState::export_backup`) writes the new layout; the current UI has no button for it, so the layout is not written out.
 
-Live slots: `.ns4l` files load back into the eight Live slots (`LiveSlots::import_live_file`; the GUI button **Load Live slots** loads all of an opened backup).
+Live slots: `.ns4l` files load back into the eight Live slots (`LiveSlots::import_live_file`; **Load Live slots from the backup** in Settings, Library & Firmware (standalone and plugin, shown with a backup open, asks to confirm) loads the Live slots an opened backup holds; the other slots are kept, and the active slot is recalled when it was replaced).
 
 ### Engine-audible settings (`engine/settings.rs`)
 

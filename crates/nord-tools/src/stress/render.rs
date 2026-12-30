@@ -63,6 +63,18 @@ fn swap_program(e: &mut Stage4Engine, to: Program<'_>, sounds: Sounds<'_>) {
     drop(e.synth_c.replace_sample(synth(&to.refs.synth_c)));
 }
 
+/// What the app does off the audio thread before the first block (`nord-gui`
+/// `standalone_engine`, then the command line options). The preloads install the file backed
+/// defaults, so `opts` is applied again or its opt-outs would be lost.
+fn prepare(e: &mut Stage4Engine, opts: &FirmwareOptions) {
+    e.reserve_audio_stages();
+    e.preload_default_organ_tables();
+    e.preload_velocity_curves();
+    e.piano_a.preload_shaped_release();
+    e.piano_b.preload_shaped_release();
+    opts.apply_to(e);
+}
+
 fn percentile(sorted: &[f64], p: f64) -> f64 {
     if sorted.is_empty() {
         return 0.0;
@@ -89,12 +101,7 @@ pub fn render(
         sounds.synths,
         opts,
     );
-    // What the app does off the audio thread before the first block (`nord-gui` `standalone_engine`).
-    e.reserve_audio_stages();
-    e.preload_default_organ_tables();
-    e.preload_velocity_curves();
-    e.piano_a.preload_shaped_release();
-    e.piano_b.preload_shaped_release();
+    prepare(&mut e, opts);
     e.set_fx_pool(sounds.pool.cloned());
     let frame_of = |t: f64| (t * f64::from(rate)).round() as usize;
     let total = frame_of(TOTAL_S);
@@ -216,6 +223,19 @@ mod tests {
             &o,
         );
         assert!(one.left == many.left && one.right == many.right);
+    }
+
+    #[test]
+    fn the_options_win_over_what_the_preloads_install() {
+        let mut e = Stage4Engine::new(22_050.0);
+        // the preload switches this on with an OS update file
+        e.synth_a.stage_unison = true;
+        let opts = FirmwareOptions {
+            synth_stage_unison: false,
+            ..FirmwareOptions::default()
+        };
+        prepare(&mut e, &opts);
+        assert!(!e.synth_a.stage_unison);
     }
 
     #[test]

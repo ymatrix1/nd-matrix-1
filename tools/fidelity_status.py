@@ -126,6 +126,8 @@ def render(history: dict) -> str:
     ]
     lines += [f"| {p['date']} | {' | '.join(shares(p, TAGS))} |" for p in tags]
     lines += [""]
+    if history.get("tags_note"):
+        lines += [history["tags_note"], ""]
     lines += chart(
         "Verified share of the labels",
         "line",

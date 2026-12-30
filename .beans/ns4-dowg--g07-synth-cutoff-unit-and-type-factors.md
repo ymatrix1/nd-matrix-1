@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -45,3 +45,9 @@ None yet: audit entry only. Related: `ns4-jfym`, `docs/research/synth-filter-typ
 2026-12-26 forum recordings ([forum-threads-26947-26877-24461-24350-hardware](../docs/research/forum-threads-26947-26877-24461-24350-hardware.md) s3): two isolated Ladder24 sounds of a real Stage 4 (233 Hz and 1 kHz) match the default core within 1.4 to 4.6 dB rms over the harmonics, velocity fitted per note. Not a white noise sweep, no default change. Left: unchanged.
 
 2026-12-27 (D1743): both laws stay opt-in. The clip loss is explained, not proven, by velocity, mod wheel and aftertouch the harness assumes ([synth-filter-clip-gap](../docs/research/synth-filter-clip-gap.md)).
+
+2026-12-28 audit (`origin/main` @ `e0c1faaf9`): **Still holds: YES.** `synth/p_type.rs` still applies `LP12/BP 1.4`, `LP24/HP 1.0`, `Ladder24 0.8`, `SUPER_LP24_TYPE_SCALE 4.4`. `FirmwareOptions::default()` and `firmware_all()` keep `synth_filter_law_milli: None` (`render_opts.rs:1186,1514`); `render.rs:1031-1039` bypasses the fitted factors under `fw_cutoff`, under `fw_filter_law`, and for `stage3` (raw filter type 3, LP+HP), which is on by default since D1595. No code change here: kept opt-in by D1467, D1712, and D1743 pending owner approval naming the 17-clip loss, and neither `.reference/` nor `target/fw_unpacked/` is present in this environment.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. Flip of the fitted cutoff factors is held (D1712, D1743).

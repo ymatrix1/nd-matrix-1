@@ -39,6 +39,11 @@ impl Hook {
         if let Some((from, to)) = self.alias {
             if node == from {
                 mask |= node_bit(to);
+                if self.pno_to_org {
+                    for dst in self.org.into_iter().flatten() {
+                        mask |= node_bit(dst);
+                    }
+                }
             }
         }
         if let [Some(fx1), Some(fx2)] = self.fx {
@@ -88,6 +93,8 @@ mod tests {
                 pending: Vec::new(),
             }),
             alias: None,
+            org: [None, None],
+            pno_to_org: false,
             fx: [Some(6), Some(7)],
             levels: Levels::default(),
             fw_rate: false,
@@ -119,6 +126,8 @@ mod tests {
             }),
             smp: None,
             alias: Some((0, 1)),
+            org: [None, None],
+            pno_to_org: false,
             fx: [Some(6), Some(7)],
             levels: Levels::default(),
             fw_rate: false,

@@ -9,7 +9,7 @@ pub use output_trim::OUTPUT_TRIM_ID;
 mod browser;
 mod fw_message;
 mod inspector_layers;
-mod memory_protect;
+pub(crate) mod memory_protect;
 mod output_trim;
 mod pedal_meter;
 mod piano_list;
@@ -76,7 +76,7 @@ pub(crate) fn apply_primary_bank_path(
             if modern.persist_paths {
                 crate::modern_ui::persist::persist_library_path(path);
             }
-            modern.show_toast("Sound Bank (.ns4b) loaded & saved!", now);
+            modern.show_toast("Sound library loaded & saved!", now);
         }
         Err(e) => modern.show_toast(format!("Error: {e}"), now),
     }

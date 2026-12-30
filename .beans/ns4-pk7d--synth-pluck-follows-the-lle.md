@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T02:00:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T02:30:00Z
 parent: ns4-lle1
 ---
 
@@ -32,3 +32,9 @@ Default flips; the Ladder24 output gain of PR 1417.
 2026-12-26 web hunt: amazona example 6 has Drive 1 lead plucks, but the Drive cannot be separated ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md) s3.2). Left: hardware comparison.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Blocked: hardware.** Comparison of the pluck with a hardware recording; none isolates Drive, owner may drop the box.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: hardware or recording. Hardware comparison of the pluck.
+
+2026-12-29: the chip unit of the Drive input for FM and WAVE, `ASSUMED` until now, matches the LLE Drive step by Drive step on one program each ([synth-pluck-drive-units](../docs/research/synth-pluck-drive-units.md) s7). Left: the hardware comparison.

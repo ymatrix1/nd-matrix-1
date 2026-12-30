@@ -1,6 +1,6 @@
 //! "Setup Needed" banner under the top bar.
 
-use crate::modern_ui::theme::{self, accent_organ, accent_piano};
+use crate::modern_ui::theme::{self, accent_organ, accent_piano, tokens};
 use crate::modern_ui::widgets::close_icon_button;
 use crate::modern_ui::ModernUiState;
 use egui::{Color32, Stroke, Vec2};
@@ -57,9 +57,9 @@ pub(in crate::modern_ui) fn render_setup_banner(
                             .color(theme::text_primary()),
                     );
                     let msg = if !fw_ok {
-                        "are ready now. Load your Firmware updater & .ns4b Sound Bank to unlock full DSP & Piano samples."
+                        "are ready now. Load your Firmware updater & a sound library to unlock full DSP & Piano samples."
                     } else {
-                        "are ready now. Load a .ns4b Sound Bank to unlock Piano samples & Factory Programs."
+                        "are ready now. Load a sound library to unlock Piano samples & Factory Programs."
                     };
                     // Room for the two buttons at the right end.
                     let room = (ui.available_width() - 168.0).max(120.0);
@@ -82,7 +82,7 @@ pub(in crate::modern_ui) fn render_setup_banner(
                         }
                         if ui
                             .add_sized(
-                                [118.0, 22.0],
+                                [118.0, tokens::BUTTON_HEIGHT],
                                 egui::Button::new(
                                     egui::RichText::new("Open Quick Setup")
                                         .size(10.5)

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-27T14:00:00Z
-updated_at: 2026-12-27T14:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -48,3 +48,7 @@ Synth-only rows (M16-*, the arpeggiator rows of p.17): the Synth session. Rows o
 - `Stage4Engine::set_layer_monitor` (`engine/layer_monitor.rs`) and the `SOLO` chip (`modern_ui/layer_solo.rs`).
 - Tests in `modern_ui/getting_started_tests.rs`, `modern_ui/layer_solo.rs`, `audio/callback.rs`.
 - 24 rows now tested.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. M11 to M18 rows partial, untested or missing.

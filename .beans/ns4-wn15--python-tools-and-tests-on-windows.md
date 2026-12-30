@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: normal
 created_at: 2026-12-28T23:50:00Z
-updated_at: 2026-12-28T23:50:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-4qrk
 ---
 
@@ -27,3 +27,7 @@ A Windows Python job in CI.
 
 ## Summary of Changes
 See the pull request. Not verified on Windows.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Windows rerun and the other symlink_to calls.

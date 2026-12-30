@@ -12,8 +12,10 @@ const KEY_STRIDE: usize = 10;
 const MAP_VERSION: u32 = 21;
 /// Three width bytes (percent), one per Unison setting.
 const WIDTH_AT: usize = 0x510;
-/// Third of four 3-byte gains from `0x517`: the centre voice at setting 3, `2^20` = 1.0. The
-/// other three were not seen to be read.
+/// Third of four 3-byte gains from `0x517`: the centre voice at setting 3, `2^20` = 1.0.
+/// In OS v1.66 `bank0_CODE.bin`, the Unison voice builder reads `0x517` (`+0x2C8`) at
+/// `0xC01E5528` (setting 1), `0x51A` (`+0x2D0`) at `0xC01E5928` (setting 2), and `0x51D`
+/// (`+0x2D8`) at `0xC01E58D0` (setting 3); `0x520` is stored at `+0x298` and not read there.
 const CENTRE_AT: usize = 0x51D;
 const CENTRE_UNITY: u32 = 1 << 20;
 /// The map chunk up to the zone record count.

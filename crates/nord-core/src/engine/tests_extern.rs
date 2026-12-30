@@ -218,11 +218,13 @@ fn set_layer_extern_ignores_bad_layers_and_repeats() {
 #[test]
 fn loading_a_program_sends_extern_on_load() {
     let mut e = engine();
-    e.extern_out.layers[0].program = 4;
-    e.apply_program(&crate::cbin::ProgramDecoded::default());
+    let mut prog = crate::cbin::ProgramDecoded::default();
+    let layer = &mut prog.global.extern_layers.as_mut().unwrap()[0];
+    (layer.enabled, layer.program) = (true, 4);
+    e.apply_program(&prog);
     assert!(drain(&mut e).is_empty(), "Send On Load is off by default");
-    e.extern_out.layers[0].send_on_load = true;
-    e.apply_program(&crate::cbin::ProgramDecoded::default());
+    prog.global.extern_layers.as_mut().unwrap()[0].send_on_load = true;
+    e.apply_program(&prog);
     let out = drain(&mut e);
     assert!(
         out.contains(&MidiOut::program_change(12, 4)),

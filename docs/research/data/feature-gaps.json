@@ -14,7 +14,7 @@
   "synth": {
    "programs_using": 289,
    "with_gap": 289,
-   "with_unmodelled": 167
+   "with_unmodelled": 160
   },
   "fx": {
    "programs_using": 384,
@@ -23,18 +23,8 @@
   }
  },
  "with_gap": 384,
- "with_unmodelled": 202,
+ "with_unmodelled": 195,
  "rules": [
-  {
-   "key": "synth.envelope.attack",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 289,
-   "uses": 581,
-   "label": "Amp envelope (every synth layer): no velocity on the attack",
-   "optin": "synth_fw_adr_law",
-   "ref": "docs/decisions/D1380"
-  },
   {
    "key": "piano.level_slew",
    "area": "piano",
@@ -51,9 +41,9 @@
    "status": "assumed",
    "programs": 272,
    "uses": 311,
-   "label": "Key release of the main voice (every piano layer): engine key-up",
-   "optin": "piano_key_up, piano_release_time, piano_shaped_release",
-   "ref": "docs/decisions/D1760"
+   "label": "Key release of the main voice (every piano layer): engine time",
+   "optin": "piano_release_time, piano_shaped_release",
+   "ref": "docs/decisions/D1912"
   },
   {
    "key": "piano.extra_voice",
@@ -126,14 +116,14 @@
    "ref": "fx/delay.rs"
   },
   {
-   "key": "synth.sample.pitch",
+   "key": "synth.envelope.attack",
    "area": "synth",
    "status": "assumed",
-   "programs": 119,
-   "uses": 215,
-   "label": "Sample playback (every sample layer): 12-TET step, assumed loops",
-   "optin": "sample_pitch_fw, sample_loop_fw",
-   "ref": "synth/voice_alloc.rs"
+   "programs": 141,
+   "uses": 253,
+   "label": "Amp envelope on a sample or FM layer: not compared with the full machine",
+   "optin": "",
+   "ref": "docs/research/synth-amp-env-lle.md"
   },
   {
    "key": "fx.piano_fx1_place",
@@ -146,14 +136,14 @@
    "ref": "docs/decisions/D1621"
   },
   {
-   "key": "synth.lfo.shape",
+   "key": "synth.lfo.smoother",
    "area": "synth",
    "status": "assumed",
    "programs": 105,
    "uses": 140,
-   "label": "LFO: analytic shapes, one free phase per layer, stand-in S&H",
-   "optin": "synth_fw_lfo_gen",
-   "ref": "synth/render.rs"
+   "label": "LFO: firmware generator, smoother rate assumed",
+   "optin": "",
+   "ref": "docs/decisions/D1678a"
   },
   {
    "key": "synth.unison.stage",
@@ -246,16 +236,6 @@
    "ref": "synth/layer_pan.rs"
   },
   {
-   "key": "synth.mono",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 34,
-   "uses": 48,
-   "label": "Plain Mono: envelope restart on an overlapping key not settled",
-   "optin": "",
-   "ref": "docs/research/synth-voice-mode.md"
-  },
-  {
    "key": "piano.type_gating",
    "area": "piano",
    "status": "assumed",
@@ -332,17 +312,7 @@
    "programs": 17,
    "uses": 22,
    "label": "Unison on a sample layer: copies of one zone",
-   "optin": "sample_pitch_fw",
-   "ref": "synth/render.rs"
-  },
-  {
-   "key": "synth.vibrato.sample",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 14,
-   "uses": 19,
-   "label": "Vibrato on a sample layer: no effect",
-   "optin": "sample_pitch_fw",
+   "optin": "sample_unison_fw",
    "ref": "synth/render.rs"
   },
   {
@@ -376,23 +346,13 @@
    "ref": "synth/render.rs"
   },
   {
-   "key": "fx.delay.fb_flam",
-   "area": "fx",
-   "status": "assumed",
-   "programs": 11,
-   "uses": 14,
-   "label": "Delay feedback FLAM: engine effect",
-   "optin": "delay_fb_flam",
-   "ref": "fx/delay.rs"
-  },
-  {
    "key": "synth.sample.dynamics",
    "area": "synth",
    "status": "assumed",
    "programs": 10,
    "uses": 18,
    "label": "Sample No Dyn / Fast Atk: velocity override and fixed skip",
-   "optin": "sample_pitch_fw",
+   "optin": "",
    "ref": "synth/sample_dyn.rs"
   },
   {
@@ -406,16 +366,6 @@
    "ref": "piano.rs"
   },
   {
-   "key": "synth.lfo.clock",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 8,
-   "uses": 11,
-   "label": "LFO Master Clock sync: ignored on load",
-   "optin": "synth_fw_lfo_gen",
-   "ref": "synth_params.rs"
-  },
-  {
    "key": "fx.amp.cabinet",
    "area": "fx",
    "status": "assumed",
@@ -424,6 +374,16 @@
    "label": "Amp cabinet on synth layers: the organ unit's response",
    "optin": "synth_cab",
    "ref": "docs/decisions/D1248"
+  },
+  {
+   "key": "synth.slots.sample",
+   "area": "synth",
+   "status": "unmodelled",
+   "programs": 5,
+   "uses": 7,
+   "label": "Mono/Legato on a sample layer: no octave zone change",
+   "optin": "sample_slots_fw",
+   "ref": "synth/sample_follow.rs"
   },
   {
    "key": "synth.arp.walk",
@@ -456,6 +416,16 @@
    "ref": "cbin/piano_preset.rs"
   },
   {
+   "key": "synth.mono",
+   "area": "synth",
+   "status": "assumed",
+   "programs": 4,
+   "uses": 6,
+   "label": "Plain Mono on a sample layer: envelope restart not run on the firmware",
+   "optin": "",
+   "ref": "docs/research/synth-voice-mode.md"
+  },
+  {
    "key": "organ.pipe2",
    "area": "organ",
    "status": "assumed",
@@ -474,16 +444,6 @@
    "label": "B3 Bass: legacy float path",
    "optin": "b3_bass_processor",
    "ref": "docs/specs/organ-engine.md"
-  },
-  {
-   "key": "synth.kb_hold",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 3,
-   "uses": 5,
-   "label": "Program KB Hold: ignored",
-   "optin": "program_performance",
-   "ref": "engine/program_perf.rs"
   },
   {
    "key": "piano.harpsichord_touch",
@@ -534,26 +494,6 @@
    "label": "Filter drive with the filter off: ignored",
    "optin": "synth_drive_filter_off",
    "ref": "synth/render.rs"
-  },
-  {
-   "key": "synth.glide.sample",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 1,
-   "uses": 1,
-   "label": "Glide on a sample layer: no effect",
-   "optin": "sample_pitch_fw",
-   "ref": "synth/render.rs"
-  },
-  {
-   "key": "synth.legato.sample",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 1,
-   "uses": 1,
-   "label": "Legato on a sample layer: pitch not updated",
-   "optin": "sample_pitch_fw",
-   "ref": "synth/voice_alloc.rs"
   },
   {
    "key": "fx.mod1.pump_ped",

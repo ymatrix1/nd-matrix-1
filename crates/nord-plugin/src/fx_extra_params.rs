@@ -124,11 +124,11 @@ impl LayerFxExtraBank {
             .zip(engine.fx_chains.iter_mut())
             .enumerate()
         {
-            g.with(&p.mod1_amount, |v| fx.mod1_amount = v);
+            g.with(&p.mod1_amount, |v| fx.turn_mod1_amount(v));
             if overrides.mod2_overrides(i) {
-                fx.mod2_amount = p.mod2_amount.value();
+                fx.turn_mod2_amount(p.mod2_amount.value());
             }
-            g.with(&p.eq_mid_freq, |v| fx.eq_mid_freq_hz = v);
+            g.with(&p.eq_mid_freq, |v| fx.turn_eq_mid_freq(v));
             g.with(&p.filter_res, |v| fx.eq_filter_res = v);
             g.with(&p.amp_variation, |v| fx.amp_variation = v);
             g.with(&p.delay_analog, |v| fx.delay_analog = v);
@@ -167,6 +167,22 @@ mod tests {
             assert_eq!(a.delay_analog, b.delay_analog);
             assert_eq!(a.delay_fx_variation, b.delay_fx_variation);
             assert_eq!(a.bypass, b.bypass);
+        }
+    }
+
+    #[test]
+    fn host_amounts_and_mid_freq_move_their_morph_bases() {
+        let mut e = Stage4Engine::new(48_000.0);
+        for fx in e.fx_chains.iter_mut() {
+            fx.morph.mod1_amount.base = -1.0;
+            fx.morph.mod2_amount.base = -1.0;
+            fx.morph.eq_mid_freq.base = -1.0;
+        }
+        LayerFxExtraBank::default().sync_to_engine(&mut e, &ProgramOverrides::all_armed());
+        for fx in &e.fx_chains {
+            assert_eq!(fx.morph.mod1_amount.base, fx.mod1_amount);
+            assert_eq!(fx.morph.mod2_amount.base, fx.mod2_amount);
+            assert!(fx.morph.eq_mid_freq.base >= 0.0);
         }
     }
 

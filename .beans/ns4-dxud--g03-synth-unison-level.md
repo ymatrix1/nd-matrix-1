@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-11-28T20:30:00Z
-updated_at: 2026-12-26T23:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -49,3 +49,9 @@ None yet: audit entry only. Related: `docs/research/synth-unison-level.md`.
 2026-12-26 web hunt: no public Unison 0 against N pair on one note was found ([synth-recordings-web-hunt](../docs/research/synth-recordings-web-hunt.md)). Left: hardware recording, the row refit record and the audit row; video leads are listed for the owner.
 
 2026-12-26 sweep 2 (`main` @ `9cdbb32f`): **Actionable now.** Measure the SHAPE triangle, MULTI and SUPER rows against the LLE with the D1314a unison level on, and record whether a refit is still needed. Full remainder: Hardware recording of Unison 0 to 3, plus the row refit that box 4 names and has no record.
+
+2026-12-28 audit (`origin/main` @ `e0c1faaf9`): **Still holds: NO (level bug fixed).** `FirmwareOptions::default()` and `firmware_all()` set `synth_unison_weights: true` (`render_opts.rs:1226,1554`, D1314a), wired to `synth_a`, `synth_b`, `synth_c` (`render_opts.rs:2928-2930`). `render.rs:184-191` applies `unison_voice_gain(uni_count, true)` = `sqrt(2 / N)` (`synth_tables.rs:53-61`) on `Analog | Wavetable`. No code change here: (1) the weak-channel pan ratio at `render.rs:194` was being modified by PR #1948 (since merged), so those lines were left untouched; (2) measuring the SHAPE triangle, MULTI, and SUPER rows against the LLE requires local firmware/LLE data not present here (`.reference/` and `target/fw_unpacked/` absent). Hardware Unison 0..3 recording remains open.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Record the SHAPE triangle, MULTI and SUPER row refit; hardware box.

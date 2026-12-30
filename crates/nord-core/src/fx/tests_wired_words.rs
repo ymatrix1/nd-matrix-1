@@ -2,6 +2,7 @@
 //! (`tests_wired_words_golden.rs`, `docs/research/fx-delay-feedback-words.md` s5).
 
 use super::fw_delay_fb::{FeedbackFilter, SendMatrix};
+use super::fw_delay_fb_type::FilterLimits;
 use super::tests_wired_words_golden as g;
 use super::*;
 use crate::fx::fw_params::set_compressor_response;
@@ -46,7 +47,13 @@ fn feedback_filter_nulls_against_the_oracle_states() {
     let mut got = Vec::new();
     for sends in g::DLY_SENDS.chunks(4) {
         for x in previous {
-            filter.process(DelayFilterMode::Bp, 100.0 / 127.0, F_SY, x);
+            filter.process(
+                FilterLimits::NONE,
+                DelayFilterMode::Bp,
+                100.0 / 127.0,
+                F_SY,
+                x,
+            );
         }
         let s = filter.states();
         got.extend([s[0][0], s[1][0], s[0][1], s[1][1]]);

@@ -61,11 +61,33 @@ With the ten synth switches of W14 section 1 added, A:17 reads 0.90 and `Moving 
 
 | Item | State |
 |---|---|
-| Power-on against program load | The harness loads the program at power-on, so it cannot tell them apart. The engine counts from its own start; loading a program into a running engine does not restart the grid |
+| Power-on against program load | Answered for a Program Change to an empty slot, 2026-12-29: it does not restart the position (section "Program load") |
 | KB Sync on | The reset is itself a grid point and takes position 0, as before (ARM, [arp-step-law](arp-step-law.md) section 6). Without the step law an Arp pattern still starts at its second step (unchanged) |
 | Master Clock stop and start | Not run |
 | A:29 kick pitch (36 Hz native, 42 Hz LLE) and layer B level | Not explained, left open |
 | Programs still low | Cause not looked at |
+
+## Program load
+
+- **Checked:** 2026-12-29, OS v1.66, ARM harness. Programs `Smooth Lead` and `Calling Whl`, Synth A patched to an Up arpeggio from the Master Clock, KB Sync off.
+- **Question:** does the pattern position count from power-on or from the program load?
+
+```bash
+uv run --with unicorn --with capstone --with pillow python tools/arm_arp_program_change.py \
+    target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin \
+    --eeprom target/oled/eeprom.bin --program SmoothLead.ns4p
+```
+
+| Run | Calls of the position restart `0xC023C690` | PNO position word writes | DSP messages of the load | Status |
+|---|---:|---:|---:|---|
+| Control: keyboard sync `Hard`, first key | 1 | not counted | n/a | VERIFIED (run) |
+| Program Change to slot 2 while the arpeggio runs, sync Off and Hard, both programs | 0 | 0 | 13,928 and 14,003 | VERIFIED (run) |
+
+So a Program Change to an empty slot does not restart the position. That a change to a stored program behaves the same is ASSUMED. The engine does not restart its grid at a load either (`a_program_load_keeps_the_grid_position`). One difference is left: the engine starts counting at the first frame a layer runs an arpeggiator or Gate, the instrument's position word runs from boot. With KB Sync off the phase against a key press is arbitrary on both.
+
+Not run: a program selected from the panel, a change to a stored program (slot 2 was empty), Undo, Live recall, Master Clock off. The position word count has no control of its own.
+
+The "Result" tables above predate [D1668](../decisions/D1668-arp-step-law-default.md): the step law is now the default, so the second table is what the defaults do.
 
 ## Implications
 

@@ -168,6 +168,8 @@ impl HostRing {
         let mut acc = [0.0f32; 2];
         // tap i reads canonical sample base - (HALF - 1) + i; earlier than the first is silence
         let first = (HALF - 1).saturating_sub(base as usize);
+        // one index over two adjacent phases and the ring
+        #[allow(clippy::needless_range_loop)]
         for i in first..RING {
             let m = (base + i as u64 + 1 - HALF as u64) as usize % RING;
             let w = t[p][i] + a * (t[p + 1][i] - t[p][i]);

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-23T00:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-lle1
 ---
 
@@ -87,3 +87,7 @@ Still open: the `ns4-36hw` peripheral gaps (D373 added opt-in core-alias window 
 2026-12-27: the harness-bound piano was checked on Velvet Grand: pitch within 0.6 cents of native on eight keys, level a constant -6.6 dB over five velocities ([lle-piano-pitch-level](../docs/research/lle-piano-pitch-level.md), `tools/lle_piano_check.py`). The library the firmware loads itself is still not reached: the load op `0xC00C0444` is a virtual method with no direct caller, and the box stays open.
 
 2026-12-27 (later): the level offset is mostly the unit of the LLE host WAV (6.02 dB); the piano is 0.4 to 0.7 dB under native at keys 48 to 84 ([lle-piano-pitch-level](../docs/research/lle-piano-pitch-level.md) s1.1). With the factory library served as flash the load op still does not run (s2.1), and the SMP interrupt stalls on that boot. The piano box stays open on the firmware load.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. 36hw gaps and SMP piano from the firmware loaded library (OQ49).

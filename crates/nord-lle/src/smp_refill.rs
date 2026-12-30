@@ -9,7 +9,7 @@
 
 use nord_sharc::core::periph::smpflash::SmpFlash;
 use nord_sharc::core::Core;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// VERIFIED (`nsmp4-and-npno-cnsp-codec.md` s3.2): file byte = `0x2C` + u32 at stroke `+8`.
 /// Checked by
@@ -89,6 +89,7 @@ pub struct SmpRefill {
     strokes: Vec<Stroke>,
     by_frames: BTreeMap<u32, Vec<usize>>,
     last: BTreeMap<u32, u32>,
+    announced: BTreeSet<usize>,
     /// Directory index of the file placed last; set by [`SmpRefill::confirm_placed`] only.
     pub rec11: Option<u32>,
     /// Descriptors seen, of which obeying the page law, of which placed (confirmed).
@@ -108,6 +109,7 @@ impl SmpRefill {
             strokes,
             by_frames,
             last: BTreeMap::new(),
+            announced: BTreeSet::new(),
             rec11: None,
             descriptors: 0,
             law_ok: 0,
@@ -120,6 +122,11 @@ impl SmpRefill {
         &self.strokes
     }
 
+    /// Indices of the strokes a descriptor that obeys the page law has named so far.
+    pub fn announced(&self) -> &BTreeSet<usize> {
+        &self.announced
+    }
+
     /// Feed one SMP message; returns the directory index to place when a descriptor that obeys
     /// the page law appeared and is not the file placed last. It does not record the placement:
     /// the caller runs `place` and then calls [`SmpRefill::confirm_placed`] on success, so a
@@ -130,9 +137,13 @@ impl SmpRefill {
         let rec11 = *self.last.get(&word.wrapping_sub(2))?;
         let rec10 = *self.last.get(&word.wrapping_sub(1))?;
         self.descriptors += 1;
-        let ok = cands
-            .iter()
-            .any(|&i| stroke_page(&self.strokes[i]) == Some(rec10));
+        let mut ok = false;
+        for &i in cands {
+            if stroke_page(&self.strokes[i]) == Some(rec10) {
+                ok = true;
+                self.announced.insert(i);
+            }
+        }
         if !ok {
             return None;
         }
@@ -220,6 +231,10 @@ mod tests {
         r.observe(0x9_3001, 8);
         assert_eq!(r.observe(0x9_3002, 4321), None);
         assert_eq!((r.descriptors, r.law_ok, r.placed), (1, 0, 0));
+        assert!(r.announced().is_empty());
+        r.observe(0x9_3001, 7);
+        r.observe(0x9_3002, 4321);
+        assert_eq!(r.announced().iter().collect::<Vec<_>>(), [&0]);
     }
 
     #[test]

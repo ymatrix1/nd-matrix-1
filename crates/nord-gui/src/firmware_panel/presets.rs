@@ -77,6 +77,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_firmware_level = src.piano_firmware_level;
             dst.piano_octave_limit = src.piano_octave_limit;
             dst.piano_stream_edges = src.piano_stream_edges;
+            dst.piano_top_undamped = src.piano_top_undamped;
             dst.piano_key_up = src.piano_key_up;
             dst.piano_hold_decay = src.piano_hold_decay;
             dst.piano_harpsichord_touch = src.piano_harpsichord_touch;
@@ -113,6 +114,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_fw_env_law_ladder = src.synth_fw_env_law_ladder;
             dst.synth_fw_lfo_law = src.synth_fw_lfo_law;
             dst.synth_osc_env_morph = src.synth_osc_env_morph;
+            dst.synth_osc_env_linear_attack = src.synth_osc_env_linear_attack;
             dst.synth_p = src.synth_p;
             dst.filter_engine = src.filter_engine;
             dst.measured_laws = src.measured_laws;
@@ -129,6 +131,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_osc_ctrl_env_velocity = src.synth_osc_ctrl_env_velocity;
             dst.synth_mono_return_law = src.synth_mono_return_law;
             dst.synth_mono_hold_window = src.synth_mono_hold_window;
+            dst.synth_mono_restart = src.synth_mono_restart;
             dst.sample_zone_fw = src.sample_zone_fw;
             dst.seamless_sound_change = src.seamless_sound_change;
             dst.synth_layer_law = src.synth_layer_law;
@@ -143,6 +146,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_arp_range_law = src.synth_arp_range_law;
             dst.synth_fw_voice_pool = src.synth_fw_voice_pool;
             dst.program_kb_hold = src.program_kb_hold;
+            dst.program_extern = src.program_extern;
             dst.synth_fw_lfo_gen = src.synth_fw_lfo_gen;
             dst.synth_sample_silence = src.synth_sample_silence;
             dst.synth_unison_weights = src.synth_unison_weights;

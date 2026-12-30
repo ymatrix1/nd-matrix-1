@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-27T03:30:00Z
-updated_at: 2026-12-27T03:30:00Z
+updated_at: 2026-12-29T01:00:00Z
 ---
 
 ## Context
@@ -16,10 +16,10 @@ No decision is lost between sessions.
 
 ## Acceptance Criteria
 - [ ] `--synth-osc-stage-rate` (PR 1746): turn on by default or not; it adds aliasing
-- [ ] Filter drive and unipolar cutoff LFO: keep off or turn on, after the A/B pairs
-- [ ] PR 1743 (filter): explicit OK that accepts its loss on the 17 clips, or close it
+- [x] Filter drive and unipolar cutoff LFO: keep off or turn on, after the A/B pairs (settled by D1595)
+- [x] PR 1743 (filter): explicit OK that accepts its loss on the 17 clips, or close it (merged with no default flip, D1743)
 - [ ] D1761 (PR 1761, merged) was accepted under a relayed approval that does not name the change: confirm
-- [ ] Release v0.1.19 (tags need the owner)
+- [x] Release v0.1.19 (tags need the owner) (published 2026-12-27)
 - [ ] Apple developer account and the release secrets for macOS signing (PR 1823)
 - [ ] `.npdl` pedal noise file (no public download)
 - [ ] Keyboard-only recordings (rows marked K in [audio-remaining](../docs/research/audio-remaining.md))
@@ -30,3 +30,7 @@ No decision is lost between sessions.
 Anything a session can settle from firmware, LLE or recordings at hand.
 
 ## Summary of Changes
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: blocked: owner. osc-stage-rate, D1761, Apple account, .npdl file, recordings, legal and naming, CrossCore runs.

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: high
 created_at: 2026-12-28T16:00:00Z
-updated_at: 2026-12-28T16:00:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-tg1t
 ---
 
@@ -19,3 +19,7 @@ parent: ns4-tg1t
 - [ ] Fix ported if the firmware settles it, else the blocker recorded here
 
 **Out of Scope**: default flips; tuning a constant.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: not started. Bisect the native tail shortening.

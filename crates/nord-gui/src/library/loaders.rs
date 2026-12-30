@@ -73,7 +73,7 @@ impl BackupLibraryState {
             return;
         }
         let Some((path, archive, real)) = self.source_of(entry_name) else {
-            self.error_message = Some("Open an .ns4b archive first".to_string());
+            self.error_message = Some("Open a sound library first".to_string());
             self.notices.push(FwMessage::PianoNotFound);
             return;
         };
@@ -180,7 +180,7 @@ impl BackupLibraryState {
             return;
         }
         let Some((path, archive, real)) = self.source_of(entry_name) else {
-            self.error_message = Some("Open an .ns4b archive first".to_string());
+            self.error_message = Some("Open a sound library first".to_string());
             self.notices.push(FwMessage::SampleNotFound);
             return;
         };
@@ -365,7 +365,7 @@ mod tests {
         lib.request_piano_entry("Piano/x.npno");
         assert_eq!(
             lib.error_message.as_deref(),
-            Some("Open an .ns4b archive first")
+            Some("Open a sound library first")
         );
         assert_eq!(lib.notices, vec![FwMessage::PianoNotFound]);
         lib.request_sample_entry("Samp Lib/x.nsmp4");

@@ -12,6 +12,7 @@ use nord_gui::audio::AudioHandle;
 use nord_gui::library::BackupLibraryState;
 use nord_gui::modern_ui::state::{LayoutMode, SectionTab, SettingsTab, SynthSubTab};
 use nord_gui::modern_ui::theme::skin::user::UserStyle;
+use nord_gui::modern_ui::theme::tokens;
 use nord_gui::modern_ui::theme::{bg_surface, skin};
 use nord_gui::modern_ui::{apply_modern_visuals, render_modern_ui, ModernUiState};
 use nord_gui::os_update_panel::OsUpdatePanel;
@@ -601,14 +602,14 @@ fn the_preset_browser_toolbar_is_one_height() {
                 .find(|r| (r.center().y - line).abs() <= TOLERANCE)
                 .unwrap_or_else(|| panic!("{width}: {label} is off the toolbar line"));
             assert!(
-                (r.height() - 26.0).abs() <= TOLERANCE,
+                (r.height() - tokens::TOOLBAR_HEIGHT).abs() <= TOLERANCE,
                 "{width}: {label} {r:?}"
             );
         }
     }
 }
 
-/// The widths below the others: the window goes down to 720.
+/// The widths `ux_consistency.rs` does not reach: the window goes down to 720.
 #[test]
 fn no_control_covers_another_in_a_narrow_window() {
     let mut found = std::collections::BTreeSet::new();

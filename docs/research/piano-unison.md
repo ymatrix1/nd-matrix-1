@@ -29,6 +29,17 @@ Coverage: notes 21, 36, 60-65, 96, 102, 103, 105, 106, 108 on Velvet Grand; note
 
 The core's added voice (root and level) equals the ARM's on Velvet Grand notes 21, 36, 60, 62, 65, 96, 105 and 108 at velocity 90 (one-off check with a temporary test).
 
+## Key-up voice (VERIFIED ARM run, 2026-12-29)
+
+`tools/arm_piano_unison.py --note-off` also lets the key go and reads the voice the note-off starts.
+
+| Sound, notes, Unison | Key-up voices | Step | Pan words |
+|---|---|---|---|
+| Velvet Grand Med 6.1, 60, 0 to 3 | 1 | the step of Unison off | `0x70, 0x70` |
+| EP1 Deep Timbre Lrg 6.1, 36 / 60 / 84, 0 and 2 | 1 | the step of Unison off | `0x70, 0x70` |
+
+The key-up is neither detuned, panned nor doubled. `firmware_unison` already plays it that way (test `the_key_up_of_a_unison_note_is_one_undetuned_centred_voice`); no behaviour change. The added voice gets no key-up of its own.
+
 ## Dyn Comp
 
 `Edt_Pno_kDynComp` 0 against 3 at velocity 20, 90 (Velvet Grand, Astoria Grand) and 20, 127 (Velvet Grand, Wurlitzer 1; velocity 90 for Astoria): the ARM words of a note-on are equal except voice-slot addresses. So Dyn Comp does not change a voice's level, step or decay word in this run. This agrees with the LLE, where Dyn Comp changes nothing ([lle-layer-gain-slopes](lle-layer-gain-slopes.md)). It does not show what the instrument does.

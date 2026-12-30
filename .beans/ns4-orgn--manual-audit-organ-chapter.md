@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T15:40:00Z
-updated_at: 2026-12-27T15:40:00Z
+updated_at: 2026-12-29T01:00:00Z
 parent: ns4-mnga
 ---
 
@@ -45,3 +45,7 @@ Default sound changes without firmware validation. Panel assignment of drawbar M
 
 ## Summary of Changes
 PR 1919: drawbar Morph opt-in (D1919), Vox Drawbar Live fix, model drawbar names and Farfisa ladders, ten matrix rows updated.
+
+## Triage 2026-12-29
+
+State at main `48c07c6b`: partial. Organ chapter rows partial.

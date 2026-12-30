@@ -29,7 +29,7 @@ Each controller is sent on UART2, channel 1, to the settled firmware. Every edit
 
 - Only the focused layer of a section is followed for per layer parameters.
 - A parameter is missed when both probe values equal what it already held.
-- Controllers that write no edit cell (mod wheel, pedals, volume, rotor, compressor) do not show.
+- Controllers that write no edit cell (mod wheel, pedals, volume, rotor, compressor) do not show. The effect numbers are among them; their parameters and value laws are in [midi-cc-open-controllers](midi-cc-open-controllers.md) section 5.
 - One channel, default menu settings. The CC receive filters were not varied.
 
 ## Implications
