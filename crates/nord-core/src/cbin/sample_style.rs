@@ -12,7 +12,7 @@
 //! |---|---|---|
 //! | `+3` | amp velocity setting `0..=3` | stored as is |
 //! | `+7` | vibrato rate | `0` = none (the 5.5 Hz default, raw 74), else raw = byte - 1 |
-//! | `+79` | Amp release knob `0..=127` | first of three values; 108-byte records with `+95 == 1` use `+98` |
+//! | `+79` | Amp release knob `0..=127` | first of three values; 108-byte records with `+94 != 0` and `+95 == 1` use `+98` |
 //!
 //! Amp attack is the knob 0 (0.5 ms) and decay the knob 127 (Hold) for every sample: the chunk has
 //! no byte for them (186 of 213 factory sample layers store attack knob 0, 203 store decay Hold).
@@ -54,15 +54,25 @@ const VIBRATO_RATE: usize = 7;
 /// EMPIRICAL (preset choice): 149 of 213 factory SAMPLES layers (70.0 %) store this release
 /// knob (`tools/sample_style_decode.py`); misses are programmer edits.
 const RELEASE: usize = 79;
+/// Extension enable byte of the 108-byte (library 4.2) record, byte `+94`.
+///
+/// VERIFIED: OS v1.66 `bank0_CODE.bin` loader (`0xC01D2988`) requires both `+94 != 0` and
+/// `+95 == 1` to overwrite `+79..+81` with `[+98, +101, +104]`
+/// (`docs/research/sample-string-release.md` s1; 0 of 23 factory 108-byte `.nsmp4` files have
+/// `(94=0, 95=1)`). Checked by `tests::the_extended_record_reads_its_own_release_byte`.
+const EXT_ENABLE: usize = 94;
 /// Extension flag of the 108-byte (library 4.2) record, byte `+95`.
 ///
-/// ASSUMED: `1` selects the release at `+98`. Fitted on one family: the 13 layers that use the
-/// Spitfire / Supreme libraries (`+95 == 1`) store the release at `+98` (53), not `+79` (49)
-/// (`tools/sample_style_decode.py`); no firmware reader confirms it (OQ77).
+/// VERIFIED: combined with [`EXT_ENABLE`] (`+94 != 0 && +95 == 1`) in OS v1.66 (`0xC01D2988`,
+/// `docs/research/sample-string-release.md` s1); `(1,0)`, `(1,2)`, `(1,255)`, and `(0,1)` all
+/// keep `+79`. Checked by `tests::the_extended_record_reads_its_own_release_byte`.
 const EXT_FLAG: usize = 95;
 /// Release byte of the 108-byte record, byte `+98`.
 ///
-/// ASSUMED: same evidence and status as [`EXT_FLAG`].
+/// VERIFIED: low-key value of `[+98, +101, +104]` copied over `+79..+81` when
+/// [`EXT_ENABLE`] `!= 0` and [`EXT_FLAG`] `== 1` in OS v1.66 (`0xC01D2988`,
+/// `docs/research/sample-string-release.md` s1). Checked by
+/// `tests::the_extended_record_reads_its_own_release_byte`.
 const EXT_RELEASE: usize = 98;
 /// Stored vibrato raw of the menu default 5.5 Hz (`2 + 6 * 74 / 127`).
 ///
@@ -150,7 +160,8 @@ impl SampleStyle {
         if payload.len() < STY_MIN_LEN {
             return None;
         }
-        let extended = payload.len() > EXT_RELEASE && payload[EXT_FLAG] == 1;
+        let extended =
+            payload.len() > EXT_RELEASE && payload[EXT_ENABLE] != 0 && payload[EXT_FLAG] == 1;
         let release = if extended {
             payload[EXT_RELEASE]
         } else {
@@ -233,9 +244,23 @@ mod tests {
         let mut c = chunk(108);
         c[79] = 49;
         c[98] = 53;
-        assert_eq!(SampleStyle::parse(&c).unwrap().release_knob, 49, "flag off");
-        c[95] = 1;
-        assert_eq!(SampleStyle::parse(&c).unwrap().release_knob, 53, "flag on");
+        for (en, flag, want) in [
+            (0, 0, 49),
+            (0, 1, 49), // OS v1.66 ignores +98 when byte +94 is zero
+            (1, 0, 49),
+            (1, 2, 49),
+            (1, 255, 49),
+            (1, 1, 53),
+            (2, 1, 53), // any non-zero +94 enables the extension when +95 == 1
+        ] {
+            c[EXT_ENABLE] = en;
+            c[EXT_FLAG] = flag;
+            assert_eq!(
+                SampleStyle::parse(&c).unwrap().release_knob,
+                want,
+                "en={en} flag={flag}"
+            );
+        }
     }
 
     #[test]
