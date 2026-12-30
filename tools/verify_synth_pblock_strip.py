@@ -17,6 +17,7 @@ import argparse
 import csv
 import math
 import os
+import re
 import struct
 import sys
 from pathlib import Path
@@ -26,13 +27,24 @@ DATA_DIR = ROOT / "docs" / "research" / "data"
 SETTLED_RATES_CSV = DATA_DIR / "synth-env-rates-settled.csv"
 P_WORDS_CSV = DATA_DIR / "synth-p-words.csv"
 
-# Constants mirrored from crates/nord-core/src/synth/strip_map.rs
-R_BASE = 0.36083
-R_STEP = 0.0079301
-R_MAX = 1.0111
-STRIP_PASS_FRAMES = 2.0
+SYNTH_DIR = ROOT / "crates" / "nord-core" / "src" / "synth"
+
+
+def rust_const(name: str, path: Path = SYNTH_DIR / "strip_map.rs") -> float:
+    """Return the numeric literal of `const <name>` in a Rust source file."""
+    src = path.read_text(encoding="utf-8")
+    m = re.search(rf"const\s+{name}\s*:\s*f(?:32|64)\s*=\s*([0-9_.]+)\s*;", src)
+    if not m:
+        raise ValueError(f"const {name} not found in {path}")
+    return float(m.group(1).replace("_", ""))
+
+
+R_BASE = rust_const("R_BASE")
+R_STEP = rust_const("R_STEP")
+R_MAX = rust_const("R_MAX", SYNTH_DIR / "fw_strip_cutoff.rs")
+STRIP_PASS_FRAMES = rust_const("STRIP_PASS_FRAMES")
 SY_FRAME_RATE_HZ = 43402.34
-DECAY_TAU_FRACTION = 0.18
+DECAY_TAU_FRACTION = rust_const("DECAY_TAU_FRACTION")
 
 # ORG core 2 cutoff ramp table base (DM word address)
 ORG_IMAGE_INDEX = 2
@@ -42,6 +54,10 @@ RAMP_I_LO = -50
 RAMP_I_HI = 105
 RAMP_LIN_LO = -45
 RAMP_LIN_HI = 82
+#: `DM(0xB0BA2 - 45)` as quoted in the `strip_map.rs` tag (9 decimals).
+RAMP_NEG45 = 0.003975270
+#: `(total, P[-14] != 0, P[-10] != 0, a=0 total, a=0 P[-14], a=0 P[-10])` quoted in `p_block.rs`.
+P_COUNTS = (370, 291, 111, 74, 74, 11)
 
 
 def _read_ramp_table(code_bytes: bytes) -> dict[int, float]:
@@ -84,7 +100,7 @@ def check_strip_cutoff_ramp(code_bytes: bytes) -> dict[str, object]:
     ols_base = my - ols_step * mx
     ols_max_err = max(abs(ols_base + ols_step * x - y) for x, y in zip(xs, ys))
 
-    clamp_ok = table[-46] == 0.0 and table[-45] > 0.0
+    clamp_ok = table[-46] == 0.0 and abs(table[-45] - RAMP_NEG45) < 1e-9
     ok = clamp_ok and max_err <= 1.1e-6 and ols_max_err <= 1.0e-7
     return {
         "ok": ok,
@@ -154,7 +170,7 @@ def check_p_block_partner_weights(csv_path: Path = P_WORDS_CSV) -> dict[str, obj
     a0_nz10 = sum(1 for d in a0 if d.get(-10, 0.0) != 0.0)
 
     return {
-        "ok": total > 0,
+        "ok": (total, nz14, nz10, len(a0), a0_nz14, a0_nz10) == P_COUNTS,
         "total": total,
         "p14_nz": nz14,
         "p10_nz": nz10,
