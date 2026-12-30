@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import csv
 import math
+import re
 import struct
 import sys
 from pathlib import Path
@@ -25,25 +26,38 @@ DEFAULT_DATA = ROOT / "docs" / "research" / "data"
 SWELL_TABLE = (0xB458D, 0xB454D, 0xB450D, 0xB44CD)
 SWELL_FULL_WORD = 0x7FFFFF
 
-# Knots of `engine/control_laws.rs` (`TAPER_KNOT_AT` / `TAPER_KNOT_GAIN`).
-TAPER_KNOTS = (
-    (1, 0.002_312_397_6),
-    (16, 0.021_134_89),
-    (32, 0.062_994_115),
-    (48, 0.133_859_77),
-    (64, 0.236_210_93),
-    (80, 0.346_457_54),
-    (96, 0.503_964_54),
-    (112, 0.724_436),
-    (127, 1.0),
-)
+CONTROL_LAWS_RS = ROOT / "crates" / "nord-core" / "src" / "engine" / "control_laws.rs"
+PSTICK_RS = ROOT / "crates" / "nord-core" / "src" / "engine" / "pstick.rs"
 
-# `engine/control_laws.rs`: B3_SWELL_BLEED / B3_SWELL_BLEED_CORRELATION.
-B3_SWELL_BLEED = 0.091_031
-B3_SWELL_BLEED_CORRELATION = 0.3973
 
-# `engine/pstick.rs`: PSTICK_RANGE_LIST.
-PSTICK_RANGE_LIST = (1, 2, 3, 4, 5, 7, 10, 12, -12, -24)
+def rust_values(path: Path, name: str) -> list[float]:
+    """Numbers of a Rust `const NAME: type = value;` (scalar or array)."""
+    m = re.search(
+        rf"\bconst\s+{name}\s*:\s*(?:\[[^\]]*\]|\w+)\s*=\s*\[?([^\];]+)\]?\s*;",
+        path.read_text(encoding="utf-8"),
+    )
+    if not m:
+        raise ValueError(f"constant {name} not found in {path}")
+    return [float(tok.replace("_", "")) for tok in m.group(1).split(",") if tok.strip()]
+
+
+def load_rust_constants(control_laws: Path = CONTROL_LAWS_RS, pstick: Path = PSTICK_RS) -> dict:
+    """The constants of `control_laws.rs` and `pstick.rs` that the checks evaluate."""
+    at = [int(v) for v in rust_values(control_laws, "TAPER_KNOT_AT")]
+    gain = rust_values(control_laws, "TAPER_KNOT_GAIN")
+    return {
+        "TAPER_KNOTS": tuple(zip(at, gain, strict=True)),
+        "B3_SWELL_BLEED": rust_values(control_laws, "B3_SWELL_BLEED")[0],
+        "B3_SWELL_BLEED_CORRELATION": rust_values(control_laws, "B3_SWELL_BLEED_CORRELATION")[0],
+        "PSTICK_RANGE_LIST": tuple(int(v) for v in rust_values(pstick, "PSTICK_RANGE_LIST")),
+    }
+
+
+_RUST = load_rust_constants()
+TAPER_KNOTS = _RUST["TAPER_KNOTS"]
+B3_SWELL_BLEED = _RUST["B3_SWELL_BLEED"]
+B3_SWELL_BLEED_CORRELATION = _RUST["B3_SWELL_BLEED_CORRELATION"]
+PSTICK_RANGE_LIST = _RUST["PSTICK_RANGE_LIST"]
 
 
 def swell_word(v: int) -> float:
@@ -179,7 +193,30 @@ def check_bend_cents_vs_synth_csv(csv_path: Path) -> dict[str, object]:
     }
 
 
-def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
+def failures(
+    vol: dict[str, object],
+    swell: dict[str, object],
+    bend: dict[str, object],
+    table: dict[str, object] | None = None,
+) -> list[str]:
+    """The bounds the `control_laws.rs` comments rest on; one line per miss."""
+    bad = []
+    if table is not None and table["count"] == 0:
+        bad.append("swell address table not found")
+    if vol["rows"] != 18 or vol["max_abs_db"] >= 1.7:
+        bad.append(f"volume taper: rows={vol['rows']} max={vol['max_abs_db']:.2f} dB")
+    if swell["vox_rows"] != 3 or swell["vox_max_abs_db"] >= 0.1:
+        bad.append(f"Vox swell: rows={swell['vox_rows']} max={swell['vox_max_abs_db']:.2f} dB")
+    if swell["b3_rows"] != 3 or swell["b3_max_abs_db"] >= 0.6:
+        bad.append(f"B3 swell: rows={swell['b3_rows']} max={swell['b3_max_abs_db']:.2f} dB")
+    if bend["total_rows"] != 140 or any(
+        item["max_synth_law_err_cents"] >= 0.001 for item in bend["per_range"]
+    ):
+        bad.append(f"synth bend: rows={bend['total_rows']} or law error >= 0.001 cents")
+    return bad
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--code", type=Path, help="optional path to OS v1.66 bank0_CODE.bin")
     ap.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
@@ -188,7 +225,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     ctrl_csv = ns.data_dir / "native-vs-lle-controllers.csv"
     bend_csv = ns.data_dir / "pstick-synth-bend.csv"
 
-    if ns.code is not None and ns.code.is_file():
+    tbl = None
+    if ns.code is not None:
         tbl = check_swell_addr_table(ns.code.read_bytes())
         print(
             f"swell_table: count={tbl['count']} offsets={tbl['offsets']} "
@@ -212,7 +250,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
             f"floor_linear_err={item['max_floor_linear_err_cents']:8.3f} c, "
             f"synth_law_err={item['max_synth_law_err_cents']:.4f} c"
         )
-    return 0
+    bad = failures(vol, sw, bd, tbl)
+    for line in bad:
+        print(f"FAIL: {line}", file=sys.stderr)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

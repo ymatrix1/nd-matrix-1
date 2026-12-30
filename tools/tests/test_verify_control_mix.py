@@ -60,3 +60,22 @@ def test_synth_bend_csv_refutes_floor_linear_and_matches_pstick_law() -> None:
     # `pstick::synth_bend_semitones` matches every single row within 0.001 cents.
     for item in res["per_range"]:
         assert item["max_synth_law_err_cents"] < 0.001
+
+
+def test_main_passes_and_fails_on_a_missing_table(tmp_path: Path) -> None:
+    assert vcm.main([]) == 0
+    code = tmp_path / "bank0.bin"
+    code.write_bytes(bytes(64))
+    assert vcm.main(["--code", str(code)]) == 1
+
+
+def test_a_changed_rust_bleed_fails_the_b3_bound(tmp_path: Path, monkeypatch) -> None:
+    src = vcm.CONTROL_LAWS_RS.read_text(encoding="utf-8")
+    decl = "const B3_SWELL_BLEED: f32 = 0.091_031;"
+    assert decl in src
+    mutated = tmp_path / "control_laws.rs"
+    mutated.write_text(src.replace(decl, "const B3_SWELL_BLEED: f32 = 0.5;"), encoding="utf-8")
+    bleed = vcm.load_rust_constants(control_laws=mutated)["B3_SWELL_BLEED"]
+    assert bleed == 0.5
+    monkeypatch.setattr(vcm, "B3_SWELL_BLEED", bleed)
+    assert vcm.main([]) == 1
