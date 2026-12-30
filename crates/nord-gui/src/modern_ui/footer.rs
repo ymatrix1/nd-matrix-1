@@ -10,7 +10,7 @@ use super::zones::Section;
 use crate::audio::{AudioCommand, AudioHandle, SynthEdit};
 use crate::modern_ui::components::segment;
 use crate::panel::Stage4PanelState;
-use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nord_core::midi::MidiEvent;
 
 /// Keys are never shorter than this. ASSUMED: the height the keybed always had; layout choice.
@@ -698,12 +698,7 @@ fn render_keybed(
             let active = state.mouse_held_note == Some(m)
                 || state.midi_active_keys[usize::from(m)]
                 || state.computer_kb.is_sounding(m);
-            let cr = CornerRadius {
-                nw: 0,
-                ne: 0,
-                sw: 4,
-                se: 4,
-            };
+            let cr = crate::modern_ui::theme::corners([0, 0, 4, 4]);
             if active {
                 // Pressed key: recessed luminous sky-blue gradient + inner shadow
                 p.rect_filled(kr, cr, Color32::from_rgb(14, 165, 233));
@@ -723,12 +718,7 @@ fn render_keybed(
                 let face = Rect::from_min_max(kr.min, Pos2::new(kr.right(), kr.bottom() - 3.5));
                 p.rect_filled(
                     face,
-                    CornerRadius {
-                        nw: 0,
-                        ne: 0,
-                        sw: 3,
-                        se: 3,
-                    },
+                    crate::modern_ui::theme::corners([0, 0, 3, 3]),
                     Color32::from_rgb(246, 249, 253),
                 );
                 paint_vgrad(
@@ -774,12 +764,7 @@ fn render_keybed(
             Pos2::new(rect.left() + 1.0, rect.top() + 1.0),
             Pos2::new(rect.right() - 1.0, key_top + 0.5),
         ),
-        CornerRadius {
-            nw: 4,
-            ne: 4,
-            sw: 0,
-            se: 0,
-        },
+        crate::modern_ui::theme::corners([4, 4, 0, 0]),
         theme::colors().felt,
     );
 
@@ -794,12 +779,7 @@ fn render_keybed(
             let active = state.mouse_held_note == Some(m)
                 || state.midi_active_keys[usize::from(m)]
                 || state.computer_kb.is_sounding(m);
-            let cr = CornerRadius {
-                nw: 0,
-                ne: 0,
-                sw: 3,
-                se: 3,
-            };
+            let cr = crate::modern_ui::theme::corners([0, 0, 3, 3]);
             // Soft realistic drop shadow cast onto white keys
             let sh_off = if active {
                 Vec2::new(1.0, 1.5)
