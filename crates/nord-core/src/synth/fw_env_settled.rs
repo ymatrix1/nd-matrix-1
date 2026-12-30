@@ -160,7 +160,8 @@ mod tests {
 
     /// The default engine's amp chain against the amp chain word of a full-machine run (ARM and
     /// SHARC images, `tools/synth_amp_env_lle.py`): the linear attack at 18 rate indexes and two
-    /// velocities, the decay at 4 and the release at 3.
+    /// velocities, the decay at 4 and the release at 3 on ANALOG layers, and on FM layers (layer A)
+    /// 4 attack (one of them also in the first set), 2 decay and 3 release indexes.
     #[test]
     fn default_amp_chain_equals_the_full_machine_reading() {
         assert!(crate::render_opts::FirmwareOptions::default().synth_settled_rates);
@@ -205,7 +206,7 @@ mod tests {
             );
             rates += 1;
         }
-        assert_eq!((attacks, rates), (36, 7));
+        assert_eq!((attacks, rates), (42, 12));
         // The older table is off by more than 5 % on most of these indexes.
         assert!(stale_attacks > attacks / 2, "{stale_attacks}");
     }
