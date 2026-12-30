@@ -12,15 +12,41 @@ Exits 0 with SKIP if local firmware images are absent.
 from __future__ import annotations
 
 import argparse
+import ast
+import operator
+import re
 import struct
 import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TELEMETRY_RS = ROOT / "crates" / "nord-core" / "src" / "lle_io" / "telemetry.rs"
 
 CODE_BASE = 0xC0000000
 SRAM_BASE = 0x80000000
 
 DEFAULT_CODE = Path(r"target/fw_unpacked/bank0_CODE.bin")
 DEFAULT_SRAM = Path(r"target/fw_unpacked/bank0_SRAM.bin")
+
+
+_OPS = {ast.Add: operator.add, ast.Mult: operator.mul, ast.Div: operator.floordiv}
+
+
+def _eval(node: ast.expr) -> int:
+    if isinstance(node, ast.Constant) and isinstance(node.value, int):
+        return node.value
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
+        return _OPS[type(node.op)](_eval(node.left), _eval(node.right))
+    raise ValueError(f"unsupported constant expression: {ast.dump(node)}")
+
+
+def rust_const(name: str, path: Path = TELEMETRY_RS) -> int:
+    """Value of `pub const <name>: usize = <+ * / expression>;` in a Rust source file."""
+    src = path.read_text(encoding="utf-8")
+    m = re.search(rf"pub const {name}: usize = ([^;]+);", src)
+    if not m:
+        raise ValueError(f"const {name} not found in {path}")
+    return _eval(ast.parse(m.group(1), mode="eval").body)
 
 
 def _ror32(val: int, shift: int) -> int:
@@ -116,12 +142,35 @@ def _is_ls_imm(
     )
 
 
+def _is_add_lsl(insn: int, *, rn: int, rd: int, rm: int, shift: int) -> bool:
+    """`add rd, rn, rm, lsl #shift`."""
+    return (
+        ((insn >> 25) & 7) == 0
+        and ((insn >> 21) & 0xF) == 0x4
+        and ((insn >> 16) & 0xF) == rn
+        and ((insn >> 12) & 0xF) == rd
+        and (insn & 0xF) == rm
+        and ((insn >> 4) & 7) == 0
+        and ((insn >> 7) & 0x1F) == shift
+    )
+
+
+def _is_beq(addr: int, insn: int, target: int) -> bool:
+    if (insn >> 24) != 0x0A:  # cond EQ, branch without link
+        return False
+    imm = insn & 0x00FFFFFF
+    if imm & 0x00800000:
+        imm |= ~0x00FFFFFF
+    return (addr + 8 + (imm << 2)) & 0xFFFFFFFF == target
+
+
 def verify_oled_count(code: bytes) -> tuple[bool, str]:
     """OLED_COUNT == 2: board bring-up passes r0=2 to OLED init 0xC00770B4."""
     mov_ok = _is_mov_imm(_u32(code, CODE_BASE, 0xC024B6D8), rd=0, val=2)
     bl_dest = _decode_bl_target(0xC024B6E0, _u32(code, CODE_BASE, 0xC024B6E0))
-    ok = mov_ok and bl_dest == 0xC00770B4
-    return ok, f"OLED_COUNT=2 call={bl_dest:#x} mov_r0_2={mov_ok}"
+    count = rust_const("OLED_COUNT")
+    ok = mov_ok and bl_dest == 0xC00770B4 and count == 2
+    return ok, f"OLED_COUNT={count} call={bl_dest or 0:#x} mov_r0_2={mov_ok}"
 
 
 def verify_oled_bytes_and_layout(code: bytes) -> tuple[bool, str]:
@@ -134,20 +183,12 @@ def verify_oled_bytes_and_layout(code: bytes) -> tuple[bool, str]:
     fb_len = _is_mov_imm(_u32(code, CODE_BASE, 0xC007698C), rd=2, val=1024)
     height_64 = _is_mov_imm(_u32(code, CODE_BASE, 0xC007746C), rd=0, val=64)
     # Draw routine 0xC0040708: add r3, r3, r2, lsl #7 (128 bytes per page)
-    stride_insn = _u32(code, CODE_BASE, 0xC0040708)
-    stride_ok = (
-        ((stride_insn >> 25) & 7) == 0
-        and ((stride_insn >> 21) & 0xF) == 0x4  # ADD
-        and ((stride_insn >> 16) & 0xF) == 3  # rn=r3
-        and ((stride_insn >> 12) & 0xF) == 3  # rd=r3
-        and (stride_insn & 0xF) == 2  # rm=r2
-        and ((stride_insn >> 5) & 3) == 0  # LSL
-        and ((stride_insn >> 7) & 0x1F) == 7  # shift #7 (128)
-    )
-    ok = cmd_b0 and cmd_10 and fb_ptr and fb_len and height_64 and stride_ok
+    stride_ok = _is_add_lsl(_u32(code, CODE_BASE, 0xC0040708), rn=3, rd=3, rm=2, shift=7)
+    size = rust_const("OLED_BYTES")
+    ok = cmd_b0 and cmd_10 and fb_ptr and fb_len and height_64 and stride_ok and size == 1024
     return (
         ok,
-        f"OLED_BYTES=1024 b0={cmd_b0} c10={cmd_10} fb={fb_ptr} "
+        f"OLED_BYTES={size} b0={cmd_b0} c10={cmd_10} fb={fb_ptr} "
         f"len={fb_len} h64={height_64} stride128={stride_ok}",
     )
 
@@ -177,9 +218,11 @@ def verify_led_positions(code: bytes, sram: bytes) -> tuple[bool, str]:
         ptrs.append(_u32(code, CODE_BASE, code_ptr_addr))
     ptrs_ok = ptrs == [0x8000C0C0, 0x8000C0E0, 0x8000C100, 0x8000C120]
     ok = strobe_limit and port_base and w_p10 and b_p14 and w_p20 and b_p24 and b_strobe and ptrs_ok
+    positions = rust_const("LED_POSITIONS")
+    ok = ok and positions == 640
     return (
         ok,
-        f"LED_POSITIONS=640 limit256={strobe_limit} base={port_base} "
+        f"LED_POSITIONS={positions} limit256={strobe_limit} base={port_base} "
         f"writes=({w_p10},{b_p14},{w_p20},{b_p24}) strobe={b_strobe} ptrs={ptrs_ok}",
     )
 
@@ -219,8 +262,17 @@ def verify_sostenuto_guards(code: bytes) -> tuple[bool, str]:
     engage_store = _is_ls_imm(
         _u32(code, CODE_BASE, 0xC00C7634), is_load=False, is_byte=False, rn=4, rd=3, offset=0xA48
     )
+    branches = [
+        _is_beq(addr, _u32(code, CODE_BASE, addr), target)
+        for addr, target in (
+            (0xC00C7424, 0xC00C75F8),  # press
+            (0xC00C7438, 0xC00C75A4),  # release with flag 0 returns
+            (0xC00C7600, 0xC00C75A4),  # press with flag 1 returns
+        )
+    ]
     ok = all(
         [
+            *branches,
             is_sost,
             is_press,
             is_rel,
@@ -242,7 +294,8 @@ def verify_sostenuto_guards(code: bytes) -> tuple[bool, str]:
         ok,
         f"sostenuto_guard={ok} evt={is_sost} rel=({rel_load},{rel_guard},{rel_clear}) "
         f"press=({press_load},{press_guard},{engage_one},{engage_store}) "
-        f"scan=({scan_start},{scan_end}) latch=({sust_load},{sust_cmp},{latch_store})",
+        f"scan=({scan_start},{scan_end}) latch=({sust_load},{sust_cmp},{latch_store}) "
+        f"beq={branches}",
     )
 
 
