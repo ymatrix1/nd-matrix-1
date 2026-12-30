@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T15:30:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T20:00:00Z
 ---
 
 ## Context
@@ -30,3 +30,8 @@ Open: criterion 1 holds only with `--live-return`, one tick late, no FX reads, n
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. DSP read back only with --live-return; rotor phase not rechecked.
+
+## 2026-12-29: on by default, FX words
+
+- `lle_engine_run` turns the layer on by default (`NS4_LLE_LIVE_RETURN=0` opts out) and FX reads resolve to their core ([lle-dsp-read-back-default](../docs/research/lle-dsp-read-back-default.md)).
+- Criterion 1 stays unticked: one tick late, a new word reads 0 once, the library default is off. Criterion 3 stays: rotor phase not triggered.

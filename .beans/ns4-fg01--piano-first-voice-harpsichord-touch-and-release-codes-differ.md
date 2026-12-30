@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: high
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T23:00:00Z
 ---
 
 ## Context
@@ -22,7 +22,7 @@ A default piano note starts and ends as on the hardware.
 Key-up after a long hold (ns4-m2rq), level slew (ns4-gf6r), String Res and pedal noise (ns4-pdnr).
 
 ## Summary of Changes
-None yet.
+2026-12-29: release time and shape codes measured against the LLE on the piano-only programs ([piano-release-lle-2026-12](../docs/research/piano-release-lle-2026-12.md)); both stay opt-in until the D22 guard is run. Extra mute, de-emphasis and harpsichord touch not measured.
 
 ## Triage 2026-12-29
 

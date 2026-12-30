@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T19:30:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -62,3 +62,7 @@ The summary above is stale on two points: the outputs are no longer all silent, 
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. Full return path, SMP refill, allocation free process_block in every tier.
+
+## 2026-12-29: SMP page refill on real data
+
+- `crates/nord-lle/tests/smp_refill_fw.rs`: booted ARM, factory Astoria Grand, three held keys; 50,560 words equal the file, 9 of 9 strokes read from their start ([lle-smp-refill-real-data](../docs/research/lle-smp-refill-real-data.md)). One watched file only (`ns4-s2pn`).

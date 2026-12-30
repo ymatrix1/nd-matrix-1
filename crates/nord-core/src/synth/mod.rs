@@ -111,6 +111,7 @@ mod sample_follow;
 mod sample_loop;
 mod sample_osc;
 pub mod sample_preset;
+mod sample_slot;
 mod sample_unison;
 mod sample_vel;
 mod sound_init;
@@ -916,6 +917,8 @@ pub struct SynthLayer {
     stage_rings: Vec<[fw_stages::HostRing; 4]>,
     /// Section outputs of the velocity low-pass, one per voice slot (`sample_vel`).
     sample_vel_state: Vec<sample_vel::VelState>,
+    /// Per voice, what its octave slots have read (`sample_slot.rs`).
+    sample_slot_reads: Vec<sample_slot::SlotReads>,
     /// Frames rendered so far: the clock the idle stage lanes run on (`lane_phases.rs`).
     lane_clock: u64,
 }
@@ -1196,6 +1199,7 @@ impl SynthLayer {
             uni_stages: vec![Default::default(); SYNTH_POOL_VOICES],
             stage_rings: vec![Default::default(); SYNTH_POOL_VOICES],
             sample_vel_state: vec![Default::default(); SYNTH_POOL_VOICES],
+            sample_slot_reads: vec![Default::default(); SYNTH_POOL_VOICES],
             lane_clock: 0,
         };
         // The generator starts where a program load puts it.

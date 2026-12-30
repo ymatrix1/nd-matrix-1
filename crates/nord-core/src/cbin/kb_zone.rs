@@ -20,11 +20,13 @@ pub const DEFAULT_CODE: u8 = 5;
 
 /// `(program payload byte offset of the section, bit offset of the layer block, bit offset of the field in the block)`.
 ///
-/// EMPIRICAL (order): the firmware field-name table of the layer buffers lists `KbZone` before
-/// `OctaveShift` (`tools/ns4_fw_order_check.py`, 0 problems for the synth layer, `+58`; organ and
-/// piano: edit ids `0x161` / `0x162`, `0x14D` / `0x14E` in `arm-edit-params.csv`, the tool does not
-/// check those two buffers; their field is at `+8`, octave at `+12`). EMPIRICAL (offsets): 384 factory
-/// programs hold only the codes `0..=10` there.
+/// VERIFIED (Synth `+58`, order/width/neighbour): OS v1.66 `bank0_CODE.bin` `Buffer_kSynLay`
+/// packs `Edt_Syn_kKbZone` (`+58`, 4b) immediately before `Edt_Syn_kOctaveShift` (`+62`, 4b),
+/// checked by `tools/ns4_fw_order_check.py` (16 fields, 0 problems) and
+/// `tests::synth_kb_zone_precedes_recalled_octave`; `octave` `+62` is verified 9/9 in
+/// `docs/research/data/synth-file-fields-recall.csv` (`tools/arm_program_synth_fields.py`),
+/// max err 0. EMPIRICAL (Organ and Piano `+8`): edit ids `0x161`/`0x162`, `0x14D`/`0x14E` in
+/// `arm-edit-params.csv`; 384 factory programs hold only codes `0..=10` there.
 pub(super) const FIELDS: [(usize, usize, usize); LAYER_COUNT] = [
     (45, 144, 8),
     (45, 392, 8),
@@ -149,5 +151,23 @@ mod tests {
     #[test]
     fn short_payload_is_an_error() {
         assert!(read_codes(&[0u8; 10]).is_err());
+    }
+
+    #[test]
+    fn synth_kb_zone_precedes_recalled_octave() {
+        // Buffer_kSynLay: Edt_Syn_kKbZone (+58, 4b) immediately before Edt_Syn_kOctaveShift (+62, 4b).
+        for &(section, block, field) in &FIELDS[4..] {
+            assert_eq!(section, 327);
+            assert_eq!(field, 58);
+            assert_eq!(field + 4, 62);
+            assert!(matches!(block, 248 | 656 | 1064));
+        }
+        let recall = include_str!("../../../../docs/research/data/synth-file-fields-recall.csv");
+        let rows: Vec<&str> = recall
+            .lines()
+            .filter(|l| l.split(',').nth(2) == Some("octave"))
+            .collect();
+        assert_eq!(rows.len(), 9);
+        assert!(rows.iter().all(|r| r.ends_with(",1")), "{rows:?}");
     }
 }

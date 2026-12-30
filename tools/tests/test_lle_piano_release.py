@@ -27,3 +27,40 @@ def test_the_summary_takes_medians_and_counts_the_jumps():
     rows = [{"lle": {"jump": 10.0}}, {"lle": {"jump": 1.0}}, {"lle": None}]
     got = rel.summarize(rows, ["lle", "default"])
     assert got == {"lle": {"jump": 5.5, "n": 2, "jump_over_3db": 1}}
+
+
+def test_the_curve_gap_is_floored_and_read_over_its_span():
+    a = [0.0] * 10 + [-80.0] * 90
+    b = [-10.0] * 10 + [-100.0] * 90
+    assert rel.curve_gap(a, b, (0, 100)) == 10.0
+    assert rel.curve_gap(a, b, (100, 300)) == 0.0
+    curve = rel.release_curve(signal(np.full(1100, 0.1)), 1000, rate=1000)
+    assert curve[0] == -20.0 and len(curve) == 100
+    assert rel.release_curve(np.zeros((3000, 2)), 1000, rate=1000) is None
+
+
+def test_the_onset_reads_the_rise_and_the_held_level():
+    x = np.zeros((1000, 2))
+    x[:, :] = np.minimum(np.arange(1000) / 100.0, 1.0)[:, None]
+    got = rel.onset(x, 0, 1000, rate=1000)
+    assert got["rise_ms"] == 80.0
+    assert rel.onset(np.zeros((1000, 2)), 0, 1000, rate=1000) is None
+
+
+def test_variants_are_counted_against_the_default_and_the_level_median_is_removed():
+    lle = [-20.0] * 100
+    row = {
+        "program": "a",
+        "lle_curve": lle,
+        "curves": {"default": [-30.0] * 100, "near": lle, "far": [-40.0] * 100},
+    }
+    got = rel.compare([row], ["default", "near", "far"])["0_180ms"]
+    assert got["near"] == {"median": 0.0, "mean": 0.0, "closer": 1, "further": 0, "n": 1}
+    assert got["far"]["further"] == 1
+    assert rel.compare([], ["default"]) == {}
+    held = [("a", -30.0), ("b", -28.0), ("c", -20.0)]
+    rows = [
+        {"program": p, "onsets": {"lle": {"held_db": -30.0}, "default": {"held_db": d}}}
+        for p, d in held
+    ]
+    assert rel.level_gaps(rows) == {"a": -2.0, "b": 0.0, "c": 8.0}
