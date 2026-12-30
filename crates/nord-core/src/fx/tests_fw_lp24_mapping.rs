@@ -38,13 +38,14 @@ fn every_mid_freq_index_reaches_the_stage_exactly() {
     );
 }
 
-/// Decodes every factory program in `docs/research/data/fx-lp24-recall.csv` and checks that each
-/// enabled LP24/HP24 FX block's `(amp_type_new & 0xF, mid_count, mid_freq_index)` equals the
-/// `recalled_type_mid_freq` column (and round-trips through `mid_counts_of_res` and
+/// Decodes every factory program in `docs/research/data/fx-lp24-recall.csv` and checks that the
+/// distinct `(amp_type_new & 0xF, mid_count, mid_freq_index)` tuples of its enabled LP24/HP24 FX
+/// blocks equal the `recalled_type_mid_freq` column (and round-trips through `mid_counts_of_res` and
 /// `eq_mid_freq_index`). Returns early without the factory backup (D20).
 #[test]
 fn factory_programs_decode_the_recalled_lp24_tuples() {
     use crate::cbin::CbinFile;
+    use std::collections::BTreeSet;
     let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
         return;
     };
@@ -65,7 +66,9 @@ fn factory_programs_decode_the_recalled_lp24_tuples() {
             &program.synth.fx_b,
             &program.synth.fx_c,
         ];
-        let got: Vec<String> = fxs
+        // The recall lists the distinct tuples of a program, sorted
+        // (`tools/arm_program_amp_mid.py`, `fmt`).
+        let got: BTreeSet<(u16, i32, i32)> = fxs
             .into_iter()
             .filter(|fx| fx.amp_enabled && matches!(fx.amp_type_new & 0xF, 8 | 9))
             .map(|fx| {
@@ -74,8 +77,12 @@ fn factory_programs_decode_the_recalled_lp24_tuples() {
                 let freq = (fx.eq_mid_freq_norm * 127.0).round() as i32;
                 assert_eq!(mid_counts_of_res(fx.amp_filter_res()).round() as i32, mid);
                 assert_eq!(i32::from(fx.eq_mid_freq_index()), freq);
-                format!("{kind}/{mid}/{freq}")
+                (kind, mid, freq)
             })
+            .collect();
+        let got: Vec<String> = got
+            .iter()
+            .map(|(kind, mid, freq)| format!("{kind}/{mid}/{freq}"))
             .collect();
         assert_eq!(got.join(";"), recalled, "{name}");
         rows += 1;
