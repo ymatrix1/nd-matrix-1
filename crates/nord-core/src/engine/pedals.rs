@@ -532,11 +532,13 @@ impl Stage4Engine {
                     || self.layer_sustain_half_cc(layer));
             match layer {
                 LayerId::PianoA | LayerId::PianoB => {
+                    let in_scene = self.scene.is_layer_active(layer);
                     let piano = if layer == LayerId::PianoA {
                         &mut self.piano_a
                     } else {
                         &mut self.piano_b
                     };
+                    piano.set_pedal_noise_in_scene(in_scene);
                     piano.set_damper_pedal(down, value);
                     piano.damper_half = half;
                 }

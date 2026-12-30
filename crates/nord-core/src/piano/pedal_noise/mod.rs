@@ -73,6 +73,8 @@ pub(super) struct PedalNoise {
     noise_scale: f32,
     seed: u32,
     voicing: Voicing,
+    /// The program has no such piano layer playing: the video voicing stays quiet.
+    out_of_scene: bool,
     rng: Rng,
     bank: Bank,
     /// The damper pedal of the video voicing, silent unless that voicing is on. Built with the
@@ -120,6 +122,7 @@ impl PedalNoise {
             noise_scale: (sample_rate / NOISE_REFERENCE_HZ).sqrt(),
             seed,
             voicing: Voicing::Video,
+            out_of_scene: false,
             bank,
             video,
             rng,
@@ -212,13 +215,28 @@ impl PedalNoise {
         self.travel.observe(value, self.now, self.sample_rate);
     }
 
+    /// Whether the layer is in the playing scene, for the next pedal movements.
+    pub(super) fn set_in_scene(&mut self, in_scene: bool) {
+        self.out_of_scene = !in_scene;
+    }
+
+    pub(super) fn in_scene(&self) -> bool {
+        !self.out_of_scene
+    }
+
     /// The dampers left (`down`) or returned to the strings.
     pub(super) fn damper(&mut self, down: bool) {
         if self.voicing == Voicing::Video {
-            if down {
-                self.video.press(self.travel.seconds(self.sample_rate));
+            let travel = self.travel.seconds(self.sample_rate);
+            if self.out_of_scene {
+                // What rings from before is still damped by a release.
+                if !down {
+                    self.video.damp();
+                }
+            } else if down {
+                self.video.press(travel);
             } else {
-                self.video.release(self.travel.seconds(self.sample_rate));
+                self.video.release(travel);
             }
             return;
         }

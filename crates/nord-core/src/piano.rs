@@ -1650,6 +1650,11 @@ impl PianoLayer {
         self.pedal_model.voicing() == pedal_noise::Voicing::Classic
     }
 
+    /// Tells the modelled pedal noise whether this layer is in the playing scene.
+    pub(crate) fn set_pedal_noise_in_scene(&mut self, in_scene: bool) {
+        self.pedal_model.set_in_scene(in_scene);
+    }
+
     /// Stops the modelled pedal noise at once (PANIC).
     pub(crate) fn silence_pedal_noise(&mut self) {
         self.pedal_model.silence();

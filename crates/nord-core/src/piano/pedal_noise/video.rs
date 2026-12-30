@@ -156,12 +156,17 @@ impl Video {
         }
     }
 
-    /// Pedal up after `travel_s` seconds: the presses are damped and a quick pedal is heard.
-    pub(super) fn release(&mut self, travel_s: f32) {
+    /// The dampers come back over the ringing presses.
+    pub(super) fn damp(&mut self) {
         let damping = decay(DAMPED_T60_S, self.sample_rate);
         for event in PRESSES {
             self.voices[event].iter_mut().for_each(|v| v.damp(damping));
         }
+    }
+
+    /// Pedal up after `travel_s` seconds: the presses are damped and a quick pedal is heard.
+    pub(super) fn release(&mut self, travel_s: f32) {
+        self.damp();
         let quiet =
             ((travel_s - SLAM_RELEASE_S) / (QUIET_RELEASE_S - SLAM_RELEASE_S)).clamp(0.0, 1.0);
         for (event, gain) in [

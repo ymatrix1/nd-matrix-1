@@ -122,7 +122,7 @@ PIANO_RULES = (
     ),
     Rule(
         "piano.pedal_noise", A, "Pedal Noise: fitted to videos of a Stage 4 (heard on pedal edges)",
-        "docs/decisions/D1726a", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
+        "docs/decisions/D1763", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
     ),
     Rule(
         "piano.extra_voice", A,

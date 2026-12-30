@@ -324,6 +324,64 @@ fn a_reseeded_model_keeps_its_voicing() {
     }
 }
 
+/// The opt-out is the noise the program played before D1763: the energy of each quarter second of
+/// a press and a release (left, right, send), recorded from `main` before the change.
+#[test]
+fn the_classic_voicing_is_the_previous_pedal_noise() {
+    const MAIN: [[f64; 3]; 4] = [
+        [
+            5.167981163419577e-1,
+            4.2747647739913497e-1,
+            7.87854866321907e-3,
+        ],
+        [
+            2.295815262668422e-3,
+            1.6798928216276087e-3,
+            3.740389740510756e-5,
+        ],
+        [
+            2.181236717732464e-1,
+            1.875120518379778e-1,
+            9.963441281869578e-8,
+        ],
+        [
+            2.9585176875930933e-4,
+            2.1644302842973036e-4,
+            1.7538737952963231e-10,
+        ],
+    ];
+    let mut m = classic(11);
+    m.observe_damper(127);
+    m.damper(true);
+    let mut out = render(&mut m, 24_000);
+    m.observe_damper(0);
+    m.damper(false);
+    out.extend(render(&mut m, 24_000));
+    for (part, want) in out.chunks(12_000).zip(MAIN) {
+        for (channel, want) in want.into_iter().enumerate() {
+            let got: f64 = part.iter().map(|f| f64::from(f[channel]).powi(2)).sum();
+            // Platform maths libraries differ in the last bits.
+            assert!((got / want - 1.0).abs() < 1e-3, "{channel}: {got} {want}");
+        }
+    }
+}
+
+/// A program without the piano layer makes no pedal thud, as no piano is there to make it.
+#[test]
+fn a_piano_layer_outside_the_scene_plays_no_video_noise() {
+    let level = |scene: u8| {
+        let mut e = Stage4Engine::new(FS);
+        e.scene.scene_1_mask = scene;
+        e.set_sustain_cc(PedalSource::Global, 127);
+        e.set_sustain_cc(PedalSource::Global, 0);
+        (0..4800)
+            .flat_map(|_| e.piano_a.render_frame())
+            .fold(0.0f32, |m, y| m.max(y.abs()))
+    };
+    assert!(level(1 << crate::morph::LayerId::PianoA as u8) > 0.01);
+    assert_eq!(level(1 << crate::morph::LayerId::OrganA as u8), 0.0);
+}
+
 /// The video sounds set their own noise level at the running rate: the model adds no scaling.
 #[test]
 fn the_video_sounds_are_not_rescaled_with_the_sample_rate() {
