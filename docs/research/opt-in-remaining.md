@@ -6,7 +6,7 @@
 
 "Owner" rows need a listening decision or a veto lifted. "Guard" is the D22 17-clip and 26-segment comparison with hardware recordings (lower is better).
 
-Since this note: `--fx-delay-analog` is the default (D2068).
+Since this note: `--fx-delay-analog` is the default (D2119).
 
 ## 1. Flip now
 

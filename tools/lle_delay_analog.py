@@ -10,7 +10,8 @@ the default and `no_delay_analog_fw` (the engine model of `--legacy-delay-analog
     cargo build --release -p nord-tools --bin fx_same_input --bin lle_census_native \
         --bin lle_engine_run
     uv run python tools/lle_delay_analog.py list --backup BK.ns4b --out list.txt
-    target/release/lle_census_native BK.ns4b W --only-file list.txt --jobs 2
+    target/release/lle_census_native BK.ns4b W --only-file list.txt --jobs 2 --no-dry \\
+        --ticks 30000 --event 1500:on:60:100 --event 9500:off:60
     uv run python tools/lle_delay_analog.py oracle --census W --work O --lle-dir DIR
     uv run python tools/lle_delay_analog.py compare --work O --out S \
         --csv docs/research/data/fx-delay-analog-lle.csv

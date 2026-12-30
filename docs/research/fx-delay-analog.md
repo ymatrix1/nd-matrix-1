@@ -75,7 +75,7 @@ The feedback effects have their own ports ([fx-delay-ens](fx-delay-ens.md), [fx-
 
 **The input scale.** `--fx-delay-bus-scale` on top changes the 20 renders by -61 dB or less, so the ASSUMED scale of section 4 barely shapes the sound at factory levels. The old `tanh` carried the same assumption.
 
-**Factory sweep.** See the decision record of the pull request that made it the default.
+**Factory sweep.** See [D2119](../decisions/D2119-firmware-analog-delay-is-the-default.md).
 
 ## Implications
 
