@@ -10,7 +10,9 @@
 use super::fw_eq_tables as mid;
 use super::fw_map::{tone_bass_smoother, tone_shelf_gain, tone_shelf_pole};
 
-/// ASSUMED: per-call parameter smoother `k` (`0x3F7DA3C2`, `0.99078`, the FX smoothing constant).
+/// ASSUMED: per-call parameter smoother `k` (`0x3F7DA3C2`, `0.99078`, the FX smoothing constant;
+/// appears 135 times in OS v1.66 `bank0_CODE.bin` and 40 times in each FX core SRAM, verified by
+/// `tools/verify_fx_chorus_sync_eq.py`, though this specific tone stack slot is not directly linked).
 const SMOOTH_K: f32 = f32::from_bits(0x3F7D_A3C2);
 
 /// `(offset, word)` target pairs of one setting.
@@ -103,7 +105,10 @@ pub(super) fn freq_words(index: f32) -> (f32, f32) {
 /// `cf`; a cut is the inverse filter of the boost: with `G = 1 + F` and
 /// `r = 1 / sqrt(1 + bf cf (1/G - 1))`, `B = r bf` and `C = r cf / G`.
 ///
-/// EMPIRICAL (recorded ARM capture, not committed): 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
+/// VERIFIED on the committed 13-count gain sweeps across piano, synth, and organ in
+/// `docs/research/data/fx-param-fits.csv` (`tools/verify_fx_chorus_sync_eq.py`: max rel err
+/// `B <= 0.0005%`, `C <= 0.0072%`, `D <= 0.2612%`). EMPIRICAL (recorded ARM capture, not committed):
+/// 121 gain counts and the 4 x 4 gain by frequency grid, within 0.3 % in every word
 /// (`tools/fx_eq_law.py`).
 pub(super) fn mid_law(bf: f32, cf: f32, counts: f32) -> (f32, f32, f32) {
     let f = shelf_gain(counts);
