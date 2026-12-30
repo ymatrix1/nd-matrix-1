@@ -113,6 +113,35 @@ pub struct NsmpChunk<'a> {
     pub payload: &'a [u8],
 }
 
+/// Category and subcategory stored in the 8-byte `.nsmp4` `\0cat` chunk (version 7).
+///
+/// VERIFIED: Factory Restore RevK v1.66 (195 `.nsmp4` files), checked by
+/// `test_cat_chunk_factory_bank_bijection`, exact: every `\0cat` chunk is version 7 and 8 bytes,
+/// bytes `2..8` are zero, and `(category, subcategory)` forms a 1:1 bijection with the 15 factory
+/// sample folders.
+/// VERIFIED: `bank0_CODE.bin` (OS v1.66), checked by `test_cat_tag_scan_v166`, exact: `tac\0`
+/// appears 235 times across `0xC00164C8..=0xC0048224` and 0 times at or above `0xC00A0000`.
+/// Whether the ARM sample audio loader reads `\0cat` via a table-driven lookup is unknown (not
+/// ruled out by the absence of literal `tac\0` hits in `>= 0xC00A0000`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Nsmp4Category {
+    /// Primary category byte (`payload[0]`).
+    pub category: u8,
+    /// Subcategory byte (`payload[1]`).
+    pub subcategory: u8,
+}
+
+impl Nsmp4Category {
+    /// Parses an 8-byte `\0cat` chunk payload; returns `None` if shorter than 2 bytes.
+    #[must_use]
+    pub fn parse(payload: &[u8]) -> Option<Self> {
+        Some(Self {
+            category: *payload.first()?,
+            subcategory: *payload.get(1)?,
+        })
+    }
+}
+
 /// Per-key value and section fields read from `.nsmp4` `\0map` version 21.
 ///
 /// Read-only metadata: default audio rendering is unchanged. The OS v1.66 Unison
@@ -258,6 +287,8 @@ pub struct Nsmp4Instrument {
     /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
     /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
     pub fine_tune: i32,
+    /// Category and subcategory from the 8-byte `\0cat` chunk (loader usage unknown; see [`Nsmp4Category`]).
+    pub category: Option<Nsmp4Category>,
     /// Per-key values and section fields from `\0map` (read-only metadata; default audio unchanged).
     pub map_gains: Option<SampleMapGains>,
 }
@@ -282,6 +313,7 @@ impl Nsmp4Instrument {
         let mut unison = None;
         let mut fast_atk_keeps_start = false;
         let mut fine_tune = 0;
+        let mut category = None;
         let mut map_gains = None;
 
         for chunk in chunks {
@@ -294,6 +326,9 @@ impl Nsmp4Instrument {
                     let (n, a) = parse_hdr_chunk(chunk.payload);
                     name = n;
                     author = a;
+                }
+                b"\0cat" => {
+                    category = Nsmp4Category::parse(chunk.payload);
                 }
                 b"\0map" => {
                     let (km, z) = parse_map_chunk(chunk.payload);
@@ -339,6 +374,7 @@ impl Nsmp4Instrument {
             unison,
             fast_atk_keeps_start,
             fine_tune,
+            category,
             map_gains,
         })
     }
@@ -1153,6 +1189,107 @@ mod tests {
         let mut bad_ch = vec![0u8; 0x48];
         bad_ch[0x08] = 3;
         assert!(decode_nsmp_stk_payload(&bad_ch).is_err());
+    }
+
+    #[test]
+    fn test_parse_cat_chunk_reads_category_and_subcategory() {
+        let mut bytes = build_synthetic_nsmp4();
+        let payload = [0x0Cu8, 0x02, 0, 0, 0, 0, 0, 0];
+        bytes.extend_from_slice(b"\0cat");
+        bytes.extend_from_slice(&7u32.to_be_bytes());
+        bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(&payload);
+
+        let inst = Nsmp4Instrument::parse(&bytes).expect("valid synthetic nsmp4 with cat");
+        assert_eq!(
+            inst.category,
+            Some(Nsmp4Category {
+                category: 12,
+                subcategory: 2,
+            })
+        );
+        assert_eq!(Nsmp4Category::parse(&[1]), None);
+    }
+
+    #[test]
+    fn test_cat_tag_scan_v166() {
+        let path = std::env::var_os("NS4_ARM_CODE_166")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../target/fw_unpacked/bank0_CODE.bin")
+            });
+        let Ok(code) = std::fs::read(&path) else {
+            nord_testskip::skip(format_args!("no {}", path.display()));
+            return;
+        };
+        if code.len() != 5_499_504 {
+            nord_testskip::skip(format_args!(
+                "{} is not OS v1.66 bank0_CODE",
+                path.display()
+            ));
+            return;
+        }
+        let needle = b"tac\0";
+        let hits: Vec<usize> = code
+            .windows(needle.len())
+            .enumerate()
+            .filter_map(|(i, w)| (w == needle).then_some(0xC000_0000 + i))
+            .collect();
+        assert_eq!(hits.len(), 235);
+        assert_eq!(hits.first().copied(), Some(0xC001_64C8));
+        assert_eq!(hits.last().copied(), Some(0xC004_8224));
+        assert_eq!(hits.iter().filter(|&&a| a >= 0xC00A_0000).count(), 0);
+    }
+
+    #[test]
+    fn test_cat_chunk_factory_bank_bijection() {
+        const BACKUP_NAME: &str = "Nord Stage 4 Factory Restore RevK v1.66.ns4b";
+        let path = std::env::var_os("NS4_FACTORY_BACKUP")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../.reference")
+                    .join(BACKUP_NAME)
+            });
+        if !path.is_file() {
+            nord_testskip::skip("factory backup not found in .reference/ or NS4_FACTORY_BACKUP");
+            return;
+        }
+        let archive = crate::cbin::Ns4BackupArchive::open(&path).expect("open backup");
+        let mut file = std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+        let entries = archive.entries_with_ext(".nsmp4");
+        assert_eq!(entries.len(), 195);
+        let mut pair_to_folder: std::collections::BTreeMap<(u8, u8), String> =
+            std::collections::BTreeMap::new();
+        let mut folder_to_pair: std::collections::BTreeMap<String, (u8, u8)> =
+            std::collections::BTreeMap::new();
+        for entry in entries {
+            let bytes = archive
+                .read_entry(&mut file, &entry.name)
+                .expect("read nsmp4 entry");
+            let chunks = parse_nsmp_chunks(&bytes).expect("parse nsmp chunks");
+            let cat_chunks: Vec<_> = chunks.iter().filter(|c| &c.tag == b"\0cat").collect();
+            assert_eq!(cat_chunks.len(), 1, "{}", entry.name);
+            let cat = cat_chunks[0];
+            assert_eq!(cat.chunk_id, 7, "{}", entry.name);
+            assert_eq!(cat.payload.len(), 8, "{}", entry.name);
+            assert_eq!(&cat.payload[2..8], &[0u8; 6], "{}", entry.name);
+            let pair = (cat.payload[0], cat.payload[1]);
+            let folder = entry
+                .name
+                .rsplit_once('/')
+                .map(|(dir, _)| dir.to_string())
+                .unwrap_or_default();
+            if let Some(prev) = pair_to_folder.insert(pair, folder.clone()) {
+                assert_eq!(prev, folder, "pair {pair:?} shared by two folders");
+            }
+            if let Some(prev) = folder_to_pair.insert(folder.clone(), pair) {
+                assert_eq!(prev, pair, "folder {folder} has two cat pairs");
+            }
+        }
+        assert_eq!(pair_to_folder.len(), 15);
+        assert_eq!(folder_to_pair.len(), 15);
     }
 
     #[test]

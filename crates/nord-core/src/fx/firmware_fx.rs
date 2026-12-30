@@ -33,11 +33,13 @@
 ///
 /// * `amp`: the Twin, Twin II, JC, JC II, Small and Small II amps run the firmware drive stage
 ///   ([`super::FwAmpDrive`] with the real tables and the words of `kAmpTypeNew`, `kAmpDrive` =
-///   `127 * drive / 10`) instead of the engine's `tanh` drive and RBJ cabinet voicing. Words,
-///   tables and algorithm VERIFIED against the oracle (`tests_amp_golden.rs`); **latency 4 frames**
-///   on that layer. The firmware's cabinet FIR and the organ unit's tone routines are not
-///   modelled, so the engine's 3-band EQ still follows; To Rotary, LP24 and HP24 keep the engine
-///   path (their type switch sends no drive stage words).
+///   `127 * drive / 10`) and then the firmware cabinet (measured impulse response of routine
+///   `0x122A1D`, `fw_cabinet`) instead of the engine's `tanh` drive and RBJ cabinet voicing.
+///   Words, tables, algorithm and cabinet taps VERIFIED against the oracle (`tests_amp_golden.rs`,
+///   `tests_cabinet_golden.rs`); **latency 4 frames** on that layer. The organ unit's tone
+///   routines are not modelled. To Rotary, LP24 and HP24 keep the engine path (their type switch
+///   sends no drive stage words). Both stages need the OS update file: without it the level
+///   matched stand-in runs (`drive_fallback.rs`, D1371).
 ///
 /// * `mod1`: the Mod 1 types A-PAN (`kFx1Type` 0, 1) and TREM (2, 3) run the firmware routines
 ///   `0x122D93` ([`super::FwAutoPan`]) and `0x122C39` ([`super::FwAllpass`] at mix 0) with the

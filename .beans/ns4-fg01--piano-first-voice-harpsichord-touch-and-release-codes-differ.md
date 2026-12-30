@@ -26,4 +26,4 @@ Key-up after a long hold (ns4-m2rq), level slew (ns4-gf6r), String Res and pedal
 
 ## Triage 2026-12-29
 
-State at main `48c07c6b`: partial. De-emphasis has no LLE or audio measurement.
+State at main `48c07c6b`: partial. De-emphasis write probe verified on the LLE (`tools/piano_deemphasis_lle.py`, SMP firmware `pc 0x1c05ea` writes section 0 for rows 0/1/2 to `0xB2073`/`0xB20C7` with no shortcuts on 6/6 programs). Stays opt-in (`--firmware-piano-deemphasis`) per D1547 and D2035 because D2026 conditions 1, 4, and 5 are not met (`Classic Wurly` with `kEq = 3` gets worse without `--firmware-piano-timbre`).

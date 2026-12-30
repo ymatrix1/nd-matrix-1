@@ -399,7 +399,7 @@ The lane tap sits before the layer level: a lane gap is not a gain error, and th
 
 ## Firmware routing of the tone chips into the FX cores (D482, D1106, D1751)
 
-`lle_engine_run --fx-routing firmware` (`nord_lle::fw_route`, `LleEngine::set_fw_routing`) replaces `load::default_routes` for the FX input. It is the default when the images carry every chip of the plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`, `--synth-tap`, `--no-arm`); otherwise the run keeps `assumed` and says why (`lle_engine_run/routing.rs`). `--fx-routing assumed` opts out and gives the former digests. The library default (`load::default_routes`, pinned by `tests/default_digest.rs`) and `lle_golden` are unchanged ([lle-fx-defaults](../research/lle-fx-defaults.md) s4).
+`lle_engine_run --fx-routing firmware` (`nord_lle::fw_route`, `LleEngine::set_fw_routing`) replaces `load::default_routes` for the FX input. It is the default when the images carry every chip of the plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`, `--synth-tap`, `--no-arm`); otherwise the run keeps `assumed` and says why (`lle_engine_run/routing.rs`). `--fx-routing assumed` opts out and gives the former digests. The library default (`load::default_routes`, pinned by `tests/default_digest.rs`) and `lle_golden` are unchanged ([lle-fx-defaults](../research/lle-fx-defaults.md) s4). `NS4_LLE_PNO_TO_ORG=1` (opt-in, default off) additionally forwards `PNO SPORT1A` (`PNO2 DM(0xB00C8)` / `0xC00C8`, 20 words per half) to `ORG SPORT3B` (`ORG1` and `ORG2 DM(0xB00C8)` / `0xC00C8`), matching the hardware path ([dsp-port-topology](../research/dsp-port-topology.md) s3, s4).
 
 | Item | Rule | Status |
 |---|---|---|
@@ -440,6 +440,6 @@ It is refused together with core aliases and strip transmits. `BusNode::detach_i
 | Error bound | flat within 0.01 dB to `0.437 m` (19 kHz at 48 kHz); images and aliases of that band at least 80 dB down; a tone above `0.5 m` at least 80 dB down | EMPIRICAL (`resample.rs` tests at 22.05 to 192 kHz) |
 | Delay | `taps / 2` input frames, 1.1 ms when up-converting | |
 
-The master level word `DM(0xB6518)` and the analog stage (dBu per DAC fraction) are not covered here (bean `ns4-lla8`).
+The Master Level pot (logical input 0 of the ARM0 host, `nord-lle::panel_analog`) writes `(v / 127)^2` to FX core 1 `DM(0xB6518)` (`crates/nord-lle/tests/panel_analog_fw.rs`, v1.66); there is no power-up default, so the word is 0 until a volume event. The DAC part and analog stage (dBu per DAC fraction) remain open in OQ45 e (bean `ns4-lla8`). OQ20 `2^31` stays `ASSUMED`.
 
 Allocations: `tests/engine_no_alloc.rs` covers a warmed-up `process_block` over the scripted ARM. `tests/arm0_no_alloc.rs` covers it with the real `Arm0` on synthetic ARM code (stale-page re-decodes, DSP port messages, a page first run after the warm-up): 0 allocator calls on the default `Baseline` ARM tier. The superblock ARM tier still allocates when it builds traces, and the engine is 30x to 60x slower than real time ([lle-live-backend](../research/lle-live-backend.md)), so it belongs on a worker thread, never in an audio callback.

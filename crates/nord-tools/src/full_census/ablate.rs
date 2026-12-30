@@ -1,5 +1,5 @@
-//! Ablated copies of a program file: one synth sub-system, the organ rotary or the reverb off, so both sides of the
-//! full-sound
+//! Ablated copies of a program file: one synth sub-system, the organ rotary, the reverb or Mod 1
+//! off, so both sides of the full-sound
 //! census render the same program without it. The part of a gap that leaves with the sub-system
 //! belongs to it. Offline tooling only.
 
@@ -10,10 +10,10 @@ use nord_core::cbin::{CbinFile, MorphDeltas, ProgramDecoded, SynthLayerDecoded};
 /// `unison`, `mod`, `noarp`: the arpeggiator, `res0`: the filter resonance), every synth layer but
 /// one (`a`, `b`, `c`), the organ's rotary (`rotary`, which leaves the organ source and its own
 /// processor), or the reverb of every effect block (`reverb`, the other effects stay, so an amp
-/// "To Rotary" keeps its Leslie). A comma list applies several (`a,noarp`), with at most one of
+/// "To Rotary" keeps its Leslie), or the Mod 1 unit of every effect block (`mod1`). A comma list applies several (`a,noarp`), with at most one of
 /// `a`, `b`, `c`: two would mute every synth layer.
-pub const ABLATIONS: [&str; 10] = [
-    "filter", "unison", "mod", "rotary", "reverb", "noarp", "res0", "a", "b", "c",
+pub const ABLATIONS: [&str; 11] = [
+    "filter", "unison", "mod", "mod1", "rotary", "reverb", "noarp", "res0", "a", "b", "c",
 ];
 
 fn ablate(layer: &mut SynthLayerDecoded, kind: &str) -> Result<(), String> {
@@ -64,6 +64,11 @@ fn ablate_program(p: &mut ProgramDecoded, kind: &str) -> Result<(), String> {
         "reverb" => {
             for block in blocks(p) {
                 block.reverb_enabled = false;
+            }
+        }
+        "mod1" => {
+            for block in blocks(p) {
+                block.mod1_enabled = false;
             }
         }
         "a" | "b" | "c" => {
@@ -176,6 +181,19 @@ mod tests {
         let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
         assert!(!out.organ.fx.reverb_enabled && !out.synth.fx_b.reverb_enabled);
         assert!(out.synth.fx_b.amp_enabled);
+    }
+
+    #[test]
+    fn the_mod1_ablation_keeps_the_other_effects() {
+        let mut p = ProgramDecoded::default();
+        p.organ.fx.mod1_enabled = true;
+        p.synth.fx_b.mod1_enabled = true;
+        p.synth.fx_b.reverb_enabled = true;
+        let src = p.to_cbin_file(1, 2).unwrap().to_bytes();
+        let out = ablated_program_bytes(&src, "mod1").unwrap();
+        let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
+        assert!(!out.organ.fx.mod1_enabled && !out.synth.fx_b.mod1_enabled);
+        assert!(out.synth.fx_b.reverb_enabled);
     }
 
     #[test]

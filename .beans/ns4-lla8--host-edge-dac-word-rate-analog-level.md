@@ -23,8 +23,8 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [x] The ARM master level writer (`piano-receiver-scale.md` s5) reaches `DM(0xB6518)` in the engine; the level at defaults is documented
 - [ ] The DAC part is identified from a board photo; dBu per DAC fraction is measured with a calibrated input, or listed in `docs/OPEN-QUESTIONS.md`
 - [ ] OQ20 `2^31` is retagged or kept with the new evidence
-- [ ] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
-- [ ] The row is removed from the audit note, or its target tag is recorded there
+- [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
+- [x] The row is removed from the audit note, or its target tag is recorded there
 
 ## Out of Scope
 The HLE `MasterBus`. Host-rate conversion in the plugin beyond the resampler.
@@ -34,6 +34,8 @@ The HLE `MasterBus`. Host-rate conversion in the plugin beyond the resampler.
 2026-12-26 (W13): boxes 1 and 2 done in `crates/nord-lle` (`block.rs` `dac_sample`, `resample.rs`, spec [lle-engine](../docs/specs/lle-engine.md)); they apply to `process_block`, the offline `host()` buffer is unchanged.
 
 2026-12-26 (clock session): box 3. The Master Level pot is logical input 0 of the real ARM0 host (`nord-lle::panel_analog`), which sends `(v / 127)^2` to `(path 2, comm 0, 0x282D9460)`, FX core 1 `DM(0xB6518)` (`crates/nord-lle/tests/panel_analog_fw.rs`, run on v1.66); the same message un-mutes FX1 ([lle4-live-audio](../docs/research/lle4-live-audio.md) s1). There is no power-up default: the word is 0 until a volume event, and on hardware it follows the knob position; the golden run injects 127 (1.0). Box 4: DAC part and dBu listed in OQ45 e. Box 5: OQ20 `2^31` stays `ASSUMED`; no new evidence.
+
+2026-12-29: mirrored `DM(0xB6518)` (Master Level pot), open DAC part / dBu (OQ45 e) and `OQ20` `2^31` (`ASSUMED`) in [lle-engine](../docs/specs/lle-engine.md) and updated audit row A08 in [lle-assumptions-audit](../docs/research/lle-assumptions-audit.md). Only hardware items (DAC part, calibrated dBu, OQ20 `2^31` evidence) remain open.
 
 ## Triage 2026-12-29
 

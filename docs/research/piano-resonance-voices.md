@@ -182,7 +182,61 @@ What the chord residue is: it is zero (-133 dB) without `--live-return` and repe
 
 The default engine (12 resonators) gives -128 to -131 dB in every case.
 
-Not compared with the LLE: releases (section 8), the pedal lift (section 9), chords where the walk rule builds nothing (the engine builds there), and any recording.
+Not compared with the LLE here: releases (section 8), the pedal lift (section 9) and chords (all compared in section 11), and any recording.
+
+## 11. Committed LLE comparison: strike, release, pedal lift, chords (2026-12-29)
+
+`tools/lle_piano_resonance_compare.py` replaces the uncommitted scripts of section 10. Both sides render the same key and pedal script three times (everything, held keys only, struck key only; a pedal script adds the pedal alone, so its noise counts once). The String Res signal is what the parts do not explain. The LLE side is `lle_engine_run --live-return` with the factory program, effects off; OS v1.66, factory backup v1.66. Velocity 90.
+
+```bash
+export NS4_WAVE_TABLES=<OS v1.66 update file>
+uv run python tools/lle_piano_resonance_compare.py --work W --lle-dir DIR --backup BK.ns4b
+```
+
+Each cell: LLE level / native level with `--firmware-piano-resonance-voices` (`spec`), levels in dB under the struck note, 180 ms window; `spec` is the cosine of the two magnitude spectra. EMPIRICAL (LLE, not hardware; one run each).
+
+| Scenario, window | Astoria Grand | White Grand | Amber Upright | Felt Upright |
+|---|---|---|---|---|
+| strike-48-72, strike | -20.5 / -20.2 (1.0) | -21.3 / -21.0 (1.0) | -27.7 / -27.3 (1.0) | -24.2 / -23.3 (0.83) |
+| strike-48-60, strike | -20.1 / -19.1 (0.91) | -18.0 / -17.7 (1.0) | -26.2 / -25.6 (1.0) | -23.6 / -21.9 (0.78) |
+| strike-55-67, strike | -19.5 / -19.3 (1.0) | -18.1 / -17.8 (1.0) | -24.0 / -23.5 (1.0) | -19.5 / -19.1 (1.0) |
+| release-held, strike | -20.5 / -20.2 (1.0) | -21.3 / -21.0 (1.0) | -27.7 / -27.3 (1.0) | -24.2 / -23.3 (0.83) |
+| release-held, released | -47.3 / -75.3 (0.65) | -48.5 / -82.2 (0.5) | -50.2 / -82.4 (0.35) | -28.4 / -83.2 (0.05) |
+| release-one-of-two, strike | -19.7 / -18.3 (0.91) | -17.2 / -16.9 (1.0) | -25.2 / -24.7 (1.0) | -23.0 / -21.0 (0.81) |
+| release-one-of-two, released | -33.8 / -27.5 (0.68) | -33.0 / -22.2 (0.18) | -44.5 / -27.9 (0.45) | -30.8 / -25.6 (0.76) |
+| release-struck, strike | -20.5 / -20.2 (1.0) | -21.3 / -21.0 (1.0) | -27.7 / -27.3 (1.0) | -24.2 / -23.3 (0.83) |
+| release-struck, released | -41.3 / -26.3 (0.5) | -37.0 / -26.4 (0.59) | -48.3 / -36.3 (0.63) | -56.6 / -27.0 (0.16) |
+| lift, lifted | -77.5 / -23.7 (0.89) | -73.7 / -23.5 (0.95) | -74.4 / -29.3 (0.98) | -75.5 / -25.6 (0.98) |
+| lift-after-release, lifted | -13.8 / -137.3 (0.09) | -8.7 / -137.7 (0.09) | -14.0 / -139.0 (0.08) | -7.6 / -136.5 (0.04) |
+| chord-together, strike | -33.4 / -20.2 (0.03) | -32.9 / -21.0 (0.01) | -43.9 / -27.3 (0.04) | -47.3 / -23.2 (0.03) |
+| chord-rolled, strike | -26.0 / -20.2 (0.03) | -20.8 / -21.0 (0.03) | -31.4 / -27.3 (0.03) | -27.3 / -23.2 (0.01) |
+
+Scripts: `strike-H-S` holds H and strikes S. `release-*` lets a key go 188 ms after the strike window starts and reads 150 to 330 ms later: `release-held` (48 held, 72 struck, 48 let go), `release-one-of-two` (48 and 36 held, 60 struck, 36 let go), `release-struck` (72 let go). `lift` strikes 72 under the damper pedal over held 48 and reads at the lift; `lift-after-release` also lets both keys go before the lift. `chord-*` holds 48, 52, 55 (struck together, or 100 ms apart) and strikes 72.
+
+Without the switch the native signal is -98 dB or lower at every strike and lower than -85 dB in every other window: the default resonators are inaudible.
+
+| Finding | Tag |
+|---|---|
+| One held key, one strike: native and LLE within 1.7 dB, `spec` 0.78 to 1.0 (Felt is the lowest). This reproduces section 10 | EMPIRICAL (run) |
+| Chords (C5 struck over C3, E3, G3): the firmware builds no voice, native builds them. Level differs by up to 24 dB and `spec` is 0.01 to 0.04 everywhere | EMPIRICAL (run) |
+| Pedal lift: LLE -73 to -78 dB (nothing), native -23 to -29 dB. The job builds nothing at the lift in the LLE | EMPIRICAL (run) |
+| Pedal lift after both keys were let go: the LLE has a signal at -8 to -14 dB, native none. Cause not traced | EMPIRICAL (run) |
+| Struck key let go: the LLE signal drops to -37 to -57 dB, native keeps -26 to -36 dB. Section 8's "releasing the struck key writes nothing" covers the job's gain writes only; whether the key's own release ends the voice is not traced | EMPIRICAL (run) |
+| A held key let go: the two differ (`spec` 0.05 to 0.76) | EMPIRICAL (run) |
+
+**Walk counts** (`--arm-count`, a run that ends before the strike or lift against the full run; White Grand, not committed as a test): calls of the level read `0xC00AEA3C` and of the partial sum `0xC00C06D4` added by the last event.
+
+| Script | Voices walked | Partial voices summed |
+|---|---:|---:|
+| `strike-48-72` | 111 | 1 |
+| `release-one-of-two` (second held key already struck over the first) | 109 | 1 |
+| `chord-rolled` | 3 | 0 |
+| `chord-together` | 1 | 0 |
+| `lift` | 1 | 0 |
+
+So the job meets a loud voice early and stops (section 7). The order is the steal priority built by `0xC003DDC0` from each voice's flags, age and level meter. It is not ported. Two held keys alone do not block the job, so no shortcut such as "no voices on chords" follows from these runs.
+
+**Cost of the switch** (one-off run, not committed, cloud VM, 48 kHz, 64-frame blocks, factory White Grand and Amber Upright, 14 keys struck in turn with and without the pedal): no allocation or free in `handle_midi` or `process_block`; engine load 22.0 to 26.0 % and 22.5 to 28.0 %; worst note-on 11 to 28 us and 9 to 16 us; the peak voice count rose from 24 to 64. EMPIRICAL.
 
 ## Implications
 
@@ -192,7 +246,7 @@ Not compared with the LLE: releases (section 8), the pedal lift (section 9), cho
 ## Follow-ups
 
 1. ~~The rebuild at the pedal lift~~ Ported (s9). Whether a sounding voice then decays at its rate word is not traced: the engine holds it.
-2. The reuse of quiet voices (s1) and the walk order (s10). Until then the engine adds voices on chords where the firmware adds none; both are needed before `--firmware-piano-resonance-voices` can be a default.
+2. The reuse of quiet voices (s1) and the walk order (s10). Until then the engine adds voices on chords and at the pedal lift where the firmware adds none (s11); needed before `--firmware-piano-resonance-voices` can be a default (bean `ns4-wlko`).
 3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
 5. ~~Add damper lift, sostenuto and struck-key release scenarios to the tool~~ Done (s8).

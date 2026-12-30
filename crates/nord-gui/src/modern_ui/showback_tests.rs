@@ -247,9 +247,10 @@ fn layer_init_shows_the_initialised_values() {
     g.state.synth_a_level = 0.3;
     g.state.synth_octave = 2;
     g.frame(vec![]);
-    // Init chips in painting order by x: Organ and Synth share the left column.
-    g.click("Init", 0);
+    // "Init" texts by x: first the program title in the top bar, then the Organ and Synth chips,
+    // which share the left column.
     g.click("Init", 1);
+    g.click("Init", 2);
     g.drain();
     assert_eq!(g.state.organ_a_level, 0.8);
     assert!(!g.state.organ_b_active && !g.state.organ_ui.close_mic);

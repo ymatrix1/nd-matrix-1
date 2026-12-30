@@ -40,8 +40,8 @@
 1 size crates/nord-gui/src/modern_ui/ladders.rs
 5 size crates/nord-gui/src/modern_ui/midi_learn_panel.rs
 6 widget crates/nord-gui/src/modern_ui/midi_learn_panel.rs
-11 size crates/nord-gui/src/modern_ui/mod.rs
-8 widget crates/nord-gui/src/modern_ui/mod.rs
+7 size crates/nord-gui/src/modern_ui/mod.rs
+6 widget crates/nord-gui/src/modern_ui/mod.rs
 4 size crates/nord-gui/src/modern_ui/overlays/appearance.rs
 3 widget crates/nord-gui/src/modern_ui/overlays/appearance.rs
 54 size crates/nord-gui/src/modern_ui/overlays/browser.rs
@@ -77,6 +77,8 @@
 7 size crates/nord-gui/src/modern_ui/shell/top_bar/output.rs
 2 widget crates/nord-gui/src/modern_ui/shell/top_bar/output.rs
 1 size crates/nord-gui/src/modern_ui/shortcuts.rs
+4 size crates/nord-gui/src/modern_ui/toast.rs
+2 widget crates/nord-gui/src/modern_ui/toast.rs
 2 colour crates/nord-gui/src/modern_ui/zone_rail.rs
 3 size crates/nord-gui/src/modern_ui/zone_rail.rs
 2 size crates/nord-gui/src/os_update_panel.rs

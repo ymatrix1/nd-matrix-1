@@ -1,5 +1,5 @@
 //! Frame-by-frame adapter around the firmware Amp drive stage ([`super::FwAmpDrive`], routine
-//! `0x1228CF`) with the real tables and the type words of `kAmpTypeNew` (opt-in).
+//! `0x1228CF`) with the real tables and the type words of `kAmpTypeNew` (`FirmwareFx::amp`, on by default; needs the OS update file, else `drive_fallback.rs` runs, D1371).
 //!
 //! The routine runs once per pass on `ctx[0x15] = 2` blocks of two stereo frames, so the stage
 //! collects 4 frames, processes them and releases them one block later: **latency 4 frames

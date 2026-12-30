@@ -62,6 +62,7 @@ mod midi_menu;
 mod midi_nrpn;
 mod midi_out;
 pub use block::{FxJob, BLOCK_MAX};
+mod knob_edit;
 mod mix;
 mod morph_clip;
 mod organ_modes;
