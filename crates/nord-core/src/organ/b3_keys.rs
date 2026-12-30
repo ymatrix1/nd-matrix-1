@@ -12,18 +12,35 @@
 /// Per-note ring amplitude `A` written by the ARM key-down at `DM 0x95122 + (note - 36)`, notes
 /// 36..115 (wheel `w` = note `w + 24`; the key-down reaches wheels 12..90, [`TOP_WHEEL`]).
 ///
-/// VERIFIED for the 44 wheels of [`A_CAPTURED_WHEELS`]: the first write of the key-down burst, a
-/// constant per wheel over 24 captured keys (`docs/research/data/keydown-b3-wheels.csv`,
-/// `docs/research/keydown-zones.md` section 6.2; `tests::captured_gains_are_the_first_write_weights_of_the_os_file`),
-/// rounded to 4 digits. Audited against `gen_weight(wheel + 12, 1)` from OS v1.66 `bank0_CODE.bin`
-/// (`0x27B7FC` `c`/`b`, `0x2B04D4` `curve`) by `tools/check_b3_tables.py`: 66/80 entries match
-/// within `6e-5` (the 44 captured plus 22 uncaptured wheels). EMPIRICAL for the other 14 entries
-/// (not changed here): 7 wheels (`13, 14, 15, 17, 18, 20, 22`) hold `gen_weight(wheel + 12, 2)`
-/// instead of `held = 1`; 6 wheels (`50, 58, 86, 87, 89, 90`) diverge from `held = 1` (largest:
-/// `w=89`, `0.6747` vs `0.5463`, `+0.1284`); `w=91` maps to index 103, past the 103-entry table.
+/// VERIFIED for wheels 12..=90 (79 of 80 entries): every entry matches `gen_weight(wheel + 12, 1)`
+/// from OS v1.66 `bank0_CODE.bin` (`0x27B7FC` `c`/`b`, `0x2B04D4` `curve`) rounded to 4 digits
+/// (checked within `6e-5` by `tools/check_b3_tables.py` and
+/// `tests::wheel_gains_match_gen_weight_for_wheels_12_to_90`). For the 44 wheels of
+/// [`A_CAPTURED_WHEELS`], this is also the first write of the key-down burst, a constant per wheel
+/// over 24 captured keys (`docs/research/data/keydown-b3-wheels.csv`,
+/// `docs/research/keydown-zones.md` section 6.2; `tests::captured_gains_are_the_first_write_weights_of_the_os_file`).
 /// Wheels that several footages fold onto get lower values on later writes (wheel 12: 0.5556,
 /// 0.5328, 0.5179); the first write is kept.
+///
+/// The last entry (`wheel = 91`, index 103) is kept at `0.6747` because it lies past the 103-entry
+/// `c`/`b` table (`0..=102`); the key-down fold stops at [`TOP_WHEEL`] (90).
+///
+/// Legacy opt-out (D2026): the previous table (7 `held = 2` entries and 6 divergent entries) is
+/// preserved in [`WHEEL_GAIN_LEGACY`], selectable via [`wheel_gain_table`] / [`wheel_gain`].
 pub const WHEEL_GAIN: [f32; 80] = [
+    0.5555, 0.5547, 0.5007, 0.5129, 0.4546, 0.4957, 0.4621, 0.4098, 0.4381, 0.3853, 0.4169, 0.4061,
+    0.3755, 0.3758, 0.3680, 0.3569, 0.3758, 0.3632, 0.3630, 0.3406, 0.3502, 0.3451, 0.3465, 0.3439,
+    0.2940, 0.2824, 0.2904, 0.3298, 0.2879, 0.4095, 0.3988, 0.3425, 0.3510, 0.3498, 0.3845, 0.3739,
+    0.3704, 0.3805, 0.3978, 0.3998, 0.3998, 0.4093, 0.3842, 0.4501, 0.4534, 0.4687, 0.5240, 0.4698,
+    0.5130, 0.5015, 0.5148, 0.5059, 0.5465, 0.4932, 0.5497, 0.6399, 0.5505, 0.5713, 0.5731, 0.5834,
+    0.4720, 0.7005, 0.5863, 0.7624, 0.6681, 0.5948, 0.4731, 0.6896, 0.6951, 0.7180, 0.7569, 0.7214,
+    0.6293, 0.6429, 0.6566, 0.6988, 0.6747, 0.5463, 0.6757, 0.6747,
+];
+
+/// Previous [`WHEEL_GAIN`] values kept as a D2026 legacy opt-out (66/80 matched
+/// `gen_weight(wheel + 12, 1)`; wheels `13, 14, 15, 17, 18, 20, 22` held `held = 2`; wheels
+/// `50, 58, 86, 87, 89, 90` diverged from `held = 1`; wheel `91` is past the 103-entry table).
+pub const WHEEL_GAIN_LEGACY: [f32; 80] = [
     0.5555, 0.5192, 0.4802, 0.4829, 0.4546, 0.4646, 0.4344, 0.4098, 0.4075, 0.3853, 0.3902, 0.4061,
     0.3755, 0.3758, 0.3680, 0.3569, 0.3758, 0.3632, 0.3630, 0.3406, 0.3502, 0.3451, 0.3465, 0.3439,
     0.2940, 0.2824, 0.2904, 0.3298, 0.2879, 0.4095, 0.3988, 0.3425, 0.3510, 0.3498, 0.3845, 0.3739,
@@ -32,6 +49,27 @@ pub const WHEEL_GAIN: [f32; 80] = [
     0.4720, 0.7005, 0.5863, 0.7624, 0.6681, 0.5948, 0.4731, 0.6896, 0.6951, 0.7180, 0.7569, 0.7214,
     0.6293, 0.6429, 0.5926, 0.6336, 0.6747, 0.6747, 0.6747, 0.6747,
 ];
+
+/// Local D2026 opt-out selector for the B3 wheel gain table.
+///
+/// Returns [`WHEEL_GAIN_LEGACY`] when `legacy` is `true`, otherwise the firmware-verified
+/// [`WHEEL_GAIN`]. Kept local to `b3_keys.rs` to avoid colliding with open PRs touching
+/// `render_opts.rs`.
+#[inline]
+pub const fn wheel_gain_table(legacy: bool) -> &'static [f32; 80] {
+    if legacy {
+        &WHEEL_GAIN_LEGACY
+    } else {
+        &WHEEL_GAIN
+    }
+}
+
+/// Look up the ring amplitude for `wheel` (`12..=91`), selecting [`WHEEL_GAIN_LEGACY`] when
+/// `legacy` is `true` (D2026 opt-out).
+#[inline]
+pub const fn wheel_gain(wheel: usize, legacy: bool) -> f32 {
+    wheel_gain_table(legacy)[wheel - 12]
+}
 
 /// Wheels (`note - 24`) whose [`WHEEL_GAIN`] entry is a captured ARM write (VERIFIED, see there).
 /// Check: `gain_table_matches_the_captured_first_writes`.
@@ -239,6 +277,45 @@ mod tests {
             let got = WHEEL_GAIN[usize::from(w) - 12];
             assert!((got - want).abs() < 6e-5, "wheel {w}: {got} {want}");
         }
+    }
+
+    /// All 79 in-range wheels (`12..=90`) match `gen_weight(wheel + 12, 1)` from the OS update
+    /// file (`bank0_CODE`), rounded to 4 digits; `w=91` (index 103) is outside the 103-entry table.
+    #[test]
+    fn wheel_gains_match_gen_weight_for_wheels_12_to_90() {
+        let Some(image) = crate::organ::b3_bass_fw::real_image() else {
+            return;
+        };
+        for w in 12..=90usize {
+            let word = crate::organ::b3_bass_alloc::gen_weight(&image.alloc, w + 12, 1);
+            let want = f32::from_bits(word);
+            let got = wheel_gain(w, false);
+            assert!((got - want).abs() < 6e-5, "wheel {w}: {got} {want}");
+        }
+    }
+
+    /// D2026 legacy opt-out returns the previous values for the 13 updated wheels and matches
+    /// `WHEEL_GAIN` everywhere else (including out-of-range `w=91`).
+    #[test]
+    fn wheel_gain_legacy_opt_out_preserves_previous_13_entries() {
+        let changed: [usize; 13] = [13, 14, 15, 17, 18, 20, 22, 50, 58, 86, 87, 89, 90];
+        let mut diffs = Vec::new();
+        for w in 12..=91usize {
+            let new = wheel_gain(w, false);
+            let old = wheel_gain(w, true);
+            assert_eq!(new, WHEEL_GAIN[w - 12]);
+            assert_eq!(old, WHEEL_GAIN_LEGACY[w - 12]);
+            if new.to_bits() != old.to_bits() {
+                diffs.push(w);
+            }
+        }
+        assert_eq!(diffs.as_slice(), &changed);
+        assert_eq!(wheel_gain(91, false), 0.6747);
+        assert_eq!(wheel_gain(91, true), 0.6747);
+        assert_eq!(wheel_gain(89, true), 0.6747);
+        assert_eq!(wheel_gain(89, false), 0.5463);
+        assert!(std::ptr::eq(wheel_gain_table(false), &WHEEL_GAIN));
+        assert!(std::ptr::eq(wheel_gain_table(true), &WHEEL_GAIN_LEGACY));
     }
 
     /// The fold against the window word the ARM key-down writes for every key and footage
