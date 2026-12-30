@@ -21,7 +21,7 @@ impl DelayUnit {
     /// delay, the master word `DM(0xB651A)` and the DAC doubling.
     ///
     /// VERIFIED (v1.66 LLE `boot_log.jsonl` and `FX/core1_sram.bin`,
-    /// `tools/verify_fx_drive_delay_bus.py`): exact IEEE-754 word values — synth `3.25`
+    /// `tools/verify_fx_drive_delay_bus.py`): exact IEEE-754 word values: synth `3.25`
     /// (`0x40500000`, FX1 rows 7..9), piano `2.5` (`0x40200000`, FX1 rows 5..6), organ `1.3`
     /// (via PNO1 boot mute sentinel `-0.05 * 1.3 = 0xBD851EB8` at `DM(0xB2FF0..1)`), and master
     /// `FX_MASTER_GAIN_WORD` (`0x3E3F1412` at FX1 `DM(0xB651A)`, error `0.0`).

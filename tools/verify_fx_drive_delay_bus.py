@@ -4,6 +4,9 @@
 Checks only derived facts (IEEE-754 word values, measured errors, byte-identity length, and
 boot-log installation counts); never stores raw firmware bytes or disassembly (D20, D128).
 
+The four gain words are read from the Rust constants (`level_chain.rs`,
+`organ/output_level.rs`, `piano/downstream.rs`).
+
 Checked items:
 - `fx/fw_delay_bus.rs`:
   - `SYNTH_POST_DELAY_WORD` (3.25 = 0x40500000) in FX core 1 `boot_log.jsonl` rows 7..9
@@ -27,9 +30,51 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+#: Rust constants under check, and the file that declares each.
+RUST_CONSTANTS = {
+    "SYNTH_POST_DELAY_WORD": "crates/nord-core/src/level_chain.rs",
+    "PIANO_POST_DELAY_WORD": "crates/nord-core/src/level_chain.rs",
+    "ORGAN_SECOND_GAIN_WORD": "crates/nord-core/src/organ/output_level.rs",
+    "FX_MASTER_GAIN_WORD": "crates/nord-core/src/piano/downstream.rs",
+}
+
+
+def parse_const(src: str, name: str) -> str:
+    """Return the literal of `const <name>: <type> = <literal>;` in Rust source."""
+    m = re.search(rf"const\s+{re.escape(name)}\s*:\s*\w+\s*=\s*([0-9A-Fa-fx_.]+)\s*;", src)
+    if not m:
+        raise ValueError(f"const {name} not found")
+    return m.group(1).replace("_", "")
+
+
+def f32_to_u32(value: float) -> int:
+    return struct.unpack(">I", struct.pack(">f", value))[0]
+
+
+def f32_from_u32(word: int) -> float:
+    return struct.unpack(">f", struct.pack(">I", word & 0xFFFFFFFF))[0]
+
+
+def rust_words(root: Path = ROOT) -> dict[str, int]:
+    """The 32-bit word of every constant in `RUST_CONSTANTS`, read from the Rust source."""
+    out: dict[str, int] = {}
+    for name, rel in RUST_CONSTANTS.items():
+        lit = parse_const((root / rel).read_text(encoding="utf-8"), name)
+        out[name] = int(lit, 16) if lit.startswith("0x") else f32_to_u32(float(lit))
+    return out
+
+
+RUST = rust_words()
+SYNTH_POST = (RUST["SYNTH_POST_DELAY_WORD"], f32_from_u32(RUST["SYNTH_POST_DELAY_WORD"]))
+PIANO_POST = (RUST["PIANO_POST_DELAY_WORD"], f32_from_u32(RUST["PIANO_POST_DELAY_WORD"]))
+ORGAN_SECOND = f32_from_u32(RUST["ORGAN_SECOND_GAIN_WORD"])
 
 #: Expected delay-bus gain words in FX core 1 `boot_log.jsonl` (chip, core, dm_addr -> expected).
 FX1_BOOT_WORDS: dict[int, tuple[str, int, float]] = {
@@ -43,30 +88,31 @@ FX1_BOOT_WORDS: dict[int, tuple[str, int, float]] = {
     0xC27AF: ("synth_pre_row3_r", 0x3E800000, 0.25),
     0xC27BD: ("synth_pre_row4_l", 0x3E800000, 0.25),
     0xC27BE: ("synth_pre_row4_r", 0x3E800000, 0.25),
-    0xC27CC: ("piano_post_row5_l", 0x40200000, 2.5),
-    0xC27CD: ("piano_post_row5_r", 0x40200000, 2.5),
-    0xC27DB: ("piano_post_row6_l", 0x40200000, 2.5),
-    0xC27DC: ("piano_post_row6_r", 0x40200000, 2.5),
-    0xC27EA: ("synth_post_row7_l", 0x40500000, 3.25),
-    0xC27EB: ("synth_post_row7_r", 0x40500000, 3.25),
-    0xC27F9: ("synth_post_row8_l", 0x40500000, 3.25),
-    0xC27FA: ("synth_post_row8_r", 0x40500000, 3.25),
-    0xC2808: ("synth_post_row9_l", 0x40500000, 3.25),
-    0xC2809: ("synth_post_row9_r", 0x40500000, 3.25),
+    0xC27CC: ("piano_post_row5_l", *PIANO_POST),
+    0xC27CD: ("piano_post_row5_r", *PIANO_POST),
+    0xC27DB: ("piano_post_row6_l", *PIANO_POST),
+    0xC27DC: ("piano_post_row6_r", *PIANO_POST),
+    0xC27EA: ("synth_post_row7_l", *SYNTH_POST),
+    0xC27EB: ("synth_post_row7_r", *SYNTH_POST),
+    0xC27F9: ("synth_post_row8_l", *SYNTH_POST),
+    0xC27FA: ("synth_post_row8_r", *SYNTH_POST),
+    0xC2808: ("synth_post_row9_l", *SYNTH_POST),
+    0xC2809: ("synth_post_row9_r", *SYNTH_POST),
 }
 
 #: Expected organ boot words in PNO core 1 `boot_log.jsonl`: mute sentinel (-0.05) * gain word.
 MUTE_SENTINEL = -0.05
+ORGAN_SECOND_BOOT = f32_to_u32(f32_from_u32(f32_to_u32(MUTE_SENTINEL)) * ORGAN_SECOND)
 PNO1_BOOT_WORDS: dict[int, tuple[str, int, float]] = {
     0xB2ECF: ("organ_chain_l", 0xBDA3D70B, 1.6),
     0xB2ED0: ("organ_chain_r", 0xBDA3D70B, 1.6),
-    0xB2FF0: ("organ_second_l", 0xBD851EB8, 1.3),
-    0xB2FF1: ("organ_second_r", 0xBD851EB8, 1.3),
+    0xB2FF0: ("organ_second_l", ORGAN_SECOND_BOOT, ORGAN_SECOND),
+    0xB2FF1: ("organ_second_r", ORGAN_SECOND_BOOT, ORGAN_SECOND),
 }
 
 #: FX core 1 master gain word `DM(0xB651A)`.
 FX_MASTER_DM_ADDR = 0xB651A
-FX_MASTER_GAIN_WORD = 0x3E3F1412
+FX_MASTER_GAIN_WORD = RUST["FX_MASTER_GAIN_WORD"]
 
 #: Clean-drive routine 16-bit VISA addresses in FX1, FX2, and PNO1 flat SRAM images.
 CLEAN_DRIVE_PCS = {
@@ -81,14 +127,7 @@ CLEAN_DRIVE_EXPECTED_COUNTS = {
     ("PNO", 1, 0x125371): 1,
 }
 
-DEFAULT_LLE_DIRS = (
-    Path(r"C:\dev\nord-stage-4-emulator\.reference\lle166"),
-    Path(__file__).resolve().parents[1] / ".reference" / "lle166",
-)
-
-
-def f32_from_u32(word: int) -> float:
-    return struct.unpack(">f", struct.pack(">I", word & 0xFFFFFFFF))[0]
+DEFAULT_LLE_DIRS = (ROOT / ".reference" / "lle166",)
 
 
 def dm_word_le(sram: bytes, dm_addr: int) -> int:

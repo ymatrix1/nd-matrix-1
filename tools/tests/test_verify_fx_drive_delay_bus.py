@@ -6,7 +6,7 @@ import json
 import struct
 from pathlib import Path
 
-import pytest
+import testskip
 import verify_fx_drive_delay_bus as mod
 
 
@@ -102,6 +102,16 @@ def test_verify_detects_mismatched_delay_word_and_prefix(tmp_path: Path) -> None
 def test_verify_all_against_local_lle166_if_present() -> None:
     lle_dir = mod.resolve_lle_dir(None)
     if lle_dir is None:
-        pytest.skip("local .reference/lle166 not present")
+        testskip.skip("needs the local .reference/lle166 files")
     results = mod.verify_all(lle_dir)
     assert all(r["ok"] for r in results), [r for r in results if not r["ok"]]
+
+
+def test_expected_words_follow_the_rust_constants() -> None:
+    assert mod.parse_const("const A: f32 = 3.25;", "A") == "3.25"
+    assert mod.parse_const("pub const B: u32 = 0x3E3F_1412;", "B") == "0x3E3F1412"
+    words = mod.rust_words()
+    assert mod.FX1_BOOT_WORDS[0xC27EA][1] == words["SYNTH_POST_DELAY_WORD"]
+    assert mod.FX1_BOOT_WORDS[0xC27CC][1] == words["PIANO_POST_DELAY_WORD"]
+    assert mod.PNO1_BOOT_WORDS[0xB2FF0][2] == mod.f32_from_u32(words["ORGAN_SECOND_GAIN_WORD"])
+    assert mod.FX_MASTER_GAIN_WORD == words["FX_MASTER_GAIN_WORD"]
