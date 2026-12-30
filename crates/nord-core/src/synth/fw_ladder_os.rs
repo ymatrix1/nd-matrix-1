@@ -6,8 +6,11 @@
 //! two half steps at `2 fs`. Each sub-step takes the words of its own rate `fs / length`, so the
 //! section pole stays at the cutoff. Summing the outputs of two ladders instead cancels near the
 //! cutoff, because their phases differ.
+//!
+//! Unequal sub-steps lose loop gain: without a correction the self oscillation of a resonant
+//! ladder stops inside the band (resonance 0.7 and 0.75), so both sub-steps scale `kf` up there.
 
-use super::fw_filter::{cutoff_to_r, TablePos, FW_CUTOFF_MAX_FRACTION};
+use super::fw_filter::{cutoff_to_r, TablePos, FW_CUTOFF_MAX_FRACTION, FW_TABLE_INDEX_MAX};
 use super::fw_ladder::{LadderCoefs, SubStep};
 
 /// Width of the cutoff band (fraction of the host sample rate), ending at
@@ -21,6 +24,29 @@ pub const FW_LADDER_OS_FADE_WIDTH: f32 = 0.04;
 ///
 /// ASSUMED: guard that keeps the rate of the second sub-step finite.
 const SPLIT_MIN: f32 = 1e-4;
+
+/// Extra loop gain in the middle of the band, as a fraction of `kf`, at a high resonance.
+///
+/// EMPIRICAL: fitted to the small signal growth per host sample of the linearised two-step loop
+/// (spectral radius, resonance 0.68 to 1.0, hosts 22.05 to 47 kHz), so that it is nowhere in the
+/// band under its value at the lower end; 0.13 leaves a resonance of 0.66, which does not
+/// oscillate at either end, without oscillation (test
+/// `the_band_keeps_the_self_oscillation_of_a_resonant_ladder`). Not compared with hardware.
+pub const FW_LADDER_OS_KF_BOOST: f32 = 0.13;
+
+/// Resonance over which [`FW_LADDER_OS_KF_BOOST`] comes in: none at `0.5` and below, all of it
+/// from `0.7`.
+///
+/// ASSUMED: the ladder starts to oscillate between 0.66 and 0.68.
+const BOOST_RESONANCE: (f32, f32) = (0.5, 0.7);
+
+/// `kf` scale of both sub-steps at the split `m`: `1` at both ends of the band.
+fn kf_boost(m: f32, pos: TablePos) -> f32 {
+    let res = (pos.idx as f32 + pos.fr) / FW_TABLE_INDEX_MAX as f32;
+    let (lo, hi) = BOOST_RESONANCE;
+    let amount = ((res - lo) / (hi - lo)).clamp(0.0, 1.0);
+    1.0 + FW_LADDER_OS_KF_BOOST * amount * 4.0 * m * (1.0 - m)
+}
 
 /// How far the sample is split for `cutoff_hz` on a host of `fs`, `0..1`.
 fn split(cutoff_hz: f32, fs: f32) -> f32 {
@@ -55,8 +81,14 @@ pub(super) fn coefs(
     }
     let first = sub_step(cutoff_hz, pos, fs, 1.0 - 0.5 * m);
     let second = sub_step(cutoff_hz, pos, fs, 0.5 * m);
+    // the second sub-step takes the first one's `kf` (`FwLadder::process_split`)
+    let kf = first.kf * kf_boost(m, pos);
     (
-        LadderCoefs { split: m, ..first },
+        LadderCoefs {
+            split: m,
+            kf,
+            ..first
+        },
         SubStep {
             a: second.a,
             b: second.b,
@@ -165,5 +197,68 @@ mod tests {
         }
         let peak = (0..200).fold(0.0_f32, |m, _| m.max(run(&mut f, 0.0, &top).abs()));
         assert!(peak < 1e-4, "{peak}");
+    }
+
+    /// Peak of the free ringing about `after` samples past an impulse.
+    fn ringing(co: &(LadderCoefs, SubStep), after: usize) -> f32 {
+        let mut f = FwLadder::default();
+        run(&mut f, 0.5, co);
+        for _ in 0..after {
+            run(&mut f, 0.0, co);
+        }
+        (0..2_000).fold(0.0_f32, |m, _| m.max(run(&mut f, 0.0, co).abs()))
+    }
+
+    #[test]
+    fn the_band_keeps_the_self_oscillation_of_a_resonant_ladder() {
+        for res in [0.7, 0.75, 0.8, 0.9, 1.0] {
+            let pos = TablePos::from_resonance(res);
+            let mut cut = 19_845.0;
+            while cut <= 21_620.0 {
+                let level = ringing(&coefs(cut, pos, FS, true), 3 * 44_100);
+                assert!(level > 0.02, "res {res} cutoff {cut}: {level}");
+                cut += 25.0;
+            }
+        }
+        // a resonance that dies at both ends still dies in the band
+        let pos = TablePos::from_resonance(0.66);
+        for cut in [19_845.0, 20_300.0, 20_727.0, 21_168.0, 21_609.0] {
+            let level = ringing(&coefs(cut, pos, FS, true), 3 * 44_100);
+            assert!(level < 0.02, "cutoff {cut}: {level}");
+        }
+    }
+
+    #[test]
+    fn the_loop_gain_correction_is_nothing_at_low_resonance_and_at_the_band_ends() {
+        let low = TablePos::from_resonance(0.5);
+        let high = TablePos::from_resonance(0.9);
+        for m in [0.0, 0.25, 0.5, 1.0] {
+            assert_eq!(kf_boost(m, low), 1.0);
+        }
+        assert_eq!(kf_boost(0.0, high), 1.0);
+        assert_eq!(kf_boost(1.0, high), 1.0);
+        assert!((kf_boost(0.5, high) - 1.0 - FW_LADDER_OS_KF_BOOST).abs() < 1e-6);
+    }
+
+    /// A resonant ladder moves with its cutoff (the worst 20 Hz step is about 6 dB, resonance 0.7).
+    /// Without the loop gain correction it stopped ringing inside the band: a 34 dB step.
+    #[test]
+    fn a_resonant_sweep_through_the_band_has_no_dropout() {
+        for res in [0.7, 0.75, 0.8, 0.9, 1.0] {
+            let pos = TablePos::from_resonance(res);
+            for tone in [12_000.0, 21_500.0] {
+                let mut last = level(&coefs(19_700.0, pos, FS, true), tone);
+                let mut cut = 19_700.0;
+                while cut < 21_800.0 {
+                    cut += 20.0;
+                    let now = level(&coefs(cut, pos, FS, true), tone);
+                    assert!(
+                        (now - last).abs() < 7.0,
+                        "res {res} tone {tone} cutoff {cut}: {last:.2} -> {now:.2} dB"
+                    );
+                    last = now;
+                }
+            }
+        }
     }
 }

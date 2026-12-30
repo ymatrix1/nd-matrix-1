@@ -39,3 +39,5 @@ parent: ns4-4qrk
 State at main `48c07c6b`: open PR #1995. ScissorSplit Whl at 44.1 kHz stays over 3 dB by default; #1995 does not close that box.
 
 2026-12-28/29 (pull request 1995): the threshold step is replaced by one ladder whose sample is split into two unequal sub-steps over `(0.45..0.49) fs` (`synth/fw_ladder_os.rs`, test `sweeping_the_cutoff_through_the_band_has_no_step`). Still opt-in: the D22 guard and the factory bank re-census need the local bank, and a resonance rise remains inside the band ([synth-engine](../docs/specs/synth-engine.md) 4.1).
+
+2026-12-30 (pull request 1995): the split stopped self oscillation inside the band at resonance 0.7 and 0.75; both sub-steps now scale `kf` there (`FW_LADDER_OS_KF_BOOST`, EMPIRICAL; test `the_band_keeps_the_self_oscillation_of_a_resonant_ladder`).
