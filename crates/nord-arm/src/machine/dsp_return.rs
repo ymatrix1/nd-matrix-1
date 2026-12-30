@@ -1,10 +1,9 @@
 //! DSP to ARM return channel: the three SPI read routines answered natively
 //! (`tools/arm_dsp_return.py`).
 //!
-//! Layers, first hit wins: SY idle voice mask, the DM shadow of every word the ARM itself sent,
-//! then 0. The live-chip and initial-image layers of the Python module are NOT ported: `nord-lle`
-//! (`ns4-lle5`) installs this source as is, and a live read needs a synchronous call into a DSP
-//! node that its tick order (ARM first, DSP after) cannot give (`docs/specs/lle-engine.md`).
+//! Layers, first hit wins: the SY voice masks, the DM shadow of every word the ARM itself sent,
+//! the live layer when on (`dsp_live.rs`: copied from the cores after each tick, so not a
+//! synchronous read), then 0. The initial-image layer of the Python module is not ported.
 
 use super::dsp_live::LiveWords;
 use super::flash_dev::{FlashDevice, BANK1, BANK2, BANK_WORDS};
@@ -126,9 +125,10 @@ impl Default for DspReturn {
     }
 }
 
-/// `(core, DM word)` of a DSP address as the ARM sends it (PNO/ORG alias, bit 23 = core 2).
+/// `(core, DM word)` of a DSP address as the ARM sends it (FX, PNO and ORG alias, bit 23 =
+/// core 2). The same alias routes the ARM's writes (`nord_lle::route`).
 pub fn resolve(chip: u32, address: u32) -> (u32, u32) {
-    if (0x2800_0000..0x2C00_0000).contains(&address) && (chip == 1 || chip == 2) {
+    if (0x2800_0000..0x2C00_0000).contains(&address) && chip <= 2 {
         return (
             if address & 0x80_0000 != 0 { 2 } else { 1 },
             (address & 0x7F_FFFF) >> 2,
@@ -446,6 +446,27 @@ impl Machine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_alias_names_a_core_of_fx_pno_and_org_and_nothing_else() {
+        // FX (comm 0) reads at `0xC01151B4` (OS v1.66) use the same alias as PNO and ORG
+        assert_eq!(resolve(0, 0x282C_0564), (1, 0xB_0159));
+        assert_eq!(resolve(0, 0x28AC_0564), (2, 0xB_0159));
+        assert_eq!(resolve(1, 0x2830_7770), (1, 0xC_1DDC));
+        assert_eq!(resolve(2, 0x28B0_7770), (2, 0xC_1DDC));
+        assert_eq!(resolve(3, 0x2830_7770), (0, 0x2830_7770), "SY: plain");
+        assert_eq!(resolve(0, 0x9_2196), (0, 0x9_2196), "below the alias");
+    }
+
+    #[test]
+    fn a_live_read_of_an_fx_word_is_wanted_from_its_core() {
+        let mut r = DspReturn {
+            live: Some(LiveWords::default()),
+            ..DspReturn::default()
+        };
+        r.read(0, 0x282C_0564, &mut [0u32]);
+        assert_eq!(r.live.as_ref().unwrap().wanted(), [(0, 1, 0xB_0159)]);
+    }
 
     #[test]
     fn the_word_read_hook_answers_from_the_shadow_and_returns_to_the_caller() {

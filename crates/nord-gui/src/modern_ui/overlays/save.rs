@@ -8,7 +8,7 @@ use crate::modern_ui::program_store;
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::tokens;
 use crate::modern_ui::theme::{self, accent_piano, text_muted};
-use crate::modern_ui::widgets::{close_icon_button, gradient_primary_button, modern_select};
+use crate::modern_ui::widgets::{dialog_header, gradient_primary_button, modern_select};
 use crate::panel::Stage4PanelState;
 use egui::{Stroke, Vec2};
 
@@ -62,19 +62,14 @@ pub fn render_save_modal(
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                let heading = if let Some(id) = &modern.save_target_id {
+            let heading = if let Some(id) = &modern.save_target_id {
                     format!("Save / Edit Preset ({id})")
                 } else {
                     "Save / Create Preset".to_string()
                 };
-                ui.label(egui::RichText::new(heading).size(12.5).strong());
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if close_icon_button(ui).clicked() {
-                        open = false;
-                    }
-                });
-            });
+            if dialog_header(ui, &heading) {
+                open = false;
+            }
             ui.separator();
             ui.label(
                 egui::RichText::new("PRESET NAME")

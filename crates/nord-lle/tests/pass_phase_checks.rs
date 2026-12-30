@@ -104,3 +104,81 @@ fn every_compare_value_is_the_first_buffer_of_a_receive_ring() {
         assert_ne!(other.addr, ping);
     }
 }
+
+/// Repeats the `sharc-pass --lane` Vox run on `PNO core 1` (`docs/research/pno-full-pass.md` s1,
+/// s4): every pass writes `2 * FRAMES_PER_PASS` words `[L0, R0, L1, R1]` behind `DM(0xB015B)`
+/// (set 2, pair 0) with two distinct time frames per pass.
+#[test]
+fn pno_core_1_writes_two_distinct_frames_per_pass() {
+    use nord_sharc::audio_clock::FRAMES_PER_PASS;
+    use nord_sharc::runner::live_presets::{boot_core, pno_preset};
+    use nord_sharc::runner::msg::{deliver, parse_script};
+    use nord_sharc::runner::pass::{run_pass, PassConfig, PassEnd};
+    use nord_sharc::runner::periph_run::PeriphOpts;
+
+    let Some(sram) = file("PNO/core1_sram.bin") else {
+        return;
+    };
+    let preset = pno_preset();
+    let mut core = boot_core(&sram, &preset, &PeriphOpts::default()).expect("boot PNO core 1");
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/research/data");
+    for name in [
+        "pno-pass-install-vox.script",
+        "pno-pass-vox-weights-c4e4g4.script",
+    ] {
+        let text = std::fs::read_to_string(data.join(name)).expect(name);
+        for m in parse_script(&text).expect("script") {
+            deliver(&mut core, 0, &m).expect("deliver");
+        }
+    }
+    let _ = core.dm_write(0x9_5B42, 1.0f32.to_bits());
+    let cfg = PassConfig {
+        idle_pc: preset.idle_pc,
+        trigger: preset.trigger,
+        max_steps: 200_000,
+        irq: preset.irq,
+    };
+    core.set_window_log(Some(0x0A20_0000..0x0A30_0000));
+    let mut distinct_pairs = 0;
+    let mut non_zero_frames = 0;
+    for p in 0..80 {
+        let _ = core.dm_write(0xB_0158, if p % 2 == 0 { 0x28AC_01E0 } else { 0x28AC_0000 });
+        let r = run_pass(&mut core, &cfg);
+        assert_eq!(r.end, PassEnd::Idle, "pass {p}");
+        let ptr = core.dm_read(0xB_015B).expect("set 2 pointer");
+        let next_ptr = core.dm_read(0xB_015C).expect("set 3 pointer");
+        assert!(ptr >= 0x0A20_0000, "unexpected window ptr {ptr:#x}");
+        // Three stereo pairs per set: a 4-frame pass would widen this stride past 12 words.
+        assert_eq!(
+            next_ptr.wrapping_sub(ptr),
+            3 * 2 * FRAMES_PER_PASS,
+            "pass {p}: set 2 stride ({ptr:#x} -> {next_ptr:#x})"
+        );
+        let mut words = [0u32; 4];
+        let mut hits = [0u32; 4];
+        for (a, v) in core.take_window_writes() {
+            if let Some(off) = a.checked_sub(ptr).filter(|&o| o < 2 * FRAMES_PER_PASS) {
+                words[off as usize] = v;
+                hits[off as usize] += 1;
+            }
+        }
+        assert_eq!(
+            hits,
+            [1, 1, 1, 1],
+            "pass {p}: pair 0 words must each be written exactly once"
+        );
+        let f0 = (words[0], words[1]);
+        let f1 = (words[2], words[3]);
+        if f0 != (0, 0) && f1 != (0, 0) {
+            non_zero_frames += 1;
+            if f0 != f1 {
+                distinct_pairs += 1;
+            }
+        }
+    }
+    assert!(non_zero_frames > 10, "non_zero_frames={non_zero_frames}");
+    assert!(
+        distinct_pairs > 10,
+        "expected two distinct frames per pass, got {distinct_pairs}"
+    );
+}

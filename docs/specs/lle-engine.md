@@ -58,7 +58,7 @@ Nodes are registered by `(comm, core)`; a missing image just leaves its messages
 
 ## DSP to ARM return path (`ns4-nds8`)
 
-The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is opt-in and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
+The three SPI read routines are answered inside `Machine` (`install_dsp_return`, installed by `Arm0`): layer 1 the SY idle voice mask, layer 2 the shadow of every word the ARM itself sent (`DspReturn::observe`, fed by `drain_messages_into`), else 0. The live-chip layer is off in the library, on by default in `lle_engine_run`, and one tick late (below). **Not ported:** the initial-image layer, and a synchronous read from inside the ARM hook (the engine runs the ARM first and the DSP afterwards).
 
 ### SY sample chain from the library flash (opt-in)
 
@@ -84,20 +84,21 @@ The golden `sy-key` scenario uses the same chain (`golden/fw`).
 
 Checked on OS v1.68 (8,000 ticks, one note): the last mask read is `0x00FFFFFFFFFFFFFF` (all 56 voices idle), no bit rose, and every digest equals the run without the switch. That run has no sample voice, so a voice going busy and idle again has **not** been observed on real images; it needs a program with a SAMPLE layer and `--sample`.
 
-### Live layer for words only the DSP writes (opt-in)
+### Live layer for words only the DSP writes (on by default in `lle_engine_run`)
 
-`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, `lle_engine_run --live-return`, default off, D1493). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and reads that name no core (FX) are not served. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
+`LleEngine::set_live_return` (`live_return.rs`, `nord_arm::machine::dsp_live`, D1493). Off in the library and `lle_golden`; `lle_engine_run` turns it on whenever it has a booted ARM with a known OS, and `NS4_LLE_LIVE_RETURN=0` opts out ([D2033](../decisions/D2033-the-lle-run-answers-dsp-reads-by-default.md), [lle-dsp-read-back-default](../research/lle-dsp-read-back-default.md)). Every word the ARM reads and has never written is remembered; after each tick's passes it is copied from the core that owns `(comm, core)`. The ARM's own writes win, the SY voice masks are left to their model, and FX reads resolve to their core through the same `0x28000000` alias as PNO and ORG. At most 256 words. The first read of a word still reads 0, and a poll inside one tick sees no change.
 
-The census oracle (`tools/lle_full_census.py`) passes `--live-return` to every run that binds a piano (`NS4_LLE_LIVE_RETURN=0` opts out), so its key-up reads the SMP voice meters ([lle-live-return-piano-keyup](../research/lle-live-return-piano-keyup.md)).
+The census oracle (`tools/lle_full_census.py`) gets the layer from that default and also passes `--live-return` to every run that binds a piano (`NS4_LLE_LIVE_RETURN=0` opts out of both), so its key-up reads the SMP voice meters ([lle-live-return-piano-keyup](../research/lle-live-return-piano-keyup.md)).
 
 | Read | Status |
 |---|---|
 | SMP voice meters, `DM(0x92772..)` | served and fetched from tick 0; the piano key-up follows them (v1.66, VERIFIED by run) |
 | Master Clock position, PNO core 1 `DM(0xB0164, 0xB0168)` | served; on v1.68 it gives the same digest as the hand listed `--master-clock` feed (8,000 ticks, one note) |
-| Note-on peeks `DM(0xC1DDC..F)` (PNO core 2, ORG core 1 and 2) | served by the rule; not observed (needs a program with sound) |
+| Note-on peeks `DM(0xC1DDC..F)` (PNO core 2, ORG core 1 and 2) | served by the rule; read in an `Acoustic Guitar` run (v1.66) |
 | SY idle mask | message model, plus the rising bits of `--sy-voice-free` |
 | SY release mask | message model: the bit is set on PREPARE. The real timing needs ARM and SY interleaved inside a tick; not built |
 | SMP piano voice status word | the sound bind hook (`StatusReady`); not observed here |
+| SMP voice gain `F15` of the 114 records, `DM(0x92848 + 54 k + 15)` | fetched from tick 0, since the timed-ramp piano release reads it once at the key release (v1.66, [lle-ramp-release-read](../research/lle-ramp-release-read.md)) |
 | GPIO lines the DSP drives | echo of the ARM's writes (`SysBus`), no DSP model |
 
 The one-word read routine moves with the OS: `0xC0011B60` (v1.66), `0xC0011BCC` (v1.68). Before this change `--master-clock` hooked the v1.66 address on v1.68 and did nothing.
@@ -398,7 +399,7 @@ The lane tap sits before the layer level: a lane gap is not a gain error, and th
 
 ## Firmware routing of the tone chips into the FX cores (D482, D1106, D1751)
 
-`lle_engine_run --fx-routing firmware` (`nord_lle::fw_route`, `LleEngine::set_fw_routing`) replaces `load::default_routes` for the FX input. It is the default when the images carry every chip of the plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`, `--synth-tap`, `--no-arm`); otherwise the run keeps `assumed` and says why (`lle_engine_run/routing.rs`). `--fx-routing assumed` opts out and gives the former digests. The library default (`load::default_routes`, pinned by `tests/default_digest.rs`) and `lle_golden` are unchanged ([lle-fx-defaults](../research/lle-fx-defaults.md) s4).
+`lle_engine_run --fx-routing firmware` (`nord_lle::fw_route`, `LleEngine::set_fw_routing`) replaces `load::default_routes` for the FX input. It is the default when the images carry every chip of the plan and no option needs the assumed routes (`--smp-bus-tap`, `--fx-to-rotary`, `--synth-tap`, `--no-arm`); otherwise the run keeps `assumed` and says why (`lle_engine_run/routing.rs`). `--fx-routing assumed` opts out and gives the former digests. The library default (`load::default_routes`, pinned by `tests/default_digest.rs`) and `lle_golden` are unchanged ([lle-fx-defaults](../research/lle-fx-defaults.md) s4). `NS4_LLE_PNO_TO_ORG=1` (opt-in, default off) additionally forwards `PNO SPORT1A` (`PNO2 DM(0xB00C8)` / `0xC00C8`, 20 words per half) to `ORG SPORT3B` (`ORG1` and `ORG2 DM(0xB00C8)` / `0xC00C8`), matching the hardware path ([dsp-port-topology](../research/dsp-port-topology.md) s3, s4).
 
 | Item | Rule | Status |
 |---|---|---|
@@ -439,6 +440,6 @@ It is refused together with core aliases and strip transmits. `BusNode::detach_i
 | Error bound | flat within 0.01 dB to `0.437 m` (19 kHz at 48 kHz); images and aliases of that band at least 80 dB down; a tone above `0.5 m` at least 80 dB down | EMPIRICAL (`resample.rs` tests at 22.05 to 192 kHz) |
 | Delay | `taps / 2` input frames, 1.1 ms when up-converting | |
 
-The master level word `DM(0xB6518)` and the analog stage (dBu per DAC fraction) are not covered here (bean `ns4-lla8`).
+The Master Level pot (logical input 0 of the ARM0 host, `nord-lle::panel_analog`) writes `(v / 127)^2` to FX core 1 `DM(0xB6518)` (`crates/nord-lle/tests/panel_analog_fw.rs`, v1.66); there is no power-up default, so the word is 0 until a volume event. The DAC part and analog stage (dBu per DAC fraction) remain open in OQ45 e (bean `ns4-lla8`). OQ20 `2^31` stays `ASSUMED`.
 
 Allocations: `tests/engine_no_alloc.rs` covers a warmed-up `process_block` over the scripted ARM. `tests/arm0_no_alloc.rs` covers it with the real `Arm0` on synthetic ARM code (stale-page re-decodes, DSP port messages, a page first run after the warm-up): 0 allocator calls on the default `Baseline` ARM tier. The superblock ARM tier still allocates when it builds traces, and the engine is 30x to 60x slower than real time ([lle-live-backend](../research/lle-live-backend.md)), so it belongs on a worker thread, never in an audio callback.

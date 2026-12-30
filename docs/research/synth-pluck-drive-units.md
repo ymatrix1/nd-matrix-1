@@ -73,20 +73,6 @@ With Unison off the h1 of all three notes of the chord is within 1 dB of the LLE
 
 384 programs, one note (60, velocity 110), `--synth-filter-drive --synth-fw-cutoff --synth-unison-sync`, before against after: no failure, no NaN, no newly clipping program; 12 programs move more than 0.5 dB RMS, the largest `PineScape Synth` -5.4 and `ZigZag Arp J3` -3.6 dB (not compared with the LLE). Default renders do not move: the change is inside `--synth-filter-drive`.
 
-## Implications
-
-- Candidates for the default flip: `--synth-settled-rates`, `--synth-unison-weights` (both in pull request 1314), `--synth-fw-cutoff`, `--synth-filter-drive`, `--synth-unison-sync`.
-- `--synth-fw-cutoff` and `--synth-unison-sync` were not changed here; the 17 clip guard of D22 failed for the former ([synth-fw-cutoff](synth-fw-cutoff.md)) and was not re-run.
-
-## Follow-ups
-
-- In a chord the LLE's B4 beats less under Unison 1 than the same key alone (-11 against -18 dB at 200 ms); native follows the single key.
-- SUPER on LP24 (section 4).
-- Samples (unchanged). FM and WAVE drive input: section 7.
-- FM Cloud Whl layer A: the FM source spectrum differs from the LLE (section 7).
-- The LLE attack rises about 1 dB over the first 100 ms of a static tone; native 0.2 dB.
-- No hardware recording.
-
 ## 7. FM and WAVE Drive steps (2026-12-29)
 
 Checked at `main` `abb9d22e`, OS v1.66, release build. `tools/synth_drive_units.py`: layer A alone, its two Drive bits set to 0..3, effects off, note 60, velocity 100, 50 to 250 ms. Data [synth-drive-units-fm-wave.csv](data/synth-drive-units-fm-wave.csv). Level is dB over the same side's Drive 0 (Drive 1 / 2 / 3). `EMPIRICAL`, one run each.
@@ -105,7 +91,22 @@ Checked at `main` `abb9d22e`, OS v1.66, release build. `tools/synth_drive_units.
 - FM Cloud Whl differs by 23 dB in h2 already at Drive 0, so it is not the Drive. Its level steps are within 0.6 dB. The source difference is not traced.
 
 ```bash
+W=/path/outside/the/repository  # holds vendor audio and programs: never inside the checkout
 export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
-uv run python tools/synth_drive_units.py --work W --lle-dir DIR --out docs/research/data/synth-drive-units-fm-wave.csv \
+uv run python tools/synth_drive_units.py --work "$W" --lle-dir DIR --out docs/research/data/synth-drive-units-fm-wave.csv \
   --program Bank_F__Dreamy_Syn_Tines --program Bank_B__Dyn_FM_Keys --program Bank_B__FM_Cloud_Whl
 ```
+
+## Implications
+
+- Candidates for the default flip: `--synth-settled-rates`, `--synth-unison-weights` (both in pull request 1314), `--synth-fw-cutoff`, `--synth-filter-drive`, `--synth-unison-sync`.
+- `--synth-fw-cutoff` and `--synth-unison-sync` were not changed here; the 17 clip guard of D22 failed for the former ([synth-fw-cutoff](synth-fw-cutoff.md)) and was not re-run.
+
+## Follow-ups
+
+- In a chord the LLE's B4 beats less under Unison 1 than the same key alone (-11 against -18 dB at 200 ms); native follows the single key.
+- SUPER on LP24 (section 4).
+- Samples (unchanged). FM and WAVE drive input: section 7.
+- FM Cloud Whl layer A: the FM source spectrum differs from the LLE (section 7).
+- The LLE attack rises about 1 dB over the first 100 ms of a static tone; native 0.2 dB.
+- No hardware recording.

@@ -51,7 +51,7 @@ Both records name the buffer `0xC0458`, which the delay rewrites with dry plus r
 
 Opt-in `FirmwareFx::delay_fb_space` (`--fx-delay-fb-space`), `fx/fw_delay_space.rs`: the table of s1 on the delay output, delays scaled to the host rate, the engine's effect on the repeats skipped. The engine's own `SPACE` is two all-passes at 0.55 inside the loop (ASSUMED). Factory use: `SPACE` 10 programs, variation 12 ([data/fx-usage-census.csv](data/fx-usage-census.csv)). Off by default.
 
-Limits: at a host rate other than 43,402 or 86,805 Hz the delays round to whole frames; organ layers keep the engine path; the delay's feedback all-pass words that change with the type are not ported.
+Limits: at a host rate other than 43,402 or 86,805 Hz the delays round to whole frames; organ layers keep the engine path; the delay words that change with the type are opt-in ([fx-delay-fb-type-words](fx-delay-fb-type-words.md)).
 
 ## Default (D1592, 2026-12-26)
 

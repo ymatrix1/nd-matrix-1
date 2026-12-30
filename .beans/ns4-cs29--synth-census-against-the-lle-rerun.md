@@ -24,3 +24,5 @@ Code and default changes.
 
 ## Summary of Changes
 [census-synth-2026-12-29](../docs/research/census-synth-2026-12-29.md) and its data.
+
+Review follow-up: reproduction commands keep the work directory outside the repository, section order, and the wording of the `cause` counts and the paired subset.

@@ -6,13 +6,13 @@
 
 ## 1. Short answer
 
-The extra voices play **other zones of the same sample**, pitched to the same note. Which zones, how wide and how loud the centre is are stored in the sample's `\0map` chunk; only the detune is fixed.
+The extra voices play **other zones of the same sample**, pitched to the same note. Which zones, how wide, the detune words (ASSUMED `raw * 25 * 100 / 65536` cents from `0x508`) and how loud the centre is are stored in the sample's `\0map` chunk.
 
-| Setting | Voices | Pan (L, R) | Detune, cents |
+| Setting | Voices | Pan (L, R) | Default detune, cents (`0, 15, 40`) |
 |---|---|---|---|
 | 1 | own zone, first neighbour | `(s, w)`, `(w, s)` | 0, 0 |
-| 2 | the same | the same | `+0.573`, `-0.573` |
-| 3 | own zone, first, second neighbour | `(g, g)`, `(s, w)`, `(w, s)` | 0, `+1.525`, `-1.525` |
+| 2 | the same | the same | `+0.5722`, `-0.5722` (former fixed `0.573`) |
+| 3 | own zone, first, second neighbour | `(g, g)`, `(s, w)`, `(w, s)` | 0, `+1.5259`, `-1.5259` (former fixed `1.525`) |
 
 `s = sqrt((1 + W) / 2)`, `w = sqrt((1 - W) / 2)`, `W` the sample's width at that setting (`0 .. 1`). Without Unison the voice has `(1, 1)`.
 
@@ -23,6 +23,7 @@ Offsets into the `\0map` chunk payload (version 21).
 | Offset | Size | Meaning |
 |---|---|---|
 | `6 + 10 k + 6` | 4 | keys `a, b, c, d` for key `k` |
+| `0x508` | 6 | three `u16 BE` detune words for settings 1, 2, 3 (`raw * 25 * 100 / 65536` cents; ASSUMED, manual ARM disassembly) |
 | `0x510` | 3 | width in percent at settings 1, 2, 3 |
 | `0x51D` | 3 | centre gain `g` at setting 3, `2^20` = 1.0 |
 
@@ -51,7 +52,7 @@ python3 tools/sample_unison_check.py target/sample_pitch/cases.jsonl target/lled
 | neighbour rule over every key from 36 to 96, setting 3 | 61 of 61 on 2 samples | VERIFIED |
 | pan against the width byte, setting 1 | 81 factory samples, pairs `sqrt(.85, .15)`, `sqrt(.9, .1)`, `sqrt(.8, .2)`, `sqrt(.5, .5)` | VERIFIED |
 | width per setting | 7 samples with different bytes | VERIFIED |
-| detune is the same whatever the width | 10 samples; the one of width 0 has none | VERIFIED; the tie to width 0 is one sample |
+| detune matches `0, 15, 40` on the tested samples | 10 samples; the one of width 0 has none; non-default `0x508` words remain ASSUMED until an LLE check | VERIFIED for defaults; ASSUMED for custom `0x508` words |
 | the same 3 samples held under Legato (up, down, past the ladder's ends, coarse `-7`) and Poly with coarse `+7` / `-5`: zones and pan of the slot's key, pitch of every voice | 81 of 81 as predicted (216 of 216 with the rows above) | VERIFIED |
 
 Re-run 2026-12-26: `Acoustic Guitar` 33 of 33 as predicted. With the width 0 factory sample `Swing Big Band Soft Cls` bound as a stand-in, settings 1 to 3 give the same detune (none added), but under held Legato several zones differ from the prediction (for example 54 for a predicted 53 on 48 to 53); not traced.
@@ -64,9 +65,8 @@ With `--sample-unison-fw` (on top of the default firmware pitch; `synth/sample_u
 
 | ASSUMED | Why |
 |---|---|
-| A slot change fades the old voices out linearly over 10 ms, also when only the neighbour zones change | the firmware's fade was not measured |
-| After the change each voice is as far past its new zone's start (the Fast Atk start included) as it was past the old one | the four slots start together at note on; the positions across a change were not read |
-| The first word of the pan pair is the left channel; a stereo zone takes it on its left channel | the harness does not tell the channels apart |
+| A slot change under Unison uses the ramp and the silent slot positions of a plain voice | measured on plain voices only ([synth-sample-slot-fade](synth-sample-slot-fade.md)) |
+| A stereo zone takes the first word of the pan pair on its left channel | the pan word order is measured ([synth-sample-slot-fade](synth-sample-slot-fade.md)); stereo zones were not told apart |
 | A Unison change while a note sounds falls back to the old copies for that note | not measured |
 
 `--synth-unison-gain` still scales the voices. `--synth-unison-weights` does not touch sample layers, as before.
@@ -78,5 +78,4 @@ With `--sample-unison-fw` (on top of the default firmware pitch; `synth/sample_u
 
 ## Follow-ups
 
-- Which of the two pan words is the left output.
 - FM Unison was already ported (`--synth-fm-unison`); it was not measured again here.

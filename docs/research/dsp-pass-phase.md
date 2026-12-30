@@ -43,10 +43,10 @@ One **period** is one ring half: one tone pass, one FX pass ([fx-unit-rates](fx-
 |---|---|---|
 | Tone chip to FX chip hop | 2 periods from the start of the producing pass to the start of the consuming pass (4 frames at 43,402 Hz, 92 us) | derived, on the ring alignment ASSUMED |
 | Tone pass start to DAC | 3 periods (6 frames, 138 us) | the same |
-| Phase of FX against tone passes | each chip's pass starts when a half of its own transmit ring ends (SEC source 94 or 90, [dsp-port-topology](dsp-port-topology.md)); with one frame clock the starts coincide, and no pass can see the other's result of the same period | ASSUMED (one frame clock: the DAI routing is not decoded, OQ105) |
+| Phase of FX against tone passes | each chip's pass starts when a half of its own transmit ring ends (SEC source 94 or 90, [dsp-port-topology](dsp-port-topology.md)); the DAI decode (s6.1 there) confirms FX core 1's `PCG0_B` drives one 20-slot TDM clock/FS and every TDM port on FX, PNO and ORG takes a single clock/FS pin pair. The PCB net connecting FX `PB01`/`PB02` to FX `PB16`/`PB15`, PNO `PB01`/`PB02` and ORG `PB01`/`PB02` is still inferred (OQ105) | VERIFIED per-chip routing; PCB net ASSUMED |
 | `AudioBus` and the firmware routing | one tick per hop: the FX pass reads the newest transmit half, about one period early. A constant delay, not a change of the signal | stays ASSUMED as a simplification |
 
-FX core 1's `SPORT3A`, the ring whose interrupt starts its pass, has halves of 40 words where the strips have 80. A pass rate of one per 80 word half then needs `SPORT3A` to run at half the strip frame rate, or two interrupts per strip half. Which one is not derived (OQ105).
+FX core 1's `SPORT3A`, the ring whose interrupt starts its pass, carries the PRU0 delay lines out ([lle-pru-delay](lle-pru-delay.md) s1): two 20-word slots per 40-word half, one slot per DSP frame of a 2-frame tone pass, on the same `PCG0_B` TDM clock as the strips.
 
 ## 3. Gains
 
@@ -68,7 +68,7 @@ The bus carries stereo frames, so it cannot express the strips; `fw_route` does,
 
 ## 5. The pass-input words `0xB0078` and `0xB00C8`
 
-`runner/system.rs` re-stores them in the standalone harness. In the LLE engine the firmware routing writes the SY frame into `0xB0078`. `0xB00C8` is filled by the `SPORT3B` ring of ORG core 1, which by word count pairs with FX `SPORT2B`, the To Rotary bus that `rotary_loop` also reads (ASSUMED pairing). The stub changes no value, so it adds no error of its own; what the engine lacks is the content of that ring. In one Smooth Lead run of 8,000 ticks the FX `SPORT2B` source words and `0xB00C8` / `0xC00C8` of ORG core 1 were zero throughout (EMPIRICAL, `lle_engine_run --probe`), so the error is zero for a program with no layer on To Rotary and is not bounded for one with it.
+`runner/system.rs` re-stores them in the standalone harness. In the LLE engine the firmware routing writes the SY frame into `0xB0078`. `0xB00C8` is filled by the `SPORT3B` ring of ORG core 1, which is fed by **`PNO SPORT1A`** (core 2 `DM(0xB00C8)` x 2, written by `PNO core 1` via `DM(0xB0159)`/`DM(0xB015A)` = `0x0A2B00C8` / `+0x12`), **not** by `FX SPORT2B` (`EMPIRICAL`, board net `ASSUMED`, [dsp-port-topology](dsp-port-topology.md) s3, s4). To Rotary plays no part: the missing feed affects any program with active `ORG` synth voices. Opt-in `NS4_LLE_PNO_TO_ORG=1` forwards `PNO2 DM(0xB00C8)` / `0xC00C8` into `ORG1`/`ORG2`; on `12dB Sweep` (36-note chord, `--fx-reverb off`, no To Rotary) it moves `host` RMS by -0.45 dB (`0.060208` -> `0.057136`, `dsp-port-topology.md` s4).
 
 ## 6. The rings over the SPORT DMA model (`ns4-sp0r`)
 
