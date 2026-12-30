@@ -152,6 +152,7 @@ impl EditorState {
             visuals_initialized: false,
         };
         if let Some(path) = super::prefs::user_prefs_path() {
+            st.modern.system_dark = nord_gui::modern_ui::system_theme::detect();
             super::prefs::restore(&mut st, path);
         }
         // What opened here is not the user's choice, so it is not written to the project.
