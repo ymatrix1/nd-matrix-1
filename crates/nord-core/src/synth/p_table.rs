@@ -246,14 +246,11 @@ const fn row(gain: f32, shape: f32, cutoff_scale: f32) -> PBlock {
     }
 }
 
-/// Pure Saw row. VERIFIED oracle relative gain (`tools/check_p_table.py`,
-/// `docs/research/data/synth-osc-gain-oracle.csv`): at unison 0 the saw-anchored level matches
-/// `0.4 * median(needed_row_gain)` within `-0.05 dB` (`n=3`, `P[16] = 0.25` in
-/// `docs/research/data/synth-p-words.csv`). EMPIRICAL: absolute anchor gain 0.4 (not on the ORG
-/// stream; RMS delta +0.4 dB on `filter_bank`, A:75, band pass, velocity 100; `phat_3osc` +1.0 dB
-/// hold-out) and cutoff factor 0.85 from the laser-zap saw (LP24, best 0.8 to 0.9). The earlier
-/// disagreement with `filter_bank` (best 1.25 as a saw factor) is carried by the band pass type
-/// factor of [`type_cutoff_scale`] instead. `docs/research/synth-validation.md` sections 4 and 7.
+/// Pure Saw row. EMPIRICAL: gain 0.4 (RMS delta +0.4 dB on `filter_bank`, A:75, band pass,
+/// velocity 100; `phat_3osc` +1.0 dB hold-out) and cutoff factor 0.85 from the laser-zap saw
+/// (LP24, best 0.8 to 0.9). The earlier disagreement with `filter_bank` (best 1.25 as a saw
+/// factor) is carried by the band pass type factor of [`type_cutoff_scale`] instead.
+/// `docs/research/synth-validation.md` sections 4 and 7.
 const SAW: PBlock = row(0.4, 0.5, 0.85);
 /// Pure Square row. VERIFIED against `type 3` (square) `P[16] = 0.175` (`0.700` of saw,
 /// `tools/check_p_table.py`): `0.27 / 0.4 = 0.675` (`-0.32 dB`; oracle unison-0 `n=3` matches

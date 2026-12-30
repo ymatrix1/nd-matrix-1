@@ -38,3 +38,13 @@ def test_check_all_passes_on_repo_data() -> None:
     assert any("pulse 10%" in n for n in notes)
     assert any("oracle divergence shapesq" in n for n in notes)
     assert any("oracle divergence super" in n for n in notes)
+
+
+def test_changed_match_arm_is_reported(tmp_path) -> None:
+    src = cpt.P_TABLE_RS.read_text(encoding="utf-8")
+    arm = "(0, 2) => Self::PureSaw"
+    assert arm in src
+    mutated = tmp_path / "p_table.rs"
+    mutated.write_text(src.replace(arm, "(0, 2) => Self::Noise"), encoding="utf-8")
+    errors, _ = cpt.check_all(p_table_path=mutated)
+    assert "from_category_wave(0, 2) is Noise, expected PureSaw" in errors

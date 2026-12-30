@@ -97,6 +97,32 @@ def parse_enum_stage_docs(src: str) -> dict[str, str]:
     return docs
 
 
+def parse_category_wave_arms(src: str) -> list[tuple[int, set[int] | None, str]]:
+    """Match arms of `PWave::from_category_wave` as (category, waves or None for `_`, variant)."""
+    body = re.search(
+        r"fn from_category_wave\b.*?match \(category, wave\) \{(.*?)\n\s*_ =>", src, re.S
+    )
+    if not body:
+        raise ValueError("from_category_wave match not found")
+    arms: list[tuple[int, set[int] | None, str]] = []
+    for cat, pat, variant in re.findall(r"\((\d+),\s*([^)]+)\)\s*=>\s*Self::(\w+)", body.group(1)):
+        waves: set[int] | None = None
+        if pat.strip() != "_":
+            waves = set()
+            for alt in pat.split("|"):
+                lo, _, hi = alt.strip().partition("..=")
+                waves.update(range(int(lo), int(hi or lo) + 1))
+        arms.append((int(cat), waves, variant))
+    return arms
+
+
+def variant_of(arms: list[tuple[int, set[int] | None, str]], cat: int, wave: int) -> str:
+    for c, waves, variant in arms:
+        if c == cat and (waves is None or wave in waves):
+            return variant
+    return "Other"
+
+
 def load_wave_types(path: Path) -> dict[tuple[int, int], tuple[int, str]]:
     out: dict[tuple[int, int], tuple[int, str]] = {}
     with path.open(newline="", encoding="utf-8") as f:
@@ -141,7 +167,11 @@ def check_all(
     oracle = load_oracle_unison0(oracle_path)
 
     # 1. Stage mapping checks.
+    arms = parse_category_wave_arms(src)
     for variant, cat, wave, expected_stage in EXPECTED_STAGES:
+        got = variant_of(arms, cat, wave)
+        if got != variant:
+            errors.append(f"from_category_wave({cat}, {wave}) is {got}, expected {variant}")
         actual = wave_types.get((cat, wave))
         if actual is None:
             errors.append(f"missing ({cat}, {wave}) in synth-wave-types.csv for {variant}")
