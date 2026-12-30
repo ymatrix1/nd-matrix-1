@@ -48,6 +48,8 @@ pub struct ProgramRouting {
     pub kb_zone: [u8; 7],
     /// Synth layer A, B, C SUSTPED bits of the program (`cbin::synth_sustain`).
     pub synth_sustain: [bool; 3],
+    /// Organ layer A, B SUSTPED bits of the program.
+    pub organ_sustain: [bool; 2],
     /// GLOBAL effect flags of the program (`cbin::program_flags`).
     pub global_fx: crate::cbin::program_flags::GlobalFxFlags,
     /// KB Hold and pitch stick switches of the program (`cbin::program_perf`).
@@ -90,6 +92,7 @@ impl Default for ProgramRouting {
             legacy_masks: [0; 2],
             kb_zone: kb_zone::default_codes(),
             synth_sustain: crate::cbin::synth_sustain::default_flags(),
+            organ_sustain: [false; 2],
             global_fx: Default::default(),
             performance: Default::default(),
             split_active: [false; 3],
@@ -185,6 +188,7 @@ impl Stage4Engine {
             legacy_masks: [self.scene.scene_1_mask, self.scene.scene_2_mask],
             kb_zone: prog.global.kb_zone,
             synth_sustain: prog.global.synth_sustain,
+            organ_sustain: [prog.organ.sustain_enable_a, prog.organ.sustain_enable_b],
             global_fx: prog.global.global_fx,
             performance: prog.global.performance,
             split_active: std::array::from_fn(|i| {
@@ -195,6 +199,7 @@ impl Stage4Engine {
             self.pedals.sustped[4..7].copy_from_slice(&prog.global.synth_sustain);
             self.release_unsustained_synth_notes();
         }
+        self.load_organ_sustain();
         self.apply_program_buses(prog.global.audio_bus);
         self.apply_program_extern(prog.global.extern_layers);
         self.apply_program_panel(prog.global.panel);

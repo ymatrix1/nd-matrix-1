@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-30T21:00:00Z
+updated_at: 2026-12-30T22:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -71,4 +71,9 @@ State at main `48c07c6b`: partial. Full return path, SMP refill, allocation free
 
 - Criterion 1 ticked: one `LleEngine` runs ARM0, the five images, the return path (SY masks, ARM shadow, live layer) and the SMP refill on the real v1.66 images (`tests/process_block_fw_no_alloc.rs`, `tests/smp_refill_fw.rs`). Left as limits, not as missing parts: the live layer is off in the library (on in `lle_engine_run`), one tick late, one watched `.npno` (`ns4-s2pn`), images read from a directory and not from the OS update file.
 - Criterion 2 stays unticked. Done: `process_block` makes no allocator call on the real images, baseline ARM and interpreter DSP, with the routes `lle_engine_run` uses for a piano program; the ARM warning text is off inside blocks. Left: the superblock ARM tiers (8,000 to 11,400 calls per 5,120 frames, the plugin's live engine uses them), more than 64 new ARM code pages, the DMA wire, core aliases and other opt-in routes, DSP threads.
+
+## 2026-12-30: superblock re-layout loop
+
+- A re-laid trace was laid out again every 64 entries, for ever. It now keeps its layout: superblock ARM `process_block` goes from 8,000 to 11,400 allocator calls per 5,120 frames to 94 to 402, same digests ([lle-live-backend](../docs/research/lle-live-backend.md)).
+- Criterion 2 stays unticked: a trace built for code that gets hot later still allocates. Zero needs pre-allocated trace storage in `nord-arm`, or the baseline ARM tier inside blocks (in the runs measured it was not slower).
 

@@ -55,7 +55,10 @@ fn interpolate(points: &[(u8, i16)], at: u8) -> i16 {
     i16::try_from((2 * sum + span).div_euclid(2 * span)).unwrap_or(0)
 }
 
-/// `X` at `velocity` (1..=127): swept value, else interpolated (EMPIRICAL between sweep points).
+/// `X` at `velocity` (1..=127): swept value, else interpolated (EMPIRICAL between sweep points:
+/// across the 48 unswept velocities, linear interpolation differs from the OS v1.66 table at 20
+/// points by at most 2 `X` steps = 4 attenuation steps ≈ 0.40 dB; measured by
+/// `tools/verify_piano_pedal_clock_sync.py`).
 pub fn x_at(velocity: u8) -> i16 {
     interpolate(&X_SWEEP, velocity)
 }
@@ -88,6 +91,8 @@ pub fn note_amplitude_q23(
 }
 
 /// `X` by velocity (curve 11, zone 1), identical for the three sounds swept; 79 velocities.
+/// VERIFIED: all 79 entries match the OS v1.66 `bank0_CODE.bin` velocity curve (`r8` table,
+/// `curve11`, zone 1 `(c, d) = (0x13, 0x00)`) with 0 error (`tools/verify_piano_pedal_clock_sync.py`).
 pub const X_SWEEP: [(u8, i16); 79] = [
     (1, 170),
     (3, 166),

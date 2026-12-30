@@ -215,6 +215,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     // D325: the firmware LP24 / HP24 pair is the default in both modes; the opt-out turns it off in
     // both. After `--legacy-fx-ports`, whose `o.fx == DEFAULT` test the opt-out would otherwise fail.
+    if has("--legacy-organ-sustain-pedal") {
+        o.legacy_organ_sustain_pedal = true;
+    }
     if has("--legacy-clean-drive") {
         o.fx.clean_drive = false;
     }

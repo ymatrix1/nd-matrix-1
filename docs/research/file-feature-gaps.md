@@ -41,7 +41,7 @@ How to read the counts:
 | 23 | FM, SHAPE saw, WAVE stand-ins | 25, 20, 12 | `ns4-fg17` |
 | 24 | Pitch stick routing and bend range ignored | 21 (synth), 14 (piano) | `ns4-fg06` |
 | 25 | Sample Unison (vibrato, glide and legato are default since [D1769](../decisions/D1769-firmware-sample-pitch-and-loop-default.md)) | 17 | `ns4-fg18` |
-| 26 | Organ SUSTPED not decoded | 11 (sounding layers) | `ns4-fg09` |
+| 26 | Organ SUSTPED not decoded (closed: applied at a program load, [organ-sustped](organ-sustped.md)) | 11 (sounding layers) | `ns4-fg09` |
 | 27 | Leslie stop mode, angles, mic distance, stop preset | 9, 9, 4, 3 | `ns4-fg10` |
 | 28 | Amp cabinet on synth layers, To Rotary | 7, 2 | `ns4-fg21` |
 | 29 | KB Hold ignored | 3 | `ns4-khld` |
@@ -57,7 +57,7 @@ Not counted in programs: preset references (`ns4-fg12`), `Settings.ns4t` (`ns4-f
 | Format | Field | Cat | Evidence | Programs |
 |---|---|---|---|---|
 | `.ns4t` | System, sound and output settings load ([settings-file](settings-file.md)); MIDI and pedal settings are printed by `ns4_settings.py` only | c | `cbin/settings_file.rs` | 1 file |
-| `.ns4p`, `.ns4l` | Organ SUSTPED, layer block bit +16 (A at organ 160, B at 408) `*`; engine default is off | a | `cbin/organ_preset.rs`, `engine/pedals.rs` | 11 sounding (18 stored) |
+| `.ns4p`, `.ns4l` | Organ SUSTPED, layer block bit +16 (A at organ 160, B at 408); applied at a program load since [organ-sustped](organ-sustped.md) | a | `cbin/organ_preset.rs`, `engine/pedals.rs` | 11 sounding (18 stored) |
 | `.ns4p`, `.ns4o` | Leslie mic distance (organ bit 119), stop preset (115..118), rotor and horn angle (99..112), stop mode (122) and current speed (123..129) `*`. The engine uses the obsolete speed at 81..82 | a | `cbin/organ_preset.rs` | 4, 3, 9, 9 |
 | `.ns4p` | Audio routing bus per program, global 294..311: decoded, applied in Per Program mode and stored ([program-recall-fields](program-recall-fields.md)) | read | `cbin/audio_routing.rs` | 126 differ from the commonest value |
 | `.ns4p` | Preset position, name hash and layer count, global 50..281: decoded ([program-preset-refs](program-preset-refs.md)), no screen shows them | c | `cbin/preset_refs.rs` | SynA 175, SynB 116, SynC 84, PnoA 65, Org 32, PnoB 27 |

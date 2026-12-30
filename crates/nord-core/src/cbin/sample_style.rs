@@ -47,8 +47,12 @@ const AMP_VELOCITY: usize = 3;
 const VIBRATO_RATE: usize = 7;
 /// Amp release knob of the 92-byte record, byte `+79` (first of three values).
 ///
-/// EMPIRICAL: 149 of 213 layers (70.0 %) store this release knob, same check as above. The
-/// lower rate is the most edited envelope stage; the ARM reader is not traced (OQ77).
+/// VERIFIED (offset and law): OS v1.66 `bank0_CODE.bin` parser copy `0xC01D2988` maps `sty` byte
+/// `+79` to object `+0x224` and apply routine `0xC01C1ACC` writes `(n - 64) << 24` to block
+/// `+0x1F4` (bytes `+80`/`+81` to `+0x1FC`/`+0x204`), checked by `tools/sty_parse_map.py`,
+/// `tools/sty_apply_map.py`, and `tests::release_byte_offset_and_law_match_arm_maps`, max err 0.
+/// EMPIRICAL (preset choice): 149 of 213 factory SAMPLES layers (70.0 %) store this release
+/// knob (`tools/sample_style_decode.py`); misses are programmer edits.
 const RELEASE: usize = 79;
 /// Extension flag of the 108-byte (library 4.2) record, byte `+95`.
 ///
@@ -268,5 +272,32 @@ mod tests {
         let s = SampleStyle::parse(&c).unwrap();
         assert_eq!((s.amp_velocity, s.release_knob), (3, 127));
         assert_eq!(s.vibrato_rate_raw, 127);
+    }
+
+    #[test]
+    fn release_byte_offset_and_law_match_arm_maps() {
+        let parse_csv = include_str!("../../../../docs/research/data/sty-parse-map.csv");
+        let parsed: Vec<&str> = parse_csv
+            .lines()
+            .filter(|l| l.starts_with(&format!("{RELEASE},")))
+            .collect();
+        assert_eq!(parsed.len(), 1);
+        assert!(
+            parsed[0].starts_with(&format!("{RELEASE},0x224,")),
+            "{}",
+            parsed[0]
+        );
+
+        let apply_csv = include_str!("../../../../docs/research/data/sty-apply-map.csv");
+        let applied: Vec<&str> = apply_csv
+            .lines()
+            .filter(|l| l.split(',').nth(1) == Some(&RELEASE.to_string()))
+            .collect();
+        assert_eq!(applied.len(), 4);
+        for row in applied {
+            let cols: Vec<&str> = row.split(',').collect();
+            assert_eq!(cols[3], "0x1f4", "{row}");
+            assert_eq!(cols[5], "(n-64)<<24", "{row}");
+        }
     }
 }

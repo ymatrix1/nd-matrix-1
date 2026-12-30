@@ -359,10 +359,11 @@ def test_the_program_pitch_stick_is_no_longer_a_gap():
     assert "fx.global_flags" in found
 
 
-def test_pan_drive_and_extra_voice_rules():
+def test_pan_drive_and_piano_class_rules():
     s = synth(pan=-4.0, filter_drive=3.0)
     assert {"synth.layer_pan", "synth.filter.drive_off"} <= keys(record("synth_a", synth_a=s))
     rec = record("piano_a", piano_a=piano(category="Electric", string_res=True))
-    assert {"piano.extra_voice", "piano.type_gating"} <= keys(rec)
+    # the extra first voice is muted by default since D1486: no gap
+    assert "piano.type_gating" in keys(rec) and "piano.extra_voice" not in keys(rec)
     rec["sounds"]["piano_a_class"] = 7
-    assert "piano.harpsichord_touch" in keys(rec) and "piano.extra_voice" not in keys(rec)
+    assert "piano.harpsichord_touch" in keys(rec)

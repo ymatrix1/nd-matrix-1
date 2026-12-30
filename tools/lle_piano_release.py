@@ -8,6 +8,9 @@ level itself is compared after removing the median gap of the run (the LLE host 
 `--mixed` keeps every entry with a piano, also those with organ, synth or sample layers or a
 second piano (the LLE binds one piano sound, so a second one is missing on that side).
 
+`--hold-ticks N` holds the note N ticks instead and measures the level along it (`decay_curve`,
+`HOLD_SETS`): the switches that change a held note rather than its release.
+
 Variants are the native release switches (`SETS`); `summary.compare` counts the programs each moves
 closer to or further from the LLE than the default, by more than `MOVED_DB`. The shaped release
 reads its tables from the user's OS update file: name it in `NS4_WAVE_TABLES`.
@@ -44,6 +47,14 @@ SETS = {
     "both": ["--firmware-piano-release-time", "--firmware-piano-shaped-release"],
     "unison": ["--piano-unison-fw"],
 }
+#: Variants of a `--hold-ticks` run.
+HOLD_SETS = {
+    "default": [],
+    "extra_mute": ["--firmware-piano-extra-mute"],
+    "slew": ["--piano-slew-fw"],
+}
+#: Level under the first window below which held curves are not told apart.
+HOLD_FLOOR_DB = -40.0
 #: Spans of the release curve compared with the LLE, ms after the note off.
 SPANS = {"0_180ms": (0, 180), "100_300ms": (100, 300), "300_600ms": (300, 600)}
 #: Level under the held level below which the curves are not told apart.
@@ -151,6 +162,46 @@ def summarize(rows: list[dict], sides: list[str]) -> dict:
     return out
 
 
+def decay_curve(x: np.ndarray, on: int, off: int, rate: int = RATE) -> list[float] | None:
+    """Level of every 100 ms of the held note, in dB over its second 100 ms (the first holds the
+    attack). `None` when the note is silent there."""
+    step = int(0.1 * rate)
+    levels = [level_db(x[k : k + step]) for k in range(on + step, off - step + 1, step)]
+    if not levels or levels[0] <= FLOOR_DB:
+        return None
+    return [round(v - levels[0], 2) for v in levels]
+
+
+def decay_gap(a: list[float], b: list[float]) -> float:
+    """Mean absolute gap of two held curves, floored at `HOLD_FLOOR_DB`."""
+    n = min(len(a), len(b))
+    x, y = (np.maximum(np.asarray(c[:n]), HOLD_FLOOR_DB) for c in (a, b))
+    return float(np.mean(np.abs(x - y)))
+
+
+def held_report(rows: list[dict], sides: list[str]) -> dict:
+    """Per variant: median and mean held gap to the LLE, programs within 0.5 dB and over 1 dB,
+    and those moved closer or further than the default by more than 0.5 dB."""
+    got = [r for r in rows if r.get("lle") and all(r.get(s) for s in sides)]
+    if not got:
+        return {}
+    base = [decay_gap(r["default"], r["lle"]) for r in got]
+    out = {}
+    for side in sides:
+        gaps = [decay_gap(r[side], r["lle"]) for r in got]
+        moved = [g - b for g, b in zip(gaps, base, strict=True)]
+        out[side] = {
+            "median": round(statistics.median(gaps), 2),
+            "mean": round(statistics.mean(gaps), 2),
+            "within_0.5db": sum(g <= 0.5 for g in gaps),
+            "over_1db": sum(g > 1.0 for g in gaps),
+            "closer": sum(m < -0.5 for m in moved),
+            "further": sum(m > 0.5 for m in moved),
+            "n": len(got),
+        }
+    return out
+
+
 def selected(row: dict, mixed: bool) -> bool:
     """Whether an entry of the census index is measured: piano only on layer A, or with `mixed`
     every entry with a piano."""
@@ -168,15 +219,44 @@ def measure_file(path: Path) -> tuple[dict | None, list[float] | None, dict | No
     return release_shape(x, off), release_curve(x, off), onset(x, on, off)
 
 
+def report_held(a, base: Path, index: list[dict], ran: list[bool]) -> int:  # pragma: no cover
+    def curve(path: Path) -> list[float] | None:
+        x = audio.read_wav(path)
+        on, off = (round(len(x) * t / census.TICKS) for t in (census.NOTE_ON, census.NOTE_OFF))
+        return decay_curve(x, on, off)
+
+    rows, failed = [], []
+    for row, ok in zip(index, ran, strict=True):
+        slug = row["slug"]
+        if not ok:
+            failed.append(slug)
+            continue
+        out = {"program": slug, "lle": curve(census.paths(base, slug, "dry")[0])}
+        for name in HOLD_SETS:
+            out[name] = curve(a.work / name / "native" / f"{slug}.dry.wav")
+        rows.append(out)
+    summary = held_report(rows, list(HOLD_SETS))
+    result = {"summary": summary, "failed": failed, "rows": rows}
+    a.json.write_text(json.dumps(result, indent=1) + "\n")
+    print(json.dumps(summary, indent=1), f"\nfailed: {len(failed)}")
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firmware
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     for name in ("bin", "lle-dir", "backup", "entries", "work", "json"):
         ap.add_argument(f"--{name}", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--mixed", action="store_true")
+    ap.add_argument("--hold-ticks", type=int)
     a = ap.parse_args(argv)
     census.TICKS = TICKS
-    for name, flags in SETS.items():
+    sets = SETS
+    if a.hold_ticks:
+        census.NOTE_OFF = census.NOTE_ON + a.hold_ticks
+        census.TICKS = census.NOTE_OFF + 1500
+        sets = HOLD_SETS
+    for name, flags in sets.items():
         cmd = census.native_command(
             a.bin / "lle_census_native", a.backup, a.work / name, a.jobs, a.entries
         )
@@ -193,6 +273,8 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
 
     with ThreadPoolExecutor(a.jobs) as pool:
         ran = list(pool.map(oracle, index))
+    if a.hold_ticks:
+        return report_held(a, base, index, ran)
     rows, failed = [], []
     for row, ok in zip(index, ran, strict=True):
         slug = row["slug"]

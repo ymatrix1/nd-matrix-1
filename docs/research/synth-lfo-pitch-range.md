@@ -26,7 +26,7 @@ One plain layer (PURE oscillator of `Dual Gates`, filter off, LFO amount 0.5), n
 | Saw | 0.4 / 6.9 | -7.7 / 4.3 | 0.6 / 6.4 |
 | Saw down | 0.2 / 7.4 | -7.5 / 7.1 | 0.5 / 7.9 |
 
-The LFO does run in the LLE: `DM(0xC00C8)` and `DM(0xC1E37)` advance with the ticks. This corrects the "no running LFO" line of [synth-lfo-output](synth-lfo-output.md). The phase of the two engines at note-on was not compared.
+With the census flags (`--keep-boot-ports --fx-routing firmware`) the LFO runs in the LLE: `DM(0xC00C8)` and `DM(0xC1E37)` advance with the ticks. This corrects the "no running LFO" line of [synth-lfo-output](synth-lfo-output.md). The phase of the two engines at note-on was not compared.
 
 ## In the engine
 

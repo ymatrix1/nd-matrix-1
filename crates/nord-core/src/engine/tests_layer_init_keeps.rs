@@ -145,6 +145,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         fx_defaults_reset7: true,
         fx_idle_skip: true,
         synth_sustain_pedal: true,
+        legacy_organ_sustain_pedal: true,
         synth_noise_row_oracle: true,
         amp_path: Some(true),
         legacy_pump: true,

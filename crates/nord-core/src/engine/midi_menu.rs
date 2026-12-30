@@ -5,13 +5,16 @@
 //! All settings are global (not per program) and apply to the Global channel. The defaults keep the
 //! engine exactly as it was before the menu was modelled (`tests_midix::defaults_are_inert`).
 //!
-//! Provenance: the entries, choices, and the groups of controllers behind Ctrl and Dev (Dev =
-//! Pitch Bend, Mod Wheel, Aftertouch, Sustain, Control, Swell, Volume) are `EMPIRICAL` (manual
-//! p.62, not compared with firmware). `ctrl: Send & Receive` as the engine default is a deliberate deviation from the
-//! hardware default `Off` (`ASSUMED`): the engine has always accepted panel CCs on the Global
-//! channel, and the menu model carries the same default so a reset does not break that. The
-//! Triple Pedal CCs 66 / 67 are filed under Dev (`ASSUMED`, they are pedals). NRPN decoding stores
-//! the last parameter / value pair but has no parameter map yet (`docs/OPEN-QUESTIONS.md`).
+//! Provenance: `MidiMode` menu order (`Off`, `Send`, `Receive`, `Send & Receive`) and the OS
+//! v1.66 parameter ranges/defaults (`Edt_Sys_kMIDI*`, including `Edt_Sys_kMIDIFilterCtrl = 3`
+//! `Send & Receive`; only the obsolete `Edt_Sys_kMIDIFilterCC_obsolete` defaulted to `0`) are
+//! `VERIFIED` against `bank0_CODE.bin` table `0xC02B65CC` and `docs/research/arm-edit-params.csv`
+//! by `tools/verify_midi_menu_pedal_jack.py`. The groups of controllers behind Ctrl and Dev (Dev =
+//! Pitch Bend, Mod Wheel, Aftertouch, Sustain, Control, Swell, Volume) remain `EMPIRICAL` (manual
+//! p.62, not traced in the firmware filter routine). The Triple Pedal CCs 66 / 67 are filed under
+//! Dev (`ASSUMED`: `docs/research/pedals-firmware.md` confirms they dispatch to pedal event class
+//! `0xC0576030`, but whether `Edt_Sys_kMIDIFilterDev` gates them is not traced). NRPN decoding
+//! stores the last parameter / value pair but has no parameter map yet (`docs/OPEN-QUESTIONS.md`).
 
 use super::*;
 
