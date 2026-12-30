@@ -13,7 +13,7 @@ Tags follow `.agents/rules/provenance-in-code.md`.
 | Field | 7 bits per layer (`.ns4p` file bit 3111, then every 31 bits), two's complement, -60 to 60, 0 is centre. The converter prints it as `raw / 127` | VERIFIED (run, s2) |
 | Law | `left = (1 - x)(1 + x / 3)`, `right = (1 + x)(1 - x / 3)`, `x = pan / 60`: the ARM words `DM(0xC1390 / 0xC1391)` at all 120 positions | VERIFIED (test `the_gains_equal_the_captured_arm_words`, LLE run s2) |
 | Engine before | The pan was decoded and ignored | VERIFIED (code) |
-| Port | `--synth-layer-pan`, default off then (on since section 4). Gains on the layer voice sum, ahead of its effects | ASSUMED (placement) |
+| Port | `--synth-layer-pan`, default off then (on since section 4). Gains on the layer voice sum, ahead of its effects | VERIFIED (placement, s5) |
 
 This corrects finding 3 of [lle-synth-layer-gain-path](lle-synth-layer-gain-path.md) ("there is no layer pan"). That run edited the `pan` key of the JSON, which `ns4 convert` does not write back into a program, so the two files were identical and nothing was tested.
 
@@ -62,7 +62,7 @@ The 39 factory programs with a non-zero pan field, native on `main` against nati
 | effects off | 6.1 / 1.8 | 14 / 4 | 19 / 3 |
 | effects on | 2.5 / 1.6 | 4 / 3 | 12 / 5 |
 
-`PWM Pan Pad` goes from -28.9 to -0.1 dB, `Newschool Old J3` from -29.8 to -1.6. The pan is on by default, `--legacy-synth-layer-pan` turns it off. The placement ahead of the layer effects stays `ASSUMED`.
+`PWM Pan Pad` goes from -28.9 to -0.1 dB, `Newschool Old J3` from -29.8 to -1.6. The pan is on by default, `--legacy-synth-layer-pan` turns it off. The placement ahead of the layer effects is verified in section 5.
 
 ### 4.1 The programs whose width gap grew
 
@@ -80,6 +80,23 @@ Five of the programs were split by layer: each layer's pan was set to +32 and to
 
 `Vibra Spin Whl` has one sample layer and was not split. The pan moves these mixes to the sides, so the differences show as balance or width. They predate the pan and are bean `ns4-slvl`; that the pan itself is not at fault is measured for the five above and inferred for `Vibra Spin Whl`.
 
+## 5. Where the gains act (2026-12-30)
+
+Every layer effect runs on the FX chips. `tools/synth_layer_pan_place.py` holds 44 notes, so all three synth voice cores play, and samples the voice words each core puts into its FX core 1 receive block ([lle-fx-routing](lle-fx-routing.md) s1), every layer pan centred and then hard right. `PWM Pan Pad`, one run each, `VERIFIED`:
+
+| Voice core | Centred, left / right peak | Hard right, left / right peak |
+|---|---|---|
+| ORG core 1 | 1.410753 / 1.410753 | 0.000000 / 1.880978 |
+| ORG core 2 | 1.012878 / 1.012878 | 0.000000 / 1.350486 |
+| PNO core 2 | 1.547273 / 1.547273 | 0.000000 / 2.063000 |
+
+The left words are silent when they arrive and the right ones are 4 / 3 of the centred ones, the law at +60. Each voice core loads `DM(0xC1390 / 0xC1391)` at one instruction. So the pan acts before the first effect of a layer. At the output, the reverb of a hard-right program still reaches the left side.
+
+```bash
+cargo build --release -p nord-tools --bin lle_engine_run
+uv run --with numpy python tools/synth_layer_pan_place.py PROGRAM.ns4p --lle-dir DIR --work W
+```
+
 ## Not covered
 
 - Arp pattern pan (`Moving Chords`, `Synth Engine`): a separate path ([arp-pan-lanes](arp-pan-lanes.md)). Native pans the steps too; the census note is 0.6 s, one or two steps, and which step sounds first depends on the clock position and KB Sync (D1382), so their width gap is not evidence of a missing stage (EMPIRICAL).
@@ -92,5 +109,4 @@ Five of the programs were split by layer: each layer's pan was set to +32 and to
 
 ## Follow-ups
 
-- Find where the firmware applies the gains relative to the layer effects.
 - SUPER stage unison is wider than the LLE on some programs (`Super Org Punch` -5.5 against -22.5, `Lush Pluck Whl` -14.3 against -21.7, `Shoreline Whl` -8.6 against -25.2, effects off): the channel allocation and phases of [synth-stage-unison](synth-stage-unison.md) "Not covered".
