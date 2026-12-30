@@ -852,9 +852,10 @@ impl SynthLayer {
                                         }),
                                     );
                                     any_alive |= alive;
+                                    let zg = super::sample_level::zone_gain(zone, v.sample_map_law);
                                     let (gl, gr) = unison_pan(voice.strong_left, weak, pan_norm);
-                                    acc.0 += l * uni_voice_gain * gl;
-                                    acc.1 += r.unwrap_or(l) * uni_voice_gain * gr;
+                                    acc.0 += l * zg * uni_voice_gain * gl;
+                                    acc.1 += r.unwrap_or(l) * zg * uni_voice_gain * gr;
                                 }
                                 v.active &= any_alive;
                                 // Keep the dry head where the copies are, so turning Unison off
@@ -878,7 +879,8 @@ impl SynthLayer {
                                 // A live Unison switch starts its copies at the current position.
                                 v.uni_sample_pos = [v.sample_pos; 4];
                                 v.loop_heads = [v.loop_heads[0]; 4];
-                                out
+                                let zg = super::sample_level::zone_gain(zone, v.sample_map_law);
+                                (out.0 * zg, out.1.map(|r| r * zg))
                             };
                             let (sl, sr) = super::sample_slot::fade_out_old(
                                 v,
@@ -891,6 +893,7 @@ impl SynthLayer {
                                 self.sample_deemphasis,
                                 self.sample_loop_fw.then_some(self.sample_rate),
                             );
+                            let (sl, sr) = (sl * v.sample_level, sr.map(|r| r * v.sample_level));
                             let (sl, sr) = v.sample_fade_in.apply((sl, sr), self.sample_rate);
                             let (sl, sr) = match &v.sample_vel {
                                 Some(f) => (
