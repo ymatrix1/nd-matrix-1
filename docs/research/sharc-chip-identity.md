@@ -56,6 +56,8 @@ No instruction form beyond what the strict oracle runs already decode was needed
 - `658528696_...webp` (`Moderkort NS4 0.95`, `DS40095`): crystal `Y2` (next to the sticker above `U57`) and the three TSSOP DAC candidates beside the two white relays are visible but illegible at `1440x1440`.
 - `13131-Lg.jpg` (Syntaur #13131 / Nord #60362, `Moderkort NS4 0.95`, `Dumpad OK 2024 v41`, `1000x418`): confirms the 3 + 2 SHARC + 1 ARM layout; silkscreen of DAC and crystals is too small to read.
 
+**2026-12-31 markings (third-party photos, not committed; [mainboard-photo-analysis](mainboard-photo-analysis.md)):** `U4` = `ADSP-21571 KSWZ-4` (`5928034.1-0.0`, `#2233`) and `U3` = `ADSP-21489 KSWZ-4B` (`5890487.1B-0.2`, `#2232`). This confirms that a 21571 and a 21489 are on the Stage 4 board (high). One of each was photographed, so it does not show how many of each there are or which image runs on which package.
+
 ## 4. SY1SY2 and SMP are 2148x (VERIFIED)
 
 The first `0x600` bytes are the ISA-mode boot kernel the ADSP-214xx SPI-slave boot expects (HWR table 24-10: reset `SPIDMAC = 7`, `IISPI = 0x92000`, `IMSPI = 1`, `CSPI = 0x180`, 384 words). The kernel writes `DM(0x1080)`, `DM(0x1081)`, `DM(0x1082)` and polls `DM(0x1084)` bit 15 (`SPIDMAS`, HWR table A-116). It programs the PLL through `DM(0x2000)` (`PMCTL`). The 2157x core MMR window at `0x0..0x3FFFF` holds different registers, not these. Block 0 is the 48-bit space from `0x8C000` = normal-word `0x92000`.

@@ -1,6 +1,6 @@
 # Research: Nord Stage 4 Mainboard & Panel Photo Analysis
 
-- **Checked date:** 2026-11-10; further readings 2026-12-30
+- **Checked date:** 2026-11-10; further readings 2026-12-30 and 2026-12-31
 - **Sources (local, git-ignored):** `.reference/mainboard/*.webp` (5 repair-post photos, third-party images, not redistributed); `.reference/11870-Lg.jpg`, `.reference/12916-Lg.jpg` (Syntaur listing, Stage 3-family).
 - **Question:** What silicon and controls does a real Nord Stage 4 contain?
 
@@ -34,6 +34,28 @@ From photos of a `Moderkort NS4 0.95` board shared by the owner (third party, no
 | Crystals | One next to the AM1705 (`Y1`), `Y2` in the audio section, a third can near it; no frequency legible | Positions: medium |
 | Converters | TSSOP parts below the output filters may be the DACs | ASSUMED (position only) |
 
+### Further readings (2026-12-31)
+
+From 8 third-party photos the owner shared in chat (not committed). The orchestrating session read the markings; the photos were not re-read for this note. A marking identifies a part. It is not a measurement of how the board drives it.
+
+| Refdes | Marking | Identification | Confidence |
+|---|---|---|---|
+| `U81`, `U82` | TSSOP-20, Cirrus logo, `4392KZZ` / `GX1D2220`, next to the output filters | Cirrus Logic `CS4392-KZZ` stereo DAC: two seen, so four channels. The total on the board is not established | Part: high (marking) |
+| `U7`, `U8`, `U9`, `U11`, `U66`, `U67`, `U68`, `U71`, at least one more partly in frame | BGA, `SPANSION` / `GL02GS11FHI01` / `221BB555 C` / `THA`, lot lines `6HW8RR`, `RS`, `RT`, `SV` | 2 Gbit (256 MiB) parallel NOR, `S70GL02GS`. The total on the board is not established | Part: high (marking and datasheet) |
+| beside the flash | `LVC374A` (date `TXD142D`), one `LVC138A` | 8-bit latches and a 3-to-8 decoder. Use (address latching, chip selects) ASSUMED, not traced | Parts: high |
+| `U4` | `ANALOG DEVICES ADSP-21571 KSWZ-4`, `5928034.1-0.0`, `#2233` | ADSP-21571, grade `-4`. One package photographed | High for this package |
+| `U3` | `ADSP-21489 KSWZ-4B`, `5890487.1B-0.2`, `#2232` | ADSP-21489, grade `-4`. One package photographed | High for this package |
+| `U57` | `LVC14A` | Hex inverter | High |
+| `Y2` | 4-pad black package next to `U57`, reads like `8118L`, `F17` next to it | Not identified, no frequency readable | Marking: low |
+| `Y1` | not photographed | | |
+
+Public datasheets (checked 2026-12-31):
+
+- [CS4392, DS459F1](https://cirrus.com/docs/ds/cs4392-datasheet.pdf): stereo, 24-bit, 4 to 192 kHz, 114 dB dynamic range (A-weighted, typical), -100 dB THD+N, single +5 V analog supply, **differential voltage outputs** (0.99 x `VA` Vpp typical), serial formats left-justified, I2S and right-justified (no TDM). Package 20-pin TSSOP. F1 lists the order code as `CS4392K-KZZ`, revision PP3 as `CS4392-KZZ` (lead free). The maker marks the part not recommended for new designs.
+- [S70GL02GS, Cypress 001-98296 Rev. J](https://www.farnell.com/datasheets/2785311.pdf): 128M x 16, two S29GL01GS dies behind one chip select, 110 ns (`11`), 64-ball fortified BGA 13 x 11 mm (`F`), Pb-free (`H`), industrial (`I`), model `01`. The BGA marking omits the leading `S70`, which matches `GL02GS11FHI01`.
+
+Arithmetic, not a reading: nine such parts would be 2.25 GiB. The number fitted and their use (piano, sample, firmware) are not established.
+
 Chip count and the five images: see [sharc-chip-identity.md](sharc-chip-identity.md). DSP partitioning is treated as high-level emulation ([D2](../decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)), so this blocks no phase.
 
 ## 3. Panel inventory (feeds [visual-style-and-panel.md](../specs/visual-style-and-panel.md))
@@ -44,7 +66,7 @@ Chip count and the five images: see [sharc-chip-identity.md](sharc-chip-identity
 ## 4. Next evidence to find
 
 - FCC filing for Clavia (internal photos).
-- Zoomed photos of: the crystal tops, the two TSSOP near the output jacks, each DSP, one of the eight square memory chips.
+- Zoomed photos of: the crystal tops (`Y1`, `Y2`), the remaining DSPs, the whole flash bank and any further `4392` packages.
 - AM1705 datasheet: TI SPRS657.
 
 ## 5. Service manual sources

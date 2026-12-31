@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-31T00:00:00Z
 parent: ns4-lle1
 ---
 
@@ -49,3 +49,5 @@ Open: box 1 (no board photo of the crystals in the repository), box 2 (needs a h
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: hardware or recording. Crystals, pitch check, MST CLK off arpeggio.
+
+2026-12-31: new photos give no frequency: `Y2` reads like `8118L` (low confidence), `Y1` not photographed ([mainboard-photo-analysis](../docs/research/mainboard-photo-analysis.md)). Box 1 stays open; `CLKIN` stays `ASSUMED`.
