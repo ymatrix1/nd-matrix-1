@@ -616,6 +616,12 @@ impl OrganLayer {
         }
     }
 
+    /// Whether the key `note` is down on this layer.
+    #[cfg(test)]
+    pub(crate) fn holds_key(&self, note: u8) -> bool {
+        self.held_notes[usize::from(note)]
+    }
+
     /// The octave shift the layer plays: the stored one within -2..=+2 and the zone limit.
     pub(crate) fn octave_steps(&self) -> i8 {
         let (lo, hi) = self.zone_octave_limit;
