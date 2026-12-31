@@ -52,8 +52,11 @@ const INPUT_SCALE: f32 = f32::from_bits(0x3E99_999A);
 const OUTPUT_SCALE: f32 = f32::from_bits(0x4064_29FB);
 const BOUND: f32 = 0.99993;
 
-/// EMPIRICAL (fitted law, checked by a tool that does not read these coefficients): degree 7 fit of the 1025 entry table at `c[6]`, constant first, max
-/// error 1.7e-6 (`python tools/fx_delay_analog.py check core1_sram.bin`).
+/// VERIFIED (within 2e-6): degree 7 polynomial fit of the 1025-entry table at `c[6]` in OS v1.66
+/// `FX/core1_sram.bin`, constant first, measured max err `1.66e-6`
+/// (`python tools/fx_delay_analog.py check core1_sram.bin`, which compares the Python `COEFFICIENTS`
+/// with the image); this constant is pinned to them by
+/// `tools/tests/test_fx_delay_analog.py::test_the_rust_port_ships_the_same_law`.
 const LAW: [f32; 8] = [
     0.0, 0.919_995, -0.172_017, -0.092_643, 0.010_366, 0.011_907, -0.000_015, -0.000_925,
 ];

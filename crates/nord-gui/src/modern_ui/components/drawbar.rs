@@ -4,7 +4,7 @@ use super::name_slider;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
 use crate::modern_ui::theme::{accent_organ, dim_accent, text_muted};
-use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 
 /// Harmonic drawbar with its amount above and footage below.
 #[derive(Debug, Clone, Copy)]
@@ -94,12 +94,7 @@ impl Drawbar<'_> {
                     );
                     p.rect_filled(
                         fill_rect,
-                        CornerRadius {
-                            nw: 2,
-                            ne: 2,
-                            sw: 0,
-                            se: 0,
-                        },
+                        crate::modern_ui::theme::corners([2, 2, 0, 0]),
                         dim_accent(accent_organ(), 200),
                     );
                 }

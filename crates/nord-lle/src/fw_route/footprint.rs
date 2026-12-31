@@ -79,6 +79,8 @@ mod tests {
                 organ: 0,
                 voice_half: 0,
                 passes: Default::default(),
+                now: Vec::new(),
+                words: Vec::new(),
                 link,
             })
             .collect();
@@ -100,6 +102,7 @@ mod tests {
             fw_rate: false,
             dma: None,
             last: None,
+            window: Vec::new(),
         };
         // through the trait, so a hook that stops declaring (all nodes) fails too
         assert_eq!(hook.before_touches(6), sources | 1 << 5 | 1 << 7);
@@ -133,6 +136,7 @@ mod tests {
             fw_rate: false,
             dma: None,
             last: None,
+            window: Vec::new(),
         };
         assert_eq!(hook.reads_before(1), 1 << 4, "the SY frame");
         assert_eq!(hook.reads_before(6), 0, "no wires, nothing delivered");

@@ -30,6 +30,10 @@ pub const STRIP_COLUMN: f32 = 68.0;
 /// Space between two section cards, and between the cards and the window side.
 /// ASSUMED: layout choice by eye; no hardware source.
 pub const CARD_GUTTER: f32 = 10.0;
+/// The narrowest a section card draws its content without spilling out of its column; below
+/// twice this and the gutter, the sections are tabs. EMPIRICAL: the painted width of the
+/// Effects card (504.8), held by `cards_keep_their_gutter_in_a_narrow_window`.
+pub const BAY_MIN_WIDTH: f32 = 506.0;
 /// Inner margin of a section card. ASSUMED: layout choice by eye; no hardware source.
 pub const CARD_MARGIN: i8 = 11;
 pub const FIELD_HEIGHT: f32 = 22.0;
@@ -84,6 +88,8 @@ pub const F_CAPTION: f32 = 9.5;
 pub const F_LABEL: f32 = 10.0;
 pub const F_BODY: f32 = 10.5;
 pub const F_TITLE: f32 = 11.0;
+/// The title of a dialog. ASSUMED: layout choice by eye; no hardware source.
+pub const F_DIALOG_TITLE: f32 = 12.5;
 
 // Component colours that do not follow the theme accessors.
 /// Text and marks on an accent fill.

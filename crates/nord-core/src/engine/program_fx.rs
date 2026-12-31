@@ -155,10 +155,14 @@ impl Stage4Engine {
         };
         fx.reverb_model = dec.reverb_model();
         fx.reverb_variation = dec.reverb_variation();
-        // Reverb Color: 0 none, 1 DARK, 2 BRIGHT (EMPIRICAL, `ns4decode`; the string `Dark` is in the
-        // firmware at 0x2cc938). The variation of Stage/Hall/Cathedral is CHORALE (VERIFIED names);
-        // it stays in `reverb_variation` so it combines with DARK / BRIGHT (manual p.52-53).
-        // Checked by `tests::the_type_orders_follow_the_firmware_strings`.
+        // Reverb Color: 0 none, 1 DARK, 2 BRIGHT (VERIFIED: OS v1.66 ARM recall of
+        // `Edt_Effects_kRvbColor` `0x1bb`, bits `403..=404`, wrote 2 -> recalled 2,
+        // `tools/arm_program_fx_fields.py`, `docs/research/data/fx-file-fields-recall.csv`,
+        // max err 0; name table at `0xC02CD2BC` via `tools/fx_reverb_names.py`). The variation of
+        // Stage/Hall/Cathedral is CHORALE (VERIFIED names); it stays in `reverb_variation` so it
+        // combines with DARK / BRIGHT (manual p.52-53).
+        // Checked by `tests::the_type_orders_follow_the_firmware_strings` and
+        // `fx_file_fields_match_os_v166_arm_recall`.
         fx.reverb_color = match dec.reverb_color {
             1 => ReverbColor::Dark,
             2 => ReverbColor::Bright,

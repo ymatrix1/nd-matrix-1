@@ -11,8 +11,10 @@ use crate::midi::{cc, MidiEvent};
 
 /// Foot pedal (or pedal-like controller) the firmware treats separately from plain CCs.
 ///
-/// ASSUMED: the CC 64 / 66 / 67 / 11 to pedal mapping follows `midi::cc`; how the ARM0 input path
-/// consumes pedals is unknown until `ns4-lle5`.
+/// VERIFIED: OS v1.66 `bank0_CODE.bin` MIDI CC dispatch `0xC0085780` compares CC 66 (`0xC0085780`),
+/// CC 67 (`0xC0085818`), and CC 64 (`0xC0085838`) directly (`tools/verify_mod2_event_sinc.py`,
+/// `docs/specs/lle-io.md`). CC 11 triggers DSP writes (`docs/specs/lle-io.md`); the jack mapping
+/// remains ASSUMED.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pedal {
     /// CC 64.

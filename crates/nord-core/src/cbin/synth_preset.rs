@@ -27,15 +27,22 @@ pub(super) const OSC_ENV_AMT_MORPH_MAX: u32 = 120;
 
 /// Decoded single Synth layer configuration (`0x32` Layer + `0x2F` Sound).
 ///
-/// Field offsets (block-relative bits): EMPIRICAL for order/widths: field order and widths chain = firmware `Buffer_kSynLay` @0x2d70b8 / `Buffer_kSynSnd` @0x2d751c (bank0_CODE.bin) name tables, checked by `python tools/ns4_fw_order_check.py target/fw_unpacked/bank0_CODE.bin`, 0 problems over 50 fields. Absolute anchors are EMPIRICAL (ns4decode + corpus); value scales are ASSUMED unless stated.
-/// Offsets come from the third-party ns4decode map (MIT, `.reference/ns4decode_pkg`),
-/// cross-checked by `python tools/ns4_crosscheck.py` (see `docs/research/synth-0x2f-ns4decode-crosscheck.md`).
+/// Field offsets (block-relative bits): VERIFIED for all 34 listed fields (order, width, sign,
+/// and absolute position) by OS v1.66 ARM recall (`tools/arm_program_synth_fields.py`,
+/// `docs/research/data/synth-file-fields-recall.csv`, 306/306 = 9/9 per field matched, max err 0,
+/// checked against `SynthPresetDecoded::unpack` by
+/// `tests::all_synth_file_field_offsets_match_firmware_recall`); field names and relative order
+/// also match firmware `Buffer_kSynLay` @0x2d70b8 / `Buffer_kSynSnd` @0x2d751c (`bank0_CODE.bin`,
+/// `python tools/ns4_fw_order_check.py target/fw_unpacked/bank0_CODE.bin`, 0 problems over 50
+/// fields; that script checks names/order only, not widths or bit positions). Cross-checked against
+/// `python tools/ns4_crosscheck.py` (`docs/research/synth-0x2f-ns4decode-crosscheck.md`).
 /// `0x32` Layer: octave `+62` (4b signed), legato `+77`, mono `+78`, voice priority `+79` (2b),
-/// glide `+81` (7b), unison `+306` (2b). `0x2F` Sound: osc type `+10` (2b), category `+15` (3b),
-/// wave `+19` (6b), pitch fine `+56` (7b signed), coarse `+63` (6b signed), osc env ADR
-/// `+71/+78/+85`, osc env amt `+92` (7b signed), env-to-pitch `+123`, osc env velocity `+124`,
-/// LFO target `+127` (2b), shape `+129` (3b), master clock `+132`, amp velocity `+216` (2b),
-/// filter ADR `+318/+325/+332`, filter velocity `+339`, filter on `+340`, vibrato rate `+341`
+/// glide `+81` (7b), unison `+306` (2b), vibrato mode `+72` (3b), vibrato delay `+372` (5b).
+/// `0x2F` Sound: osc type `+10` (2b), category `+15` (3b), wave `+19` (6b), pitch fine `+56`
+/// (7b signed), coarse `+63` (6b signed), osc env ADR `+71/+78/+85`, osc env amt `+92` (7b signed),
+/// env-to-pitch `+123`, osc env velocity `+124`, LFO target `+127` (2b), shape `+129` (3b),
+/// master clock `+132`, amp env ADR `+195/+202/+209`, amp velocity `+216` (2b), filter type `+218`
+/// (3b), filter ADR `+318/+325/+332`, filter velocity `+339`, filter on `+340`, vibrato rate `+341`
 /// (7b), vibrato amount `+348` (6b). The value-to-unit scales are ASSUMED unless stated.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1299,5 +1306,156 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(kept.packed_arp_rate(), 29, "an unedited N.A. value stays");
+    }
+
+    #[test]
+    fn all_synth_file_field_offsets_match_firmware_recall() {
+        fn write_field(buf: &mut [u8], bit_pos: usize, width: usize, value: i32) {
+            let raw = (value as u32) & ((1u32 << width) - 1);
+            for i in 0..width {
+                if (raw >> (width - 1 - i)) & 1 == 1 {
+                    let b = bit_pos + i;
+                    buf[b / 8] |= 0x80 >> (b % 8);
+                }
+            }
+        }
+
+        let recall = include_str!("../../../../docs/research/data/synth-file-fields-recall.csv");
+        let layer_bases = [248usize, 656, 1064];
+        let sound_bases = [1472usize, 1856, 2240];
+        let mut count = 0usize;
+        for line in recall.lines().skip(1) {
+            let cols: Vec<&str> = line.split(',').collect();
+            assert_eq!(cols[5], "1", "mismatch in recall CSV: {line}");
+            let layer_idx = match cols[1] {
+                "A" => 0,
+                "B" => 1,
+                "C" => 2,
+                other => panic!("unexpected layer {other}"),
+            };
+            let field = cols[2];
+            let written: i32 = cols[3].parse().unwrap();
+            let recalled: i32 = cols[4].parse().unwrap();
+            let (is_layer, offset, width) = match field {
+                // 0x32 Layer (matches tools/ns4_synth_fields.py FIELDS)
+                "source" => (true, 8, 1),
+                "octave" => (true, 62, 4),
+                "vibrato_mode" => (true, 72, 3),
+                "legato" => (true, 77, 1),
+                "voice_mode" => (true, 77, 2),
+                "voice_priority" => (true, 79, 2),
+                "glide" => (true, 81, 7),
+                "unison" => (true, 306, 2),
+                "vibrato_delay" => (true, 372, 5),
+                // 0x2F Sound
+                "osc_type" => (false, 10, 2),
+                "osc_category" => (false, 15, 3),
+                "osc_wave" => (false, 19, 6),
+                "pitch_fine" => (false, 56, 7),
+                "pitch_coarse" => (false, 63, 6),
+                "osc_env_attack" => (false, 71, 7),
+                "osc_env_decay" => (false, 78, 7),
+                "osc_env_release" => (false, 85, 7),
+                "osc_env_amt" => (false, 92, 7),
+                "osc_env_to_pitch" => (false, 123, 1),
+                "osc_env_velocity" => (false, 124, 1),
+                "lfo_target" => (false, 127, 2),
+                "lfo_shape" => (false, 129, 3),
+                "lfo_mst_clk" => (false, 132, 1),
+                "amp_env_attack" => (false, 195, 7),
+                "amp_env_decay" => (false, 202, 7),
+                "amp_env_release" => (false, 209, 7),
+                "amp_env_velocity" => (false, 216, 2),
+                "filter_type" => (false, 218, 3),
+                "filter_env_attack" => (false, 318, 7),
+                "filter_env_decay" => (false, 325, 7),
+                "filter_env_release" => (false, 332, 7),
+                "filter_velocity" => (false, 339, 1),
+                "filter_on" => (false, 340, 1),
+                "vibrato_rate" => (false, 341, 7),
+                "vibrato_amount" => (false, 348, 6),
+                other => panic!("unexpected field {other}"),
+            };
+            let base = if is_layer {
+                layer_bases[layer_idx]
+            } else {
+                sound_bases[layer_idx]
+            };
+            let mut payload = vec![0u8; SynthPresetDecoded::PAYLOAD_LEN];
+            // Default osc mode off only when testing `source == 0`.
+            if field != "source" {
+                write_field(&mut payload, layer_bases[layer_idx] + 8, 1, 1);
+            }
+            write_field(&mut payload, base + offset, width, written);
+            let decoded = SynthPresetDecoded::unpack(&payload).unwrap();
+            let layer = match layer_idx {
+                0 => &decoded.layer_a,
+                1 => &decoded.layer_b,
+                _ => &decoded.layer_c,
+            };
+            let raw = layer.raw.unwrap();
+            let knobs = layer.knobs.unwrap();
+            let expected = match field {
+                "octave" => recalled.clamp(-2, 2),
+                "voice_priority" => recalled.min(2),
+                "vibrato_mode" => recalled.min(5),
+                "osc_env_amt" => recalled.clamp(-60, 60),
+                _ => recalled,
+            };
+            let got = match field {
+                "source" => i32::from(layer.osc_mode != SynthOscMode::Sample),
+                "octave" => i32::from(layer.octave),
+                "vibrato_mode" => i32::from(layer.vibrato_mode),
+                "legato" => i32::from(layer.legato),
+                "voice_mode" => (i32::from(layer.legato) << 1) | i32::from(layer.mono),
+                "voice_priority" => i32::from(layer.voice_priority),
+                "glide" => (layer.glide * 127.0 / 10.0).round() as i32,
+                "unison" => i32::from(layer.unison),
+                "vibrato_delay" => {
+                    ((layer.vibrato_delay_sec - 0.1) * 29.0 / 2.9).round() as i32 + 1
+                }
+                "osc_type" => i32::from(layer.osc_type),
+                "osc_category" => i32::from(layer.osc_category),
+                "osc_wave" => i32::from(layer.osc_wave),
+                "pitch_fine" => i32::from(layer.pitch_fine_cents),
+                "pitch_coarse" => i32::from(layer.pitch_coarse_semi),
+                "osc_env_attack" => i32::from(raw.osc_env_idx[0]),
+                "osc_env_decay" => i32::from(raw.osc_env_idx[1]),
+                "osc_env_release" => i32::from(raw.osc_env_idx[2]),
+                "osc_env_amt" => (layer.osc_env_amount * 60.0).round() as i32,
+                "osc_env_to_pitch" => i32::from(layer.osc_env_to_pitch),
+                "osc_env_velocity" => i32::from(layer.osc_env_velocity),
+                "lfo_target" => match layer.lfo_dest {
+                    crate::synth::LfoDestination::Off => 0,
+                    crate::synth::LfoDestination::OscCtrl => 1,
+                    crate::synth::LfoDestination::OscPitch => 2,
+                    crate::synth::LfoDestination::FilterCutoff => 3,
+                },
+                "lfo_shape" => match layer.lfo_shape {
+                    crate::synth::LfoShape::Triangle => 0,
+                    crate::synth::LfoShape::SawDown => 1,
+                    crate::synth::LfoShape::Saw => 2,
+                    crate::synth::LfoShape::Square => 3,
+                    crate::synth::LfoShape::SampleAndHold => 4,
+                },
+                "lfo_mst_clk" => i32::from(layer.lfo_mst_clk),
+                "amp_env_attack" => i32::from(knobs.amp.attack),
+                "amp_env_decay" => i32::from(knobs.amp.decay),
+                "amp_env_release" => i32::from(knobs.amp.release),
+                "amp_env_velocity" => i32::from(layer.amp_velocity),
+                "filter_type" => i32::from(raw.filter_type),
+                "filter_env_attack" => i32::from(knobs.filter.attack),
+                "filter_env_decay" => i32::from(knobs.filter.decay),
+                "filter_env_release" => i32::from(knobs.filter.release),
+                "filter_velocity" => i32::from(layer.filter_velocity),
+                "filter_on" => i32::from(layer.filter_on),
+                "vibrato_rate" => ((layer.vibrato_rate_hz - 2.0) * 127.0 / 6.0).round() as i32,
+                "vibrato_amount" => (layer.vibrato_amount * 50.0 / 10.0).round() as i32,
+                _ => unreachable!(),
+            };
+            assert_eq!(got, expected, "{line}");
+            count += 1;
+        }
+        assert_eq!(count, 306, "34 fields x 9 runs");
     }
 }

@@ -1,0 +1,17 @@
+section,enable,value,words_following
+organ,0,16383,0
+organ,0,12288,0
+organ,0,4096,0
+organ,0,0,0
+organ,1,16383,4
+organ,1,12288,4
+organ,1,4096,4
+organ,1,0,4
+piano,0,16383,0
+piano,0,12288,0
+piano,0,4096,0
+piano,0,0,0
+piano,1,16383,1
+piano,1,12288,1
+piano,1,4096,1
+piano,1,0,1
