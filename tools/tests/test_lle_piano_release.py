@@ -64,3 +64,24 @@ def test_variants_are_counted_against_the_default_and_the_level_median_is_remove
         for p, d in held
     ]
     assert rel.level_gaps(rows) == {"a": -2.0, "b": 0.0, "c": 8.0}
+
+
+def test_mixed_entries_are_measured_only_when_asked() -> None:
+    solo = {"engines": ["piano"], "piano_layer": "A", "piano_one_of_two": False}
+    mixed = solo | {"engines": ["piano", "synth"]}
+    assert rel.selected(solo, False) and not rel.selected(mixed, False)
+    assert rel.selected(mixed, True) and not rel.selected(solo | {"engines": ["synth"]}, True)
+    assert not rel.selected(solo | {"error": "x"}, True)
+
+
+def test_the_held_curve_and_its_report() -> None:
+    x = np.ones((3000, 2))
+    x[1000:, :] = 0.1
+    curve = rel.decay_curve(x, 0, 3000, rate=1000)
+    assert curve[0] == 0.0 and curve[-1] == -20.0 and len(curve) == 29
+    assert rel.decay_curve(np.zeros((3000, 2)), 0, 3000, rate=1000) is None
+    assert rel.decay_gap([0.0, -80.0], [0.0, -100.0, -5.0]) == 0.0
+    row = {"lle": [0.0, -10.0], "default": [0.0, -10.0], "far": [0.0, -30.0]}
+    got = rel.held_report([row], ["default", "far"])
+    assert got["default"]["within_0.5db"] == 1 and got["far"]["further"] == 1
+    assert rel.held_report([], ["default"]) == {}

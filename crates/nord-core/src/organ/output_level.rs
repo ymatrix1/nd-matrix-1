@@ -119,6 +119,11 @@ pub const LEGACY_BUS_OVER_UNIT: f32 = 0.08 / super::weights::UNIT_WEIGHT;
 /// take cell 0 for both values of the mode flag `[mixer + layer + 0x5B8]`, the Reverb GLOBAL
 /// state, `docs/research/piano-receiver-scale.md` s6). The DSP output is linear in the word
 /// (`arm-boot-rederive.md` s1), so the oracle lanes at the image default 1.0 are 1.6 times low.
+/// In the local v1.66 boot log (`tools/check_organ_bus_words.py`,
+/// `docs/research/data/organ-bus-words.csv`), `DM(0xB2ECF)`/`0xB2ED0`/`0xB2EDE` receive
+/// `0xBDA3D70B` at boot (mute sentinel `0xBD4CCCCD` = `-0.05` times `1.6`, 1 ULP above
+/// `f32(-0.05) * f32(1.6) = 0xBDA3D70A`).
+/// Check: `organ_bus_words_csv_matches_constants`.
 pub const ORGAN_CHAIN_GAIN_WORD: f32 = 1.6;
 
 /// Second organ gain word the layer sender writes to PNO core 1 (`DM 0xB2FF0`, `0xB2FF1`) in
@@ -126,15 +131,19 @@ pub const ORGAN_CHAIN_GAIN_WORD: f32 = 1.6;
 /// lane after the chain word (D189): the oracle lane is linear in `0xB2EDE * 0xB2FF0 * 0xB301D`
 /// (`0xB301D` is 1.0 in every captured program), and the earlier chain law missed it.
 ///
-/// VERIFIED (run): `lle_engine_run --dump-msgs` on `B3 Chords n Solo`, `Cathedral Pipes`,
-/// `Vintage Vox J3` and `Farfisa II` shows `0x3FA66666` written to `0xB2FF0` / `0xB2FF1`.
-/// EMPIRICAL (run, D189, not repeated): `arm_dsp_capture.py one` on `B3 Jazz Split`,
-/// `B3 Old Forest` and `Space Drama II` writes the same word (sender `0xC022E3E8` /
-/// `0xC022E288`, tick 234) and the piano programs (`Velvet Grand`, `White Grand`) do not write
-/// those two words; `sharc-sys --pno --lane 2:0` with the real boot and load streams gives lane
-/// RMS `0.058359` as captured (`1.0119 * 1.3`), `0.044362` with both words 1.0 (ratio 1.3155),
-/// zero with either word 0.
-/// Check: `the_second_organ_word_is_in_every_captured_organ_program`.
+/// VERIFIED (run): `tools/check_organ_bus_words.py` against the local v1.66 LLE boot log and
+/// `docs/research/data/organ_gain_words_by_program.json` (`docs/research/data/organ-bus-words.csv`):
+/// at boot, PNO core 1 `DM(0xB2FF0)`/`0xB2FF1` receive `0xBD851EB8` (`f32(-0.05) * f32(1.3)`,
+/// bit-exact); `DM(0xB2FFF)`/`0xB3000` (slot `+0x0F`) receive `0xBD851EB8` at boot and
+/// `0x3FA66666` (`1.3`, bit-exact) at `settle 3`; every captured organ program writes `0x3FA66666`
+/// to `0xB2FF0` (`B3 Chords n Solo`, `B3 Jazz Split`, `B3 Old Forest`, `Space Drama II`,
+/// `Vintage Vox J3`, `Cathedral Pipes`). Earlier `lle_engine_run --dump-msgs` also showed
+/// `0x3FA66666` written to `0xB2FF0` / `0xB2FF1`.
+/// EMPIRICAL (run, D189, not repeated): `sharc-sys --pno --lane 2:0` with the real boot and load
+/// streams gives lane RMS `0.058359` as captured (`1.0119 * 1.3`), `0.044362` with both words
+/// 1.0 (ratio 1.3155), zero with either word 0.
+/// Check: `the_second_organ_word_is_in_every_captured_organ_program`,
+/// `organ_bus_words_csv_matches_constants`.
 pub const ORGAN_SECOND_GAIN_WORD: f32 = 1.3;
 
 /// Engine gain on an oracle-faithful organ bank output (swell and level 1) that follows the
@@ -577,5 +586,50 @@ mod tests {
         let sram = crate::dsp_image::ldr::core_sram(fx, 0).unwrap();
         let word = crate::dsp_image::ldr::dm_word(&sram, 0xB_651A);
         assert_eq!(word, crate::piano::downstream::FX_MASTER_GAIN_WORD);
+    }
+
+    #[test]
+    fn organ_bus_words_csv_matches_constants() {
+        let csv = include_str!("../../../../docs/research/data/organ-bus-words.csv");
+        let mute = f32::from_bits(0xBD4C_CCCD);
+        let mut checked = 0usize;
+        for line in csv.lines().skip(1) {
+            if line.trim().is_empty() {
+                continue;
+            }
+            let cols: Vec<&str> = line.split(',').collect();
+            assert!(cols.len() >= 10, "bad CSV row: {line}");
+            let (symbol, expected_hex, observed_hex, matched) =
+                (cols[0], cols[6], cols[7], cols[9]);
+            assert_eq!(matched, "true", "row did not match: {line}");
+            let obs = u32::from_str_radix(observed_hex.trim_start_matches("0x"), 16).unwrap();
+            let exp = u32::from_str_radix(expected_hex.trim_start_matches("0x"), 16).unwrap();
+            assert_eq!(obs, exp, "{line}");
+            match symbol {
+                "ORGAN_SECOND_GAIN_WORD" => {
+                    assert_eq!(obs, ORGAN_SECOND_GAIN_WORD.to_bits());
+                    checked += 1;
+                }
+                "ORGAN_SECOND_GAIN_WORD_MUTED" => {
+                    assert_eq!(obs, (mute * ORGAN_SECOND_GAIN_WORD).to_bits());
+                    checked += 1;
+                }
+                "ORGAN_CHAIN_GAIN_WORD_MUTED" => {
+                    let prod = (mute * ORGAN_CHAIN_GAIN_WORD).to_bits();
+                    assert!(obs.abs_diff(prod) <= 1, "{obs:#010x} vs {prod:#010x}");
+                    checked += 1;
+                }
+                "SWELL_DEFAULT" => {
+                    assert_eq!(obs, swell_word(SWELL_DEFAULT).to_bits());
+                    checked += 1;
+                }
+                "FX_MASTER_GAIN_WORD" => {
+                    assert_eq!(obs, crate::piano::downstream::FX_MASTER_GAIN_WORD);
+                    checked += 1;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(checked, 25, "expected 25 checked rows, got {checked}");
     }
 }

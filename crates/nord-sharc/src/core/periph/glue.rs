@@ -148,7 +148,7 @@ impl Core {
 
     /// Switches on external-port DMA channel 0 with chain loading (SY1SY2 image, D141).
     pub fn enable_epchain(&mut self) {
-        self.periph.get_or_insert_with(Default::default).epchain = Some(EpChain::default());
+        self.periph.get_or_insert_with(Default::default).epchain = Some(EpChain::with_log_room());
     }
 
     /// The external-port chain model, if enabled.

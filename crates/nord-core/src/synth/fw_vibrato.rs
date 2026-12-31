@@ -67,8 +67,10 @@ pub(super) fn depth_cents(mode: VibratoMode, engine_cents: f32, ctrl: f32) -> f3
 }
 
 /// Fade-in gain `0..=1` of a note `age_sec` old in `DLY` with the delay `delay_sec`
-/// (`0.1 ..= 3.0`; EMPIRICAL: equal to `0.1 D` for the stored delay `D`, measured on the LLE,
-/// `synth-vibrato-law.md` s2, with no committed data for a check to re-run).
+/// (`0.1 ..= 3.0`; VERIFIED: equal to `0.1 D` for stored delay `D = 1..=30` against the ARM
+/// start/step tables at `0xC027A928` and `0xC027A9A4` in v1.66 `bank0_CODE.bin`, max relative
+/// error start `2.71e-5`, step `1.10e-4`; checked by `tools/arm_vibrato.py` and
+/// `tools/verify_lle_synth_wave15.py`, `synth-vibrato-law.md` s2).
 pub(super) fn delay_gain(age_sec: f32, delay_sec: f32) -> f32 {
     ((age_sec - delay_sec) / fade_seconds(delay_sec)).clamp(0.0, 1.0)
 }

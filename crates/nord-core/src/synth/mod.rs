@@ -536,6 +536,9 @@ pub struct SynthLayer {
     /// On by default (D1595, `--legacy-synth-lfo-unipolar`): under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// On by default (D2026, `--legacy-synth-lfo-pitch-unipolar`): a pitch LFO with any wave but
+    /// the triangle only goes up from the note, as the DSP's (`fw_lfo_output::pitch_wave`).
+    pub fw_lfo_pitch_unipolar: bool,
     /// On by default (`--legacy-synth-fw-lfo-gen` turns it off): the firmware's LFO wave phases, S&H generator, one-pole
     /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
     pub fw_lfo_gen: bool,
@@ -948,6 +951,7 @@ impl SynthLayer {
             fw_env_law_ladder: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_lfo_pitch_unipolar: false,
             fw_lfo_gen: false,
             lfo_phase: 0.0,
             lfo_program_clock: false,
@@ -1042,6 +1046,7 @@ impl SynthLayer {
             fw_env_law_ladder: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: true,
+            fw_lfo_pitch_unipolar: true,
             fw_lfo_gen: true,
             lfo_program_clock: false,
             lfo_clock_bin: None,

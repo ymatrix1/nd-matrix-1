@@ -8,7 +8,8 @@
 //! the voice gain by `u` ([`super::smp_slew`]). VERIFIED (ARM runs,
 //! `tools/arm_piano_shaped_release.py`): the two words equal the table entries for EP1,
 //! Wurlitzer 1 and Clavinet D6 at three notes each. Codes from 50 on release exponentially
-//! instead. The tables are read at setup from the user's OS update file (D128); nothing of them
+//! instead. The code is that of the sounding key, Octave Shift included. VERIFIED (ARM runs,
+//! `tools/arm_piano_shaped_release.py --octave`). The tables are read at setup from the user's OS update file (D128); nothing of them
 //! is stored here.
 
 use super::npno_level::NpnoLevel;
@@ -99,8 +100,11 @@ pub(crate) struct ShapedFall {
     f12: f64,
     f14: f64,
     u: f64,
-    /// Record updates per output sample: one per two frames of the DSP (ASSUMED, as in
-    /// `slew_voice.rs`).
+    /// Record updates per output sample: one per two frames of the DSP.
+    /// VERIFIED: the SMP image updates each voice record every second audio interrupt
+    /// (`tools/arm_smp_slew_init.py`, `docs/research/smp-slew.md` s1) and the interrupt runs at
+    /// the DSP frame rate (`tools/smp_tap_report.py rate`, `docs/research/smp-interrupt-rate.md`
+    /// s2), within the 0.6 cent of that pitch measurement.
     step: f64,
     acc: f64,
 }

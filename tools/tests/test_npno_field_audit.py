@@ -10,8 +10,19 @@ import npno_field_audit as mod
 import testskip
 
 
-def _make_npno(label: bytes, t338: bytes, t448: bytes, t4c9: bytes, v5cc: int = 0) -> bytes:
-    buf = bytearray(0x700)
+def _make_npno(
+    label: bytes,
+    t338: bytes,
+    t448: bytes,
+    t4c9: bytes,
+    v5cc: int = 0,
+    channels: int = 1,
+    stroke_npages: tuple[int, ...] = (),
+) -> bytes:
+    page_bytes = 1022 * channels
+    data_start = 0x1000
+    total_data = sum(n * page_bytes for n in stroke_npages)
+    buf = bytearray(max(0x700, data_start + total_data))
     buf[0x2C:0x30] = b"CNSP"
     struct.pack_into(">H", buf, 0x42, 0x464)
     buf[0x88 : 0x88 + len(label)] = label
@@ -20,6 +31,14 @@ def _make_npno(label: bytes, t338: bytes, t448: bytes, t4c9: bytes, v5cc: int = 
     buf[0x448 : 0x448 + len(t448)] = t448
     buf[0x4C9 : 0x4C9 + len(t4c9)] = t4c9
     buf[0x5CC] = v5cc
+    struct.pack_into(">H", buf, 0x064A, channels)
+    struct.pack_into(">H", buf, 0x064C, len(stroke_npages))
+    cur = data_start
+    for idx, npages in enumerate(stroke_npages):
+        rec_off = 0x0756 + idx * 0x76
+        struct.pack_into(">I", buf, rec_off + 8, cur - 0x2C)
+        struct.pack_into(">H", buf, rec_off + 18, npages)
+        cur += npages * page_bytes
     return bytes(buf)
 
 
@@ -34,12 +53,21 @@ def test_audit_npnos_synthetic() -> None:
     t338 = bytes([1] * 128)
     t448 = bytes([0, 127, 128] + [0] * 125)
     t4c9 = bytes([80] * 64 + [20] * 64)
-    a = _make_npno(b"Stw B\x00", t338, t448, t4c9, v5cc=0)
-    b = _make_npno(b"\x00", t338, bytes([0] * 128), bytes([30] * 128), v5cc=0)
+    a = _make_npno(b"Stw B\x00", t338, t448, t4c9, v5cc=0, channels=2, stroke_npages=(1, 2))
+    b = _make_npno(
+        b"\x00", t338, bytes([0] * 128), bytes([30] * 128), v5cc=0, channels=1, stroke_npages=(1,)
+    )
     res = mod.audit_npnos([("A.npno", a), ("B.npno", b)])
     assert res["npno_count"] == 2
     assert res["ver_0x464_count"] == 2
     assert res["labels_nonempty"] == 1
+    assert res["label_non_ascii"] == 0
+    assert res["label_trailing_nonzero"] == 0
+    assert res["channels_dist"] == {1: 1, 2: 1}
+    assert res["stroke_count"] == 3
+    assert res["stroke_pairs"] == 1
+    assert res["exact_stride_pairs"] == 1
+    assert res["bad_page_bounds"] == 0
     assert res["eq_338_54c"] == 2
     assert res["vals_448"] == [0, 127, 128]
     assert res["zero_5cc"] == 2
@@ -64,6 +92,13 @@ def test_audit_local_factory_and_arm_image() -> None:
     assert res["npno_count"] == 38
     assert res["ver_0x464_count"] == 38
     assert res["labels_nonempty"] == 30
+    assert res["label_non_ascii"] == 0
+    assert res["label_trailing_nonzero"] == 0
+    assert res["channels_dist"] == {1: 17, 2: 21}
+    assert res["stroke_count"] == 20008
+    assert res["stroke_pairs"] == 19970
+    assert res["exact_stride_pairs"] == 19970
+    assert res["bad_page_bounds"] == 0
     assert res["eq_338_54c"] == 38
     assert res["vals_448"] == [0, 127, 128]
     assert res["zero_5cc"] == 38

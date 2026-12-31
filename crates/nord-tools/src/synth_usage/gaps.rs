@@ -149,7 +149,7 @@ pub const GAPS: &[Gap] = &[
         test: |l| l.is("filter.on", "on") && l.not("filter.drive", "0.00") },
     Gap { id: "G31", title: "Per-layer FX chain: Mod 2 and delay stand-ins by default (firmware reverb on; population is reverb users)", audibility: 2,
         test: |l| l.any("fx.reverb.type_raw", &["0", "1", "2", "3", "4", "5"]) },
-    Gap { id: "G32", title: "Pitch Stick enable and range of the program are not decoded", audibility: 2,
+    Gap { id: "G32", title: "Pitch Stick switches and range: fixed in the engine (--legacy-program-performance brings the gap back)", audibility: 2,
         test: |l| l.is("raw.pstick_enable", "0") || l.not("raw.pitch_stick_range", "1") },
     Gap { id: "G33", title: "Layer pan heard only with --synth-layer-pan", audibility: 2,
         test: |l| l.not("layer.pan", "centre") },
@@ -214,8 +214,8 @@ mod tests {
 
     #[test]
     fn fixed_gaps_say_they_are_fixed_in_the_engine() {
-        // G01, G06 and G18 are fixed (audit s10); the tool still counts their population.
-        for id in ["G01", "G06", "G18"] {
+        // G01, G06, G18 (audit s10) and G32 are fixed; the tool still counts their population.
+        for id in ["G01", "G06", "G18", "G32"] {
             let g = GAPS.iter().find(|g| g.id == id).unwrap();
             assert!(g.title.contains("fixed in the engine"), "{id}: {}", g.title);
         }

@@ -109,7 +109,7 @@ pub struct PedalState {
     pub pstick: [bool; 7],
     /// Per-layer bend range in semitones (default 2, PSTICK/RNG list, p.28). Only Synth layers
     /// honour it; set through `Stage4Engine::set_pstick_range` (an entry of `PSTICK_RANGE_LIST`,
-    /// signed: `-12` and `-24` invert the bend).
+    /// signed: `-12` and `-24` reach 12 / 24 semitones downwards only).
     pub pstick_range: [i8; 7],
     /// Triple pedal Left/Middle functions, Sustain Pedal Type and tap-tempo state.
     pub triple: super::pedal_assign::TripleState,
@@ -546,7 +546,9 @@ impl Stage4Engine {
         }
     }
 
-    fn apply_bend(&mut self) {
+    /// Re-derives the bend of every layer. Unlike `refresh_pedal_routing` it leaves sustain (and
+    /// with it the pedal noise) alone, so a recall can call it.
+    pub(super) fn apply_bend(&mut self) {
         for layer in LayerId::ALL {
             let norm = self.layer_bend_norm(layer);
             if let Some(i) = self.extern_index(layer) {
@@ -554,7 +556,16 @@ impl Stage4Engine {
                 continue;
             }
             let range = self.pstick_range_semitones(layer);
-            let cents = if self.control_laws.bend {
+            let synth = matches!(layer, LayerId::SynthA | LayerId::SynthB | LayerId::SynthC);
+            let cents = if synth && self.synth_pstick_law {
+                let cents = super::pstick::synth_bend_semitones(norm, range) * 100.0;
+                // the floor of `control_laws.bend` (`--firmware-bend-law`)
+                if self.control_laws.bend {
+                    cents.floor()
+                } else {
+                    cents
+                }
+            } else if self.control_laws.bend {
                 super::control_laws::bend_cents(norm, range)
             } else {
                 norm * f32::from(range) * 100.0

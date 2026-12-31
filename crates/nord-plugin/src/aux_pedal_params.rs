@@ -45,7 +45,7 @@ pub struct PedalLayerParams {
     /// Pitch stick range in semitones (default 2; the 12 ceiling is `ASSUMED`).
     #[id = "range"]
     pub range: IntParam,
-    /// Inverted bend range: `0` = use `range`, `1` = `-12` semitones, `2` = `-24` (the two
+    /// Downward bend range: `0` = use `range`, `1` = `-12` semitones, `2` = `-24` (the two
     /// negative entries of the firmware list `PSTICK_RANGE_LIST`). Additive id: `range` keeps its
     /// shipped `1..=12` class (`param-ids.snapshot`).
     #[id = "range_inv"]
@@ -58,7 +58,7 @@ impl PedalLayerParams {
             sustped: BoolParam::new("SUSTPED", sustped),
             pstick: BoolParam::new("PSTICK", false),
             range: int("PSTICK Range", 2, 1, 12),
-            range_inv: int("PSTICK Range Inverted", 0, 0, 2),
+            range_inv: int("PSTICK Range Down", 0, 0, 2),
         }
     }
 }

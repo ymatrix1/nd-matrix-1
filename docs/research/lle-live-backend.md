@@ -42,11 +42,37 @@ Method: a temporary counting-allocator test (not committed) on the v1.66 images,
 * ARM alone, a loop that stores into its own page every 24 instructions, 100,000 re-decodes, best of 7: 8.1 us per loop pass before, 6.7 us after.
 * `Arm0` holds 64 spare page buffers (`SPARE_CODE_PAGES`), so up to 64 new code pages after the boot do not allocate.
 
+### The routes `lle_engine_run` uses by default (checked 2026-12-30)
+
+Method: a temporary counting-allocator test (not committed) grouping calls by stack, v1.66 images, an `Astoria Grand` store, `process_block` at 48 kHz in blocks of 256, 5,120 frames per phase after a warm-up.
+
+| Configuration | Allocator calls per 5,120 frames, before | after |
+|---|---|---|
+| `Baseline` ARM, interpreter, IIR accelerator on | about 9,250 (`iir_accel.rs`) | 0 |
+| the same without the accelerator, firmware routing, FX FIR, PRU0 delay, SMP refill, live return | about 67,000: `fw_route` hooks, PRU0 frames, window write log; 6 at a note off (refill watcher map, ARM warning text) | 0 |
+| uop DSP tier (never measured before) | 0 | 0 |
+| superblock ARM tier | 8,000 to 11,400, trace building | unchanged |
+
+The first two rows are held by `crates/nord-lle/tests/process_block_fw_no_alloc.rs` (both together). Digests of ten `lle_engine_run` runs (piano, organ, synth, organ with reverb, half FX rate) are equal before and after the routing change (VERIFIED, run, not committed).
+
+### Superblock tier: the re-layout loop (checked 2026-12-30)
+
+A trace that reaches 64 entries with a hot guard is rebuilt with that branch flipped. The new trace reached 64 entries in turn and was rebuilt for its own hot guards, without the earlier flips, so it went back and forth for ever: 17,181 re-layouts in 96,000 ticks of ARM alone (v1.66, `Astoria Grand` store), and no trace dropped because its code changed. A re-laid trace now starts its entry count at the re-layout point, so it keeps its layout (`run/build.rs`, test `a_re_laid_trace_starts_past_the_re_layout_point`).
+
+| Measure (VERIFIED, run; temporary instrumentation not committed) | before | after |
+|---|---:|---:|
+| Traces built per 2,400 ARM ticks, steady state | about 430 | 0 to 2 after 36,000 ticks, 10 to 26 before |
+| Allocator calls per 5,120 frames of `process_block`, superblock ARM, default routes | 8,000 to 11,400 | 94 to 402 |
+| Traces built in a 6,000 tick `lle_engine_run` (8 runs) | 1,903 to 2,785 | 928 to 1,540 |
+| ARM wall time of those runs | 1,549 to 1,696 ms | 1,464 to 1,630 ms |
+
+Digests of the eight runs (piano, organ, synth, organ with reverb) are equal to the baseline ARM tier before and after. In these runs the baseline tier spends less ARM time than the superblock tier (1,380 to 1,538 ms; one shared container, one run each, orders of magnitude only). The calls left are trace builds for code that gets hot later.
+
 ## Implications
 
 - The LLE cannot run in an audio callback. It needs a worker thread, a ring to the callback and silence on underrun.
 - Even on a worker thread it produces a small fraction of the frames a host consumes, so live play is not usable on this class of machine.
-- `process_block` is allocation free over the tested doubles and, on the default ARM tier, with `Arm0`. The superblock ARM tier, which the plugin's live engine uses, still allocates.
+- `process_block` is allocation free over the tested doubles and, on the default ARM tier, with `Arm0` and the routes of the table above. The superblock ARM tier, which the plugin's live engine uses, still allocates.
 
 ## Follow-ups
 
