@@ -123,7 +123,7 @@ Read the full specification suite in [`docs/`](docs/README.md):
 
 Tagged releases ship `ns4` (CLI), `nd-matrix-1` (GUI), `nd-matrix-1-standalone`, and the CLAP + VST3 DAW plugins in multiple formats (all with `.sha256` checksums):
 - **Windows (x86_64):** `-setup.exe` installer (with selectable GUI, CLI, VST3 & CLAP components) and portable `.zip`
-- **macOS (arm64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
+- **macOS (arm64 and x86_64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
 - **Linux (x86_64):** `.deb` package, portable `.AppImage` (run with `--install-plugins` to copy CLAP/VST3 to `~/.clap` and `~/.vst3`), and `.tar.gz`
 
 All builds are unsigned and provided **AS IS, without warranty or support of any kind**. The plugin has been checked by hand in SoundCraft 0.20.1 (VST3, program load and bounce) and FL Studio (top bar and program load) on Windows; no other host is verified ([docs/HOST_COMPATIBILITY.md](docs/HOST_COMPATIBILITY.md) section 7). Maintainers: see [docs/RELEASING.md](docs/RELEASING.md).
