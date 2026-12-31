@@ -314,7 +314,8 @@ pub struct FirmwareFx {
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a time glide (75 ms
     /// on the organ units, 94 ms on piano and synth, `fx-delay-pru.md`). Implies the
-    /// `delay_fb_filter` all-passes. No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
+    /// `delay_fb_filter` all-passes. An analog ping-pong delay then takes the firmware send matrix
+    /// (not on organ units). No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
     /// `ALL`, off by default.
     pub delay_analog_fw: bool,
     /// Default since D1314a (D486, `--legacy-delay-ping-pong`): a digital `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
