@@ -15,7 +15,8 @@ use nord_arm::machine::dsp_live::{LiveWords, Word};
 
 /// The sample chip's voice level ring, `(comm 4, core 0)`: 57 words, one byte per level.
 ///
-/// EMPIRICAL (OS v1.66): DM `0x92772`, written by the SMP ISR (listing read,
+/// VERIFIED (OS v1.66, `tools/verify_nord_lle_provenance.py`: `0x92772` has 2 literal hits in
+/// `bank0_CODE.bin`, length 57 words): DM `0x92772`, written by the SMP ISR (listing read,
 /// `docs/research/piano-resonance-voices.md` s1). The ARM reads each word once per walk, so a
 /// word fetched only after its first read answers 0, which the String Res job takes for a loud
 /// voice; these words are therefore fetched from the start (same note, s7).

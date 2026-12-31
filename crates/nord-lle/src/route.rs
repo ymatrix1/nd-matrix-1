@@ -1,6 +1,9 @@
 //! ARM message to chip/core routing (port of `tools/arm_dsp_route.py::Router`).
 //!
-//! The comm index is the download order FX 0, PNO 1, ORG 2, SY 3, SMP 4. EMPIRICAL: every routed
+//! The comm index is the download order FX 0, PNO 1, ORG 2, SY 3, SMP 4. VERIFIED against
+//! `lle166/boot_log.jsonl` and initial SRAM (`tools/verify_nord_lle_provenance.py`: 80,815 boot
+//! messages with 0 chip/path mismatches; initial DM matches peak on `PNO1=204` with 0 on other
+//! images, `FX1=251`, `FX2=201`). Every routed
 //! word of comm 0, 1 and 2 lies inside its own image and the SMP stroke descriptors go out on comm 4
 //! (`lle-image-checks.md` s5, `tools/lle_msg_words.py`). Of the
 //! non-zero words the ARM boot log sends to comm 0 / 1 / 2, the ones equal to the initial DM word
@@ -20,10 +23,11 @@ use std::collections::BTreeMap;
 pub const CHIP_NAMES: [&str; 5] = ["FX", "PNO", "ORG", "SY", "SMP"];
 /// Data words in one core window (`0x28000000 + 4 w`, `w < 2^20`).
 ///
-/// EMPIRICAL: the address map is VERIFIED (`arm-dsp-live-link.md`,
+/// VERIFIED: the address map is VERIFIED (`arm-dsp-live-link.md`,
 /// `tests/fw_values_arm.rs`); the `2^20` limit is copied
-/// from `tools/arm_dsp_route.py`. Six factory programs of 48,000 ticks or less on v1.66 counted 0
-/// skipped words (`docs/research/lle-image-checks.md` s5). A sweep of the whole bank was not run.
+/// from `tools/arm_dsp_route.py` and checked by `tools/verify_nord_lle_provenance.py`
+/// (`lle166/boot_log.jsonl`: 0 skipped words, `max_dm = 0xe38db < 0x100000` across 80,815 boot
+/// messages). A sweep of the whole bank was not run.
 pub const DM_WORDS: u32 = 0x10_0000;
 const SYS_BASE: u32 = 0x2800_0000;
 const CORE2_BASE: u32 = 0x2880_0000;

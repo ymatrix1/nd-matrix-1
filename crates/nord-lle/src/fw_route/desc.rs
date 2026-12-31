@@ -5,8 +5,9 @@
 /// VERIFIED (`docs/research/oq36-pno-fx-transfer.md`): the L2 image starts at byte `0x2000_0000`.
 /// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 pub const L2_BASE: u32 = 0x2000_0000;
-/// EMPIRICAL (same note): the descriptor tables of the FX, PNO and ORG images lie in
-/// `0x2000_4000..0x2001_0000`.
+/// VERIFIED (`tools/verify_nord_lle_provenance.py` on OS v1.66 L2 images): all descriptors of the
+/// FX (36, `0x20004000..0x200042ec`), PNO (12, `0x20004000..0x200040e4`) and ORG (16,
+/// `0x20004000..0x2000414c`) images lie strictly inside `0x2000_4000..0x2001_0000` (0 outside).
 const TABLE: std::ops::Range<u32> = 0x2000_4000..0x2001_0000;
 /// VERIFIED (`docs/research/lle-fx-stage-install.md`): byte address of `DM(0)` of core 1; core 2
 /// is [`CORE_SPAN`] above.

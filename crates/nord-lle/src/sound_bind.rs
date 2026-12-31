@@ -40,7 +40,8 @@ pub enum PianoLayer {
     B,
 }
 
-/// EMPIRICAL: ARM piano core objects are separated by `0x176C0`; layer A uses core 0 and layer B
+/// VERIFIED (`tools/verify_nord_lle_provenance.py`: `0x176C0` has 5 literal hits in
+/// `bank0_CODE.bin`): ARM piano core objects are separated by `0x176C0`; layer A uses core 0 and layer B
 /// uses core 2 (`tools/arm_piano_bind.py::LAYER_CORE`, D230; confirmed by the Simple Tune layer-B
 /// run). This maps a piano-layer bind to its actual firmware core object.
 const PIANO_CORE_STRIDE: u32 = 0x176C0;

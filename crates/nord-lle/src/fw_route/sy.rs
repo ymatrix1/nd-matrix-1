@@ -41,7 +41,8 @@ pub const SLICE: u32 = 0x28;
 pub const RING_WORDS: u32 = 2 * SLICE;
 
 /// The synth voice cores in frame order (core `k` gets slices `2 k` and `2 k + 1`), with the image
-/// directory and core that hold the receive ring. EMPIRICAL (module note).
+/// directory and core that hold the receive ring. VERIFIED (`tools/verify_nord_lle_provenance.py`:
+/// each of `pno2`, `org1`, `org2` has exactly 1 closed 80-word 1D receive ring pair on its core).
 pub const CONSUMERS: [(&str, &str, usize); 3] =
     [("pno2", "PNO", 1), ("org1", "ORG", 0), ("org2", "ORG", 1)];
 

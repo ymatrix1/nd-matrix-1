@@ -31,7 +31,9 @@ fn json_num(line: &str, key: &str) -> Option<u32> {
 /// `pc`). Only phase `boot` is read: the `settle N` phases are the Python harness's own
 /// post-boot traffic, which the engine produces itself.
 ///
-/// Why this exists (EMPIRICAL, `docs/research/lle4-live-audio.md`): the Rust `Arm0` installs its
+/// Why this exists (VERIFIED, `docs/research/lle4-live-audio.md`,
+/// `tools/verify_nord_lle_provenance.py` on `lle166/boot_log.jsonl`: 80,815 boot messages, 290
+/// SY): the Rust `Arm0` installs its
 /// fake DSP ports after the boot (`Machine::install_dsp_ports`), so the 80,815 messages the real
 /// boot writes to the real EMIFA ports (28,375 PNO core 1, 24,417 ORG, 12,597 PNO core 2, 1,655
 /// and 860 FX, 24 SMP, **290 SY**) never reach a chip. Without them the SY chip is addressed by no

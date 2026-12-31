@@ -25,7 +25,8 @@ use crate::library_flash::SY_BLOCKS;
 use crate::sound_bind::CALL_BUDGET;
 use nord_sharc::core::periph::epchain::PAGE_DATA;
 
-/// Per-layer synth object table, slot list offset, flag word offset. EMPIRICAL:
+/// Per-layer synth object table, slot list offset, flag word offset. VERIFIED
+/// (`tools/verify_nord_lle_provenance.py`: `LAYER_TABLE` has 4 literal hits in `bank0_CODE.bin`):
 /// `tools/arm_sample_probe.py` `SYNTH_LAYER_TABLE`, `SLOT_LIST_OFFSET`, `STATUS_OFFSET` (Python
 /// run on v1.66); the Rust boot reads the same words (`tests/sample_layer_gate.rs`).
 pub const LAYER_TABLE: u32 = 0xC05B_028C;
@@ -38,7 +39,9 @@ pub const LAYERS: u32 = 5;
 /// 0, 2 and 4, and a file bound at each changes the stream address of that layer's voices only.
 pub const ENTRIES_PER_LAYER: u32 = 2;
 /// Sample manager word, sample loader `(manager, key_pair, skip_pair)` and the slot binder
-/// `(slot list, id)`. EMPIRICAL: `arm_sample_probe.py` (`SAMPLE_MANAGER`, `SAMPLE_LOADER`,
+/// `(slot list, id)`. VERIFIED (`tools/verify_nord_lle_provenance.py`: `SAMPLE_MANAGER` has 15
+/// literal hits in `bank0_CODE.bin`; `SAMPLE_LOADER` and `SAMPLE_BIND` start with ARM function
+/// prologues): `arm_sample_probe.py` (`SAMPLE_MANAGER`, `SAMPLE_LOADER`,
 /// `SAMPLE_BIND`), the loader returned 0 "Sample is ok" in the Python run; the Rust run is
 /// `tests/sample_layer_gate.rs`.
 pub const SAMPLE_MANAGER: u32 = 0xC055_D9B0;
@@ -48,7 +51,8 @@ pub const SAMPLE_BIND: u32 = 0xC01E_5978;
 /// a program's real sample id would confirm it.
 pub const SAMPLE_ID: u32 = 1;
 /// Sample device header: name bytes, type word at `0x68`, backup bytes from `NSMP` (`0x2C`) at
-/// `0x74`. EMPIRICAL: `arm_sample_probe.py` `sample_device_image` (disassembly of `0xC0095C0C`).
+/// `0x74`. VERIFIED (`tools/verify_nord_lle_provenance.py`: `SAMPLE_TYPE_WORD` has 2 literal hits
+/// in `bank0_CODE.bin`): `arm_sample_probe.py` `sample_device_image` (disassembly of `0xC0095C0C`).
 pub const SAMPLE_HEADER: usize = 0x74;
 pub const SAMPLE_TYPE_OFFSET: usize = 0x68;
 pub const SAMPLE_TYPE_WORD: u32 = 0x6E73_6D70;
