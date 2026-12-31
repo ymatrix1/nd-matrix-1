@@ -98,7 +98,7 @@ fn saturate(curve: &Curve, x: f32) -> f32 {
 /// The Drive stage for one sample `x` (chip units: the filter output times envelope and velocity)
 /// at the layer's `filter_drive` (`0..=1`, four panel settings) and filter type.
 pub fn fw_voice_drive(x: f32, filter_drive: f32, model: FilterModel) -> f32 {
-    let step = (filter_drive.clamp(0.0, 1.0) * 3.0).round() as usize;
+    let step = crate::exact_round::round(filter_drive.clamp(0.0, 1.0) * 3.0) as usize;
     let (curve, (gain, level)) = match (model, step) {
         (FilterModel::Ladder24, _) => (&LADDER_CURVE, LADDER_WORDS[step]),
         (_, 0) => return x,

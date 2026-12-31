@@ -375,7 +375,7 @@ const REV_AP_DELAYS: [usize; FDN_SIZE] = [149, 331, 179, 389];
 fn read_ring_interpolated(buf: &[f32], write_idx: usize, delay_samples: f32) -> f32 {
     let cap = buf.len();
     let d = delay_samples.clamp(1.0, (cap - 2) as f32);
-    let read_pos = (write_idx as f32 - d).rem_euclid(cap as f32);
+    let read_pos = crate::phase_wrap::rem_euclid_near(write_idx as f32 - d, cap as f32);
     let idx0 = (read_pos as usize) % cap;
     let idx1 = (idx0 + 1) % cap;
     let frac = read_pos - crate::exact_round::floor(read_pos);

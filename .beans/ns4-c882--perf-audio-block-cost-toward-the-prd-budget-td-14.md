@@ -4,7 +4,7 @@ title: 'Perf: audio block cost toward the PRD budget (TD-14)'
 status: in-progress
 type: task
 created_at: 2026-11-14T20:14:18Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-31T03:00:00Z
 parent: ns4-xc5n
 ---
 
@@ -62,3 +62,7 @@ No box ticked. Profiled current `main`; two bit identical changes (#1703 piano k
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. Re-measure worst case; 0.8 ms needs bit changing options the owner approves.
+
+## 2026-12-31
+No box ticked. Bit identical: SSE2 rate matcher FIR, ring reads and resonance smoother parity without `fmod`, inline round in Filter Drive; 4 to 5 % fewer instructions in `process_block`. `worst` with 3 FX workers 0.88 to 0.84 ms mean, 1.07 to 1.01 p99; one thread 2.26 to 2.20 ms (4 vCPU guest). PGO measured (same bench hashes, not applied, owner's choice). Details: [program-block-cost](../docs/research/program-block-cost.md) section 7.
+
