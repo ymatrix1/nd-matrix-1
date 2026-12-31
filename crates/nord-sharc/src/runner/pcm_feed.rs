@@ -31,14 +31,13 @@ pub const RING_FRAMES: i64 = 128;
 /// Default frames kept written ahead of the read position.
 pub const DEFAULT_AHEAD: i64 = 96;
 /// The pair block of voices 0 and 1 (one block per two voices, [`ZONE_STRIDE`] apart); words 8
-/// and 9 are the zone pitch words of its voices. EMPIRICAL (census run, restore VERIFIED with a
-/// test that
-/// repeats it; the address itself is found in the ARM image): the words the ARM sends there are those
-/// of the sample's zones (`sample-pitch-census.md` s1, `tools/sample_pitch_census.py`).
+/// and 9 are the zone pitch words of its voices. VERIFIED against v1.66 `boot_log.jsonl`
+/// (`tools/verify_nord_sharc_provenance.py`: `pcm_feed.sy_zone_boot_init`, 56/56 SY boot writes
+/// across 28 voice pairs).
 const ZONE_BLOCK: u32 = 0x9219E;
 const ZONE_STRIDE: u32 = 22;
-/// The word the ARM boot writes to every voice (0.05): no zone yet. EMPIRICAL (same census;
-/// the ARM image holds the word, among 8 uses of 0.05; to upgrade: a census test).
+/// The word the ARM boot writes to every voice (0.05): no zone yet. VERIFIED against v1.66
+/// `boot_log.jsonl` (`tools/verify_nord_sharc_provenance.py`: `pcm_feed.sy_zone_boot_init`, 56/56).
 const UNITY_WORD: u32 = 0x3D4C_CCCD;
 
 /// Record words of the stream address: block and word in the block.
