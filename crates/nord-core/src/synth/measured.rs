@@ -1,14 +1,19 @@
 //! Opt-in laws measured on the Audible Genius lesson clips (`SynthLayer::measured_laws`).
 //!
-//! Every constant except `ENV_DECAY_TAU_FRACTION_MEASURED` is EMPIRICAL (lossy YouTube audio of a
-//! real Stage 4, panel values read from the OLED); the evidence, errors and caveats are in
-//! `docs/research/audible-genius-synth-lessons.md`. Defaults stay on the older scales, so
-//! `render_hash` does not move.
+//! Every constant except `SUPERSAW_VOICES` and `ENV_DECAY_TAU_FRACTION_MEASURED` is EMPIRICAL
+//! (lossy YouTube audio of a real Stage 4, panel values read from the OLED); the evidence, errors
+//! and caveats are in `docs/research/audible-genius-synth-lessons.md`. Defaults stay on the older
+//! scales, so `render_hash` does not move.
 
 /// Voices of the hardware Super Saw: equal level, equally spaced in cents, no centre voice.
 ///
-/// EMPIRICAL: 16 equal peaks at harmonics 3 and 5 of a G4 at Detune 10.0 (spacing 12.5 cents at
-/// every harmonic, outer voices -93.7 / +93.8 cents); 16 peaks at Detune 6.0 (3.7 cents apart).
+/// VERIFIED (`tools/verify_core_synth_w18_provenance.py`, against
+/// `docs/research/data/synth-p-words.csv`, base `a = 0, b = 0`): all 5 SUPER types (`22..=26`)
+/// write exactly 16 unison ratio words `P[-32..-17]` (8 per lane, matching
+/// `p_stage_words::WORD_VOICES * 2`), symmetric with no centre voice, and equal lane weights
+/// `P[-16..-9] = 1/sqrt(2)` (max err `1.21e-8`). Also observed in hardware audio: 16 equal peaks at
+/// harmonics 3 and 5 of a G4 at Detune 10.0 (spacing 12.5 cents, outer voices -93.7 / +93.8 cents);
+/// 16 peaks at Detune 6.0 (3.7 cents apart).
 pub const SUPERSAW_VOICES: usize = 16;
 
 /// Outer-voice offset in cents against the Detune knob `0..10` (`d`, `outer`).
@@ -18,6 +23,11 @@ pub const SUPERSAW_VOICES: usize = 16;
 /// (5.8 -> about 26 while the knob was still moving). Accuracy about +/-1.5 cents below 6, +/-1 cent
 /// at 10. Between the points the law is linear in `ln(outer)`; below 1.4 it is linear to 0 at 0
 /// (ASSUMED: the 0.0 reading is resolution limited at +/-2 cents).
+///
+/// Firmware divergence (D2026, value unchanged): at base `a = 0, b = 0`, all 5 SUPER types
+/// (`22..=26`) in `docs/research/data/synth-p-words.csv` space the 16 voices uniformly at
+/// 10.0 cents (max spacing err `0.0036` cents) over `-75.0 .. +75.0` cents (`+18.75` cents narrower
+/// per side than the Detune 10.0 audio reading `93.75` cents).
 pub const SUPERSAW_OUTER_CENTS: [(f32, f32); 4] =
     [(1.4, 6.4), (3.0, 11.0), (6.0, 27.9), (10.0, 93.75)];
 
