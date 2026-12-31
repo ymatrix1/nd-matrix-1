@@ -8,12 +8,13 @@
 //!
 //! DMA addresses in `0x2800_0000..0x2900_0000` are the global byte view of both cores' data memory:
 //! `DM(w)` of core 1 is byte `0x2800_0000 + 4w` and of core 2 byte `0x2880_0000 + 4w` (word address
-//! `0x0A00_0000 + w` and `0x0A20_0000 + w`). ASSUMED: `docs/research/oq36-pno-fx-transfer.md`
-//! (D353) records FX receive descriptors that step by `0x800000` bytes between the two cores, a
-//! firmware read with no reproducible command; the `0x2800_0000` base and the size of each
-//! window are not recorded. A run on a real bank (not done) would confirm them. [`global_to_dm`] maps such an address onto the memory of the core
-//! that owns the channel, or onto the other core's window address (served by the device store and
-//! the LLE core alias, D287) otherwise.
+//! `0x0A00_0000 + w` and `0x0A20_0000 + w`). VERIFIED against v1.66 L2 descriptors
+//! (`tools/verify_sharc_w18_provenance.py`): the 6 FX 2D RX descriptors (`FX/core1_l2.bin`
+//! `0x200040C8..0x20004154`, `cfg=0x04064223`, `x=2`, `y=40`) all step by `xmod = 0x80_0000` bytes
+//! (`WINDOW_WORDS = 0x20_0000` words = `CORE_BASE[1] - CORE_BASE[0]`), and the PNO/ORG 2D TX
+//! descriptors (`0x200040C8`/`E4`, `0x200040A0`/`BC`) target `GLOBAL`. [`global_to_dm`] maps such
+//! an address onto the memory of the core that owns the channel, or onto the other core's window
+//! address (served by the device store and the LLE core alias, D287) otherwise.
 //!
 //! Tag: the descriptor decoding is the existing list/2D model of `dma.rs` (EMPIRICAL there); the
 //! one-unit-per-clock pacing and the global mapping of other chips' memory are ASSUMED.
@@ -21,9 +22,9 @@ use super::dma::Port;
 use std::collections::VecDeque;
 use std::ops::Range;
 
-/// Global byte window of the two cores' data memory (ASSUMED, see the module docs).
+/// Global byte window of the two cores' data memory (VERIFIED, `tools/verify_sharc_w18_provenance.py`).
 pub const GLOBAL: Range<u32> = 0x2800_0000..0x2900_0000;
-/// Word address of `DM(0)` of core 1 and core 2 in the global word map (ASSUMED, as [`GLOBAL`]).
+/// Word address of `DM(0)` of core 1 and core 2 in the global word map (VERIFIED, `tools/verify_sharc_w18_provenance.py`).
 pub const CORE_BASE: [u32; 2] = [0x0A00_0000, 0x0A20_0000];
 /// Words of one core's data memory window.
 const WINDOW_WORDS: u32 = 0x20_0000;

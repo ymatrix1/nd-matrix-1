@@ -26,10 +26,10 @@ pub enum OutLoc {
 /// One core of the FX chip: how it is booted, started, fed and read. VERIFIED: entry
 /// (`every_reset_vector_jumps_to_the_preset_entry`), poll loop and mailbox
 /// (`every_poll_loop_reads_its_mailbox_and_jumps_back`), gates except Core2's `0x3108D008`
-/// (`every_preset_boots_its_real_image_and_finishes_its_passes`). EMPIRICAL: that gate (removing it
-/// fails no test), interrupt, ping
-/// selector, input block and output addresses (listing reading, changing one fails no test; restore
-/// VERIFIED with a test on the FX images that reads or uses them)
+/// (`every_preset_boots_its_real_image_and_finishes_its_passes`), ping selector, input block,
+/// output addresses, `PING_VALUE`, `PEER_COUNTER`, and `SELF_COUNTER` (v1.66 `FX/core1_sram.bin`
+/// and `FX/core2_sram.bin` exact VISA literal offsets: `tools/verify_sharc_w18_provenance.py`).
+/// EMPIRICAL: Core2's gate `0x3108D008` (removing it fails no test) and Core1's interrupt tuple
 /// (`docs/research/fx-oracle-live.md` s2; the choice of one fixed ping buffer is `ASSUMED`).
 #[derive(Clone, Copy, Debug)]
 pub struct FxCore {
