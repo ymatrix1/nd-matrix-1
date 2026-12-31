@@ -41,7 +41,9 @@ pub fn preset_msb(section: PresetSection) -> u8 {
 /// Preset Library (acted on only with the opt-in of [`ProgramUi::preset_pc`]). A preset location
 /// is `LSB * 128 + program` too, with LSB `0..=3` for Synth (8 banks of 64) and `0` for Piano and
 /// Organ (manual p.57). The flat program location is
-/// `LSB * 128 + program` (LSB `0..=3` for the Program bank, 512 locations). `ASSUMED`: the
+/// `LSB * 128 + program` (LSB `0..=3` for the Program bank, 512 locations). Total of 512
+/// locations is `VERIFIED` against `Edt_Program_kPos` (`0..=511`) in
+/// `docs/research/arm-edit-params.csv` (`tools/verify_gui_panel_provenance.py`); `ASSUMED`: the
 /// manual gives the LSB range, not this arithmetic; it is the only layout in which the 512
 /// locations of the standalone library fit LSB `0..=3` and `0..=127`. A Program Change with no
 /// Bank Select before it acts in the currently selected 128-location bank `current`.

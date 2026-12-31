@@ -78,6 +78,11 @@ const FS_FUNC: &[&str] = &[
     "Rotor Toggle",
 ];
 
+// VERIFIED (`docs/research/arm-edit-params.csv`, `tools/verify_gui_panel_provenance.py`):
+// `Edt_Sys_kPedalExpressionGain` (`0x85`) and `Edt_Sys_kPedalSwellGain` (`0x89`) span `0..=9`
+// with `default = 0` (10 integer steps `1..10`, default = 1, `err = 0`); `FS_FUNC` count matches
+// `Edt_Sys_kPedalFootSwitch1/2Func` (`0..=9`, 10 entries).
+// DIVERGENCE: the UI step `0.1` here is finer than the firmware's 10 integer steps (step `1`).
 const GAIN: (f32, f32, f32) = (1.0, 10.0, 0.1);
 const GAIN_NOTE: &str =
     "range 1-10 from manual; default 1 and the 0.1 step are ASSUMED (engine default)";

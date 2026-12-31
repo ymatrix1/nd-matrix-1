@@ -6,8 +6,11 @@ use std::collections::BTreeMap;
 
 /// Program banks.
 ///
-/// ASSUMED: 8 banks (`A`..`H`), the clamp `Stage4PanelState::apply_program` already uses; the
-/// manual only says a bank holds 8 pages of 8 programs (p.41).
+/// VERIFIED: `Edt_Program_kPos` (`0x32`) and `Edt_Program_kImportFocus` (`0x49`) in
+/// `docs/research/arm-edit-params.csv` both span `0..=511` (512 total locations, `err = 0`); with
+/// 8 pages of 8 programs per bank (64, manual p.41), that yields `512 / 64 = 8` banks (`A`..`H`).
+/// Factory `.ns4b` RevK v1.66 populates 6 banks (`Bank A`..`Bank F`, 64 programs each = 384
+/// `.ns4p`). Checked by `tools/verify_gui_panel_provenance.py`.
 pub const BANKS: u8 = 8;
 /// Pages per bank and programs per page (manual p.41).
 pub const PAGES: u8 = 8;
