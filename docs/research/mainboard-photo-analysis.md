@@ -46,8 +46,10 @@ From 8 third-party photos the owner shared in chat (not committed). The orchestr
 | `U4` | `ANALOG DEVICES ADSP-21571 KSWZ-4`, `5928034.1-0.0`, `#2233` | ADSP-21571, grade `-4`. One package photographed | High for this package |
 | `U3` | `ADSP-21489 KSWZ-4B`, `5890487.1B-0.2`, `#2232` | ADSP-21489, grade `-4`. One package photographed | High for this package |
 | `U57` | `LVC14A` | Hex inverter | High |
-| `Y2` | 4-pad black package next to `U57`, reads like `8118L`, `F17` next to it | Not identified, no frequency readable | Marking: low |
+| `Y2` | 4-pad black package with a pin-1 dot next to `U57`, `F17` next to it. Read as `B1IBL` by the owner, `8118L` by the orchestrating session | Not identified, no frequency readable | Marking: low |
 | `Y1` | not photographed | | |
+
+`Y2` hypothesis, unconfirmed: a MEMS oscillator. The [SiTime SiT8208 datasheet](https://www.sitime.com/datasheet/sit8208) (Rev. 1.02, note 9) gives a top mark of `YXXXX` (origin character, then a four-character lot number) with no frequency, on 4-pad packages including 2520. `B1IBL` has five characters. That fit does not identify the maker or the part, and the package size was not measured. If it holds, the frequency cannot be read from the marking.
 
 Public datasheets (checked 2026-12-31):
 
