@@ -133,3 +133,58 @@ Share of `process_block` instructions in `ns4 bench --scenario worst` on one thr
 
 Reverb in `f32` (`FwReverb = Reverb<f32>`, `FwReverbMulti = ReverbMulti<f32>`), against the AVX2 build of this round, nine heavy programs, one thread, median of 3: block mean **-9 % median, -4 to -14 %**. Level and sample error are those of section 5 (0.00 dB, -102 dB), not measured again. The other rows of section 5 were not re-measured. Not applied: the owner decides.
 
+## 7. Third round (2026-12-31)
+
+- **Sources:** `main` @ `47e74ac7`, `ns4 bench`, `render_hash`, `callgrind` toggled on `process_block` (300 blocks, one thread). Linux x86_64 KVM guest, 4 vCPUs (Intel Xeon, 2.1 GHz), release, rustc 1.100.1. No factory backup and no update file: `program_cost` and the scenarios `organ-b3-scanner-only` / `organ-b3-exact` were not run.
+- **Scope:** only files that no open pull request changed that day.
+
+### Applied, bit identical
+
+`render_hash` (`8e4bdf6e...f069f7`) and the hashes of 16 `ns4 bench` scenarios at 0 and 3 FX workers are equal before and after.
+
+| Change | Where |
+|---|---|
+| Rate matcher and converter FIR: four taps per SSE2 operation, both channels in one register, same additions in the same order | `fx/rate_fir.rs` |
+| Chorus / delay ring read and scanner ring read without `fmodf`; scanner `floor` once, inline | `fx/mod.rs`, `organ/scanner.rs`, `phase_wrap.rs` |
+| Resonance smoother parity test without `fmod` | `synth/fw_res_smoother.rs` |
+| Filter Drive step rounded inline | `synth/fw_voice_drive.rs` |
+
+| Instructions in `process_block` | before | after |
+|---|---|---|
+| `worst` | 11,873 M | 11,366 M (-4.3 %) |
+| `worst-fw-chorus` | 13,237 M | 12,542 M (-5.2 %) |
+| `typical` | 4,079 M | 3,864 M (-5.3 %) |
+
+`ns4 bench`, 2000 blocks, median of 5, builds alternated, ms per block:
+
+| Scenario | workers | mean before | mean after | p99 before | p99 after |
+|---|---|---|---|---|---|
+| worst | 0 | 2.260 | 2.200 | 2.901 | 2.637 |
+| worst | 3 | 0.881 | 0.842 | 1.065 | 1.007 |
+| typical | 0 | 0.723 | 0.698 | 0.803 | 0.772 |
+| typical | 3 | 0.499 | 0.488 | 0.602 | 0.589 |
+| worst-fw-chorus | 0 | 2.583 | 2.467 | 2.910 | 2.907 |
+| worst-fw-chorus | 3 | 0.953 | 0.956 | 1.241 | 1.305 |
+| worst-fw-spin | 0 | 2.754 | 2.718 | 3.151 | 3.213 |
+| worst-fw-spin | 3 | 1.038 | 1.002 | 1.342 | 1.227 |
+
+The time gain (0 to 5 %) is close to the run to run spread of this guest; the instruction counts are the firmer figure.
+
+### Measured, not applied: profile-guided optimisation
+
+`-Cprofile-generate`, trained on `ns4 bench` `worst` and `typical` (1000 blocks each), then `-Cprofile-use`, on the source before the changes above. All 32 hashes equal the plain build (`render_hash` not run on this build). One run per scenario:
+
+| Scenario | workers | mean: plain | PGO |
+|---|---|---|---|
+| worst | 0 | 2.12 | 1.89 |
+| worst | 3 | 0.86 | 0.80 |
+| typical | 0 | 0.70 | 0.65 |
+| release | 0 | 0.86 | 0.72 |
+| organ-farfisa | 0 | 0.82 | 0.61 |
+
+It changes the release builds, not the source, so it is the owner's choice. Not measured: Windows, macOS, the plugin and the app binaries, a training set other than the bench.
+
+### Left
+
+`synth/render.rs` (`render_voices`, 31 % of `worst`), `piano.rs`, `organ/tonewheel.rs`, `organ/b3_wheels.rs` and `synth/fw_ladder.rs` were changed by open pull requests.
+
