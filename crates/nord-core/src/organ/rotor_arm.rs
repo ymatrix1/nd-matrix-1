@@ -25,8 +25,10 @@ use super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 /// ARM timer ticks per second.
 ///
 /// VERIFIED: the rate the firmware asks of its timer
-/// (`tests::the_tick_rate_is_the_one_the_firmware_sets_up`; `arm_tick_probe.py timers` reads
-/// `PRD34 = 1000`). ASSUMED: the 24 MHz input clock, so the length of a tick in seconds.
+/// (`tests::the_tick_rate_is_the_one_the_firmware_sets_up`; `arm_tick_probe.py wheel` reads
+/// `PRD34 = 1000`, `24_000.0 Hz`, rotor timer entry `id=19` at `0xC02090F4` with period 240;
+/// `tools/verify_lle_organ_piano_wave15.py` confirms the 24 MHz literal `0x016E3600` at
+/// `0xC0050328`, `0xC00698A8`, `0xC029EB1C`). ASSUMED: the physical PCB 24 MHz input clock crystal.
 pub const TICK_HZ: f64 = 24_000.0;
 /// The period word of the rotor's timer entry (VERIFIED, constructor `0xC01185C0..0xC0118650`).
 /// Check: `tools/arm_tick_probe.py` (24,000 Hz, period 240, walked every 4th tick).

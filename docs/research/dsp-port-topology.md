@@ -72,7 +72,11 @@ Both ranges of the stub are therefore shorter than the DMA blocks and cover only
 
 ```bash
 target/release/sharc-disasm DIR/PNO/core1_sram.bin 0x2421ec 0x242240
+target/release/sharc-disasm DIR/PNO/core2_sram.bin 0x24bc54 0x24bca0
 target/release/sharc-disasm DIR/PNO/core2_sram.bin 0x24e5d0 0x24e680
+target/release/sharc-disasm DIR/PNO/core2_sram.bin 0x24e872 0x24e8a0
+target/release/sharc-disasm DIR/ORG/core1_sram.bin 0x24e632 0x24e660
+target/release/sharc-disasm DIR/ORG/core1_sram.bin 0x24e8a4 0x24e8d4
 target/release/sharc-disasm DIR/ORG/core2_sram.bin 0x24e5fc 0x24e660
 target/release/sharc-disasm DIR/ORG/core2_sram.bin 0x24e868 0x24e920
 ```

@@ -234,7 +234,7 @@ Without the switch the native signal is -98 dB or lower at every strike and lowe
 | `chord-together` | 1 | 0 |
 | `lift` | 1 | 0 |
 
-So the job meets a loud voice early and stops (section 7). The order is the steal priority built by `0xC003DDC0` from each voice's flags, age and level meter. It is not ported. Two held keys alone do not block the job, so no shortcut such as "no voices on chords" follows from these runs.
+So the job meets a loud voice early and stops (section 7). The order is the steal priority built by `0xC003DDC0` from each voice's flags, age and level meter. Section 12 adds a partial port of that order and quiet-pool gate. Two held keys alone do not block the job, so no shortcut such as "no voices on chords" follows from these runs.
 
 **Cost of the switch** (one-off run, not committed, cloud VM, 48 kHz, 64-frame blocks, factory White Grand and Amber Upright, 14 keys struck in turn with and without the pedal): no allocation or free in `handle_midi` or `process_block`; engine load 22.0 to 26.0 % and 22.5 to 28.0 %; worst note-on 11 to 28 us and 9 to 16 us; the peak voice count rose from 24 to 64. EMPIRICAL.
 
@@ -246,7 +246,7 @@ So the job meets a loud voice early and stops (section 7). The order is the stea
 ## Follow-ups
 
 1. ~~The rebuild at the pedal lift~~ Ported (s9). Whether a sounding voice then decays at its rate word is not traced: the engine holds it.
-2. The reuse of quiet voices (s1) and the walk order (s10). Until then the engine adds voices on chords and at the pedal lift where the firmware adds none (s11); needed before `--firmware-piano-resonance-voices` can be a default (bean `ns4-wlko`).
+2. The reuse of quiet voices (s1) and the walk order (s10). Section 12 retains the `0xC003DDC0` sort key, SHARC gain log compressor (`0x380DD8..0x380F04`), and 72-tick `WalkCache` under `#[cfg(test)]`, with production wiring disabled so `release-one-of-two` does not regress vs `main`. The full 114-slot voice ring and `DM 0x9268E` gain writer are still needed before `--firmware-piano-resonance-voices` can be a default (bean `ns4-wlko`).
 3. The release of a held key's own voice: the port uses the key's ordinary release.
 4. A/B by ear or against a recording before any default change.
 5. ~~Add damper lift, sostenuto and struck-key release scenarios to the tool~~ Done (s8).
@@ -271,3 +271,72 @@ EMPIRICAL (one chord, three sounds).
 | So the voices are not validated against the LLE and stay opt-in | decision |
 
 **Superseded by section 10:** the job builds nothing at the C5 strike of this chord, so the residue compared above is not a resonance voice.
+
+## 12. Steal-priority walk order (`0xC003DDC0`) and port (2026-12-29)
+
+Static inspection of OS v1.66 `bank0_CODE` and `lle_engine_run --arm-peek` on White Grand (`strike-48-72`, `chord-together`, `lift`) established the exact walk order and gate:
+
+| Item | Finding | Tag |
+|---|---|---|
+| Reserve word `[0xC0575890]` | `4`. `0xC00AE9E0` requires `quiet_count > (4 + 1) / 2 = 2` (at least 3 quiet voices) before building | VERIFIED (run, `--arm-peek`) |
+| Source pool `[0xC0540930]` | `114` (`0x72`) voice slots | VERIFIED (run, `--arm-peek`) |
+| Age ticker `0xC00BD33C` | Piano timer callback increments `[voice + 0x4C]` round-robin. `field_54` is `2` for flags `0x02`/`0x04`/`0x10`, `3` for `0x08`, `0` for `0x20` | VERIFIED (listing) |
+| Sort key `0xC003DDC0` | Ascending `u32`: bit 30 `field_4c < field_54`, bit 29 `peak > 29`, bit 28 `cur > 0`, bit 27 primary key-map voice (`(flags & 6) != 0`), bits 15..8 `cur & 0xFF`, bits 7..0 `peak & 0xFF` | VERIFIED (listing, `--arm-peek`) |
+| Unrefreshed slot cache | Idle/unrefreshed slots hold `cur = 100, peak = 100` (`0x3000_6464`) when sorted, and read `0xA0` (`0`) live in `0xC00AEA3C` | VERIFIED (run, `--arm-peek`) |
+| Why `lift` stopped at 1 voice | Key 72 (`flags = 0x02`, `field_4c = 10`, `cur = 0`, `peak = 83`) sorted as `0x2800_0053`, ahead of idle slots `0x3000_6464`, and stopped at `peak = 83 > 30` | VERIFIED (run, `--arm-peek`) |
+| Why `chord-together` stopped at 1 voice | Key 55's resonance voice (`flags = 0x10`, `field_4c = 17`, `cur = 61`, `peak = 69`) sorted as `0x3000_3D45`, ahead of idle slots `0x3000_6464`, and stopped at `peak = 69 > 30` | VERIFIED (run, `--arm-peek`) |
+
+Module: `crates/nord-core/src/piano/resonance_voices/walk_order.rs` (retained under `#[cfg(test)]`, not wired into production). It implements the `0xC003DDC0` sort key, `0xC00AE9E0` quiet-pool gate, SHARC SMP gain log compressor (`6 * (bitlen - 18) + floor(6 * log2((mantissa + 0.5) / 32))` on `x = (q >> 16) << 2`), and 72-tick `WalkCache`.
+
+### White Grand LLE comparison (all 11 scenarios, final head `325f7baaf`)
+
+All 11 scenarios of `tools/lle_piano_resonance_compare.py`, OS v1.66, factory backup v1.66, effects off, velocity 90. Levels in dB under the struck note (180 ms window); `spec` is magnitude spectrum cosine. EMPIRICAL (LLE, not hardware). Production gate wiring is disabled at this head; only the `lift-after-release` ramp-down fix in `release.rs` is active.
+
+| Scenario | Window | LLE | Main (before) | Final (after) | Voices off | spec (after) | Change vs main |
+|---|---|---:|---:|---:|---:|---:|---|
+| `strike-48-72` | strike | -21.3 | -21.0 | -21.0 | -131.9 | 1.0 | unchanged (0.3 dB vs LLE) |
+| `strike-48-60` | strike | -18.0 | -17.7 | -17.7 | -132.1 | 1.0 | unchanged (0.3 dB vs LLE) |
+| `strike-55-67` | strike | -18.1 | -17.8 | -17.8 | -133.7 | 1.0 | unchanged (0.3 dB vs LLE) |
+| `release-held` | strike | -21.3 | -21.0 | -21.0 | -131.9 | 1.0 | unchanged (0.3 dB vs LLE) |
+| `release-held` | released | -48.5 | -82.2 | -82.2 | -116.7 | 0.5 | unchanged (-33.7 dB vs LLE) |
+| `release-one-of-two` | strike | -17.2 | -16.9 | -16.9 | -129.0 | 1.0 | unchanged (no regression) |
+| `release-one-of-two` | released | -33.0 | -22.2 | -22.2 | -137.7 | 0.18 | unchanged (no regression) |
+| `release-struck` | strike | -21.3 | -21.0 | -21.0 | -131.9 | 1.0 | unchanged (0.3 dB vs LLE) |
+| `release-struck` | released | -37.0 | -26.4 | -26.4 | -110.4 | 0.59 | unchanged (+10.6 dB vs LLE) |
+| `lift` | lifted | -73.7 | -23.5 | -23.5 | -86.1 | 0.95 | unchanged (+50.2 dB vs LLE) |
+| `lift-after-release` | lifted | -8.7 | -137.8 | -27.9 | -137.8 | 0.95 | **improved** (+109.9 dB, spec 0.08 -> 0.95) |
+| `chord-together` | strike | -32.9 | -21.0 | -21.0 | -103.8 | 0.01 | unchanged (LLE residue `659.6 Hz` = E5 untraced) |
+| `chord-rolled` | strike | -20.8 | -21.0 | -21.0 | -103.8 | 0.03 | unchanged (LLE residue `392.1 Hz` = G4 untraced) |
+
+Historical note on the earlier wired gate (`ab914c7c9`, `c1586e77f`, later disabled in `325f7baaf`): with the gate wired in production, `chord-together` moved to `-130.2` dB (`spec 0.05`) and `chord-rolled` to `-129.3` dB (`spec 0.04`), but `release-one-of-two` regressed to `-129.0` dB (`spec 0.07`) at strike and `-137.8` dB (`spec 0.12`) at release while `lift` stayed at `-23.5` dB. An `lle_engine_run --arm-peek` probe just before strike 60 (`t = 8990`) showed both resonance voices from strike 36 had cached `dsp cur/peak = (0, 0)`, and strike 60 walked 109 voices and built 1 partial voice (`220 - 111 = 109`). Testing `v.gain` in `Meter::push` did not fix `release-one-of-two` (`-129.0` dB) and stopped blocking `chord-together` (`-21.0` dB), so it was reverted.
+
+### Why `--firmware-piano-resonance-voices` stays opt-in (D2026)
+
+1. `strike-48-72`, `strike-48-60`, and `strike-55-67` match within 0.3 dB (`spec 1.0`), and `lift-after-release` improved from `-137.8` dB (`spec 0.08`) to `-27.9` dB (`spec 0.95`).
+2. With the gate wiring disabled to avoid the `release-one-of-two` regression, `chord-together`, `chord-rolled`, and `lift` still build voices in native where the firmware builds none.
+3. `release-held` (`-82.2` vs `-48.5` dB), `release-struck` (`-26.4` vs `-37.0` dB), and the remaining `lift-after-release` level gap (`-27.9` vs `-8.7` dB) still disagree.
+4. D2026 condition 1 (`VERIFIED` with no `ASSUMED` or `EMPIRICAL` parts) and condition 2 (proven on the LLE across scenarios) are not met. The switch remains opt-in; default renders and `render_hash` are unchanged.
+
+### Phase 2 LLE probes (2026-12-30)
+
+`lle_engine_run --arm-count` and `--probe smp:0x92772:20` on White Grand (OS v1.66) traced three remaining gaps:
+
+| Probe | Result | Tag |
+|---|---|---|
+| `lift-after-release` before (`t = 13490`) vs after lift (`t = 14000`) | `0xC00AE174` +1, `0xC00AEA3C` +6, `0xC00C06D4` +2, `0xC00B5C98` +4 (last write: `target = 0`, `ms = 100`, `start = 0x004ebb1b`). The firmware builds the partial voices at the lift and ramps them down from their built gain to 0 over 100 ms. In native `lift.rs`, `build_resonance_voices` starts at `v.gain = 0.0` and `retarget_struck_resonance_without` immediately sets `0.0 -> 0.0`, producing silence (`-137.8` dB vs `-8.7` dB) | VERIFIED (run, `--arm-count`) |
+| `release-struck` before (`t = 13490`) vs after `off:72` (`t = 14000`) | `0xC00AE174` +0, `0xC00AEA3C` +0, `0xC00C06D4` +0, `0xC00B5C98` +1 (normal key-up sample `gain = 0x00200000`). No resonance voice gain write happens at `off:72` | VERIFIED (run, `--arm-count`) |
+| `smp:0x92772:20` right before strike/lift | `strike` and `release-one-of-two`: `v00 = (0, 80)`, `v01 = (83, 83)`. `chord-together`: adds `v02 = (28, 48)`, `v03 = (28, 49)`, `v13 = (54, 65)`, `v14 = (49, 60)`. `lift`: `v00 = (73, 78)`, `v01 = (74, 76)` | EMPIRICAL (run, `--probe`) |
+
+Remaining work for D2026 in `ns4-wlko`: port the full 114-slot ARM/SMP voice ring and `DM 0x9268E` gain writer (closing `lift` and `release-one-of-two`), match the `lift-after-release` initial gain (`0x004ebb1b`), and trace `release-held`, `release-struck`, and the chord residue on held voices (`chord-rolled` `392.1 Hz` = G4, `chord-together` `659.6 Hz` = E5).
+
+### Items 1 and 2 implemented (2026-12-30)
+
+- **Item 2 (`lift-after-release`):** In `release.rs`, when `retarget_struck_resonance_without` runs for a newly built lifted voice (`since > 0 && v.gain == 0.0`), it now ramps down from `r.target` over 100 ms instead of `0.0 -> 0.0`. White Grand `lift-after-release` moved from **`-137.8` dB (`spec 0.08`)** to **`-27.9` dB (`spec 0.95`)** (+109.9 dB closer to LLE `-8.7` dB).
+- **Production wiring disabled (final round, 2026-12-30):** Because `release-one-of-two` remained worse than `main` (`-129.0` dB vs `-16.9` dB at strike, `-137.8` dB vs `-22.2` dB at release) without the full 114-slot ARM/SMP voice ring and `DM 0x9268E` gain writer, the `|| !self.resonance_pool_allows_build()` wiring in `mod.rs` is disabled and `walk_cache` is removed from `PianoLayer`. `walk_order.rs` (`sort_key`, `smp_log_byte`, `WalkCache`, `pool_allows_build`, and unit tests) is retained under `#[cfg(test)]` so no scenario on the opt-in path is worse than `main`.
+- **`lift-after-release` fix kept active:** `release.rs` ramps lifted voices whose held keys were released under the pedal from `r.target` to `0.0` over 100 ms (`-137.8` dB / `spec 0.08` -> `-27.9` dB / `spec 0.95` on White Grand).
+- **Remaining `lift-after-release` level gap (`-27.9` vs `-8.7` dB):** `lle_engine_run --arm-peek` at `t = 13600` and `t = 14500` showed key 72 (`0x906b14d0`, DSP `0x906aa590`) already flagged `0x01` with `0xC00B5C98` last called as `(target = 0, ms = 100, start = 0x004ebb1b)`. That `start` gain (`0.615` in Q23) is `+13.3 dB` above our `struck_gain_q23` (`~0.133`), which accounts for the remaining gap.
+- **Remaining gap from FFT analysis (White Grand):**
+  - `chord-rolled` (`-20.8` dB LLE): dominant freq `392.1 Hz` (G4, held key 55), not C5 (`523 Hz`).
+  - `chord-together` (`-32.9` dB LLE): dominant freq `659.6 Hz` (E5, held key 52), not C5 (`523 Hz`).
+  - `release-struck` (`-37.0` dB LLE vs `-26.4` dB native): C5 cancels in the LLE leaving `1577.5 Hz` decaying `-31.7 -> -44.3 dB`, while native keeps C5 at `-25.2 -> -28.0 dB`.
+  - `release-held` (`-48.5` dB LLE vs `-82.2` dB native): LLE dominant freqs `921.9 Hz` and `263.6 Hz` decaying `-42.9 -> -64.1 dB`, native `129.8 Hz` decaying `-76.8 -> -95.6 dB`.

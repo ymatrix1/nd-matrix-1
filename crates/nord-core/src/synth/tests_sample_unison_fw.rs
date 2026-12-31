@@ -34,6 +34,7 @@ fn sound(width: [u8; 3], unison: bool) -> Arc<SynthSampleSound> {
     s.unison = unison.then_some(SampleUnison {
         keys,
         width,
+        detune_raw: crate::cbin::sample_unison::DEFAULT_DETUNE_RAW,
         centre_q20: 0x0804DD,
     });
     Arc::new(s)

@@ -10,10 +10,22 @@ use nord_core::cbin::{CbinFile, MorphDeltas, ProgramDecoded, SynthLayerDecoded};
 /// `unison`, `mod`, `noarp`: the arpeggiator, `res0`: the filter resonance), every synth layer but
 /// one (`a`, `b`, `c`), the organ's rotary (`rotary`, which leaves the organ source and its own
 /// processor), or the reverb of every effect block (`reverb`, the other effects stay, so an amp
-/// "To Rotary" keeps its Leslie), or the Mod 1 unit of every effect block (`mod1`). A comma list applies several (`a,noarp`), with at most one of
+/// "To Rotary" keeps its Leslie), the Mod 1 unit of every effect block (`mod1`), or every organ and
+/// synth layer, which leaves the piano alone (`pianosolo`). A comma list applies several (`a,noarp`), with at most one of
 /// `a`, `b`, `c`: two would mute every synth layer.
-pub const ABLATIONS: [&str; 11] = [
-    "filter", "unison", "mod", "mod1", "rotary", "reverb", "noarp", "res0", "a", "b", "c",
+pub const ABLATIONS: [&str; 12] = [
+    "filter",
+    "unison",
+    "mod",
+    "mod1",
+    "rotary",
+    "reverb",
+    "noarp",
+    "res0",
+    "pianosolo",
+    "a",
+    "b",
+    "c",
 ];
 
 fn ablate(layer: &mut SynthLayerDecoded, kind: &str) -> Result<(), String> {
@@ -69,6 +81,13 @@ fn ablate_program(p: &mut ProgramDecoded, kind: &str) -> Result<(), String> {
         "mod1" => {
             for block in blocks(p) {
                 block.mod1_enabled = false;
+            }
+        }
+        "pianosolo" => {
+            p.organ.layer_a_enabled = false;
+            p.organ.layer_b_enabled = false;
+            for layer in layers {
+                layer.enabled = false;
             }
         }
         "a" | "b" | "c" => {
@@ -194,6 +213,19 @@ mod tests {
         let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
         assert!(!out.organ.fx.mod1_enabled && !out.synth.fx_b.mod1_enabled);
         assert!(out.synth.fx_b.reverb_enabled);
+    }
+
+    #[test]
+    fn the_piano_solo_ablation_silences_organ_and_synth_only() {
+        let mut p = ProgramDecoded::default();
+        p.organ.layer_a_enabled = true;
+        p.synth.layer_c.enabled = true;
+        p.piano.layer_a.enabled = true;
+        let src = p.to_cbin_file(1, 2).unwrap().to_bytes();
+        let out = ablated_program_bytes(&src, "pianosolo").unwrap();
+        let out = CbinFile::parse(&out).unwrap().decode_program().unwrap();
+        assert!(!out.organ.layer_a_enabled && !out.synth.layer_c.enabled);
+        assert!(out.piano.layer_a.enabled);
     }
 
     #[test]

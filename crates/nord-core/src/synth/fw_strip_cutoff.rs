@@ -9,9 +9,11 @@
 //! VERIFIED: 19 oracle (word, R) pairs, max error below 5e-6 (test `matches_oracle_pairs`); the same
 //! pairs and the closed form are checked against the table words of the ORG core 2 image
 //! (`tests::the_ramp_is_the_table_of_the_image`, OS v1.66).
-//! EMPIRICAL: the closed form of the table (max error 1.0e-6 over the 152 entries from i = -50 to
-//! 105). Not covered: the other terms of the sum (`w5`, `w7`, LFO) and the ARM value that becomes
-//! the word for a given knob position (open: `docs/research/synth-adr-and-strip-law.md`).
+//! VERIFIED: the closed form of the table (max error `1.019e-6` at `i = 83` over all 156 entries
+//! from `i = -50` to `105` in v1.66 `ORG/core2_sram.bin` `DM(0xB0BA2 + i)`, plus clip `0x6A000000`
+//! at `DM(0xC1479)`; checked by `tools/verify_lle_synth_wave15.py`). Not covered: the other terms
+//! of the sum (`w5`, `w7`, LFO) and the ARM value that becomes the word for a given knob position
+//! (open: `docs/research/synth-adr-and-strip-law.md`).
 
 /// Clip of the sum (`DM(0xC1479)`).
 pub const FW_CUTOFF_CLIP: i32 = 0x6A00_0000;

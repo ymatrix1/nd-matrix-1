@@ -1,0 +1,31 @@
+symbol,source,chip,core,dm_addr,phase,expected_hex,observed_hex,observed_f32,match,note
+ORGAN_SECOND_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB2FF0,boot,0xBD851EB8,0xBD851EB8,-0.065,true,"mute sentinel (-0.05) * 1.3, bit-exact"
+ORGAN_SECOND_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB2FF1,boot,0xBD851EB8,0xBD851EB8,-0.065,true,"mute sentinel (-0.05) * 1.3, bit-exact"
+ORGAN_SECOND_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB2FFF,boot,0xBD851EB8,0xBD851EB8,-0.065,true,"mute sentinel (-0.05) * 1.3, bit-exact"
+ORGAN_SECOND_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB3000,boot,0xBD851EB8,0xBD851EB8,-0.065,true,"mute sentinel (-0.05) * 1.3, bit-exact"
+ORGAN_SECOND_GAIN_WORD,boot_log.jsonl,PNO,1,0xB2FFF,settle 3,0x3FA66666,0x3FA66666,1.3,true,"slot +0x0F active gain 1.3, bit-exact"
+ORGAN_SECOND_GAIN_WORD,boot_log.jsonl,PNO,1,0xB3000,settle 3,0x3FA66666,0x3FA66666,1.3,true,"slot +0x0F active gain 1.3, bit-exact"
+ORGAN_CHAIN_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB2ECF,boot,0xBDA3D70B,0xBDA3D70B,-0.08000001,true,mute sentinel * 1.6 (1 ULP above f32(-0.05)*f32(1.6)=0xBDA3D70A)
+ORGAN_CHAIN_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB2ED0,boot,0xBDA3D70B,0xBDA3D70B,-0.08000001,true,mute sentinel * 1.6 (1 ULP above f32(-0.05)*f32(1.6)=0xBDA3D70A)
+ORGAN_CHAIN_GAIN_WORD_MUTED,boot_log.jsonl,PNO,1,0xB2EDE,boot,0xBDA3D70B,0xBDA3D70B,-0.08000001,true,mute sentinel * 1.6 (1 ULP above f32(-0.05)*f32(1.6)=0xBDA3D70A)
+ORGAN_SLOT_UNITY,boot_log.jsonl,PNO,1,0xB301D,settle 3,0x3F800000,0x3F800000,1,true,"slot gain 1.0 in settle 3, bit-exact"
+ORGAN_SLOT_UNITY,boot_log.jsonl,PNO,1,0xB301E,settle 3,0x3F800000,0x3F800000,1,true,"slot gain 1.0 in settle 3, bit-exact"
+SWELL_DEFAULT,boot_log.jsonl,PNO,1,0xB44CD,boot,0x3F1EB100,0x3F1EB100,0.6198883,true,"swell_word(100) = 520*100^2/2^23, bit-exact"
+FX_MASTER_GAIN_WORD,FX/core1_sram.bin,FX,1,0xB651A,image,0x3E3F1412,0x3E3F1412,0.1866,true,"FX core 1 master gain 0.1866, bit-exact"
+PNO_SRAM_DEFAULT_B2FF0,PNO/core1_sram.bin,PNO,1,0xB2FF0,image,0x3F800000,0x3F800000,1,true,image default 1.0 before boot stream
+PNO_SRAM_DEFAULT_B2FFF,PNO/core1_sram.bin,PNO,1,0xB2FFF,image,0x3F800000,0x3F800000,1,true,image default 1.0 before boot stream
+PNO_SRAM_DEFAULT_B44CD,PNO/core1_sram.bin,PNO,1,0xB44CD,image,0x00000000,0x00000000,0,true,image default 0.0 before boot stream
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FF0,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/B3 Chords n Solo
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/B3 Chords n Solo
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FF0,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/B3 Jazz Split
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/B3 Jazz Split
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FF0,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/B3 Old Forest
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/B3 Old Forest
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FF0,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/Space Drama II
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/Space Drama II
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/Velvet Grand
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FF0,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/Vintage Vox J3
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/Vintage Vox J3
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank A/White Grand
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FF0,load,0x3FA66666,0x3FA66666,1.3,true,Bank B/Cathedral Pipes
+ORGAN_SECOND_GAIN_WORD,organ_gain_words_by_program.json,PNO,1,0xB2FFF,load,0x3FA66666,0x3FA66666,1.3,true,Bank B/Cathedral Pipes

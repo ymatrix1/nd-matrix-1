@@ -271,7 +271,10 @@ mod tests {
     fn under_the_switch_the_hold_chip_follows_the_program() {
         let mut prog = nord_core::cbin::ProgramDecoded::default();
         prog.global.performance.kb_hold = true;
-        let mut state = Stage4PanelState::default();
+        let mut state = Stage4PanelState {
+            program_performance: false,
+            ..Stage4PanelState::default()
+        };
         let mut modern = ModernUiState::new(true);
         state.apply_program(&prog);
         modern.sync_program(&mut state);

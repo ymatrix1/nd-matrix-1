@@ -212,6 +212,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     // D325: the firmware LP24 / HP24 pair is the default in both modes; the opt-out turns it off in
     // both. After `--legacy-fx-ports`, whose `o.fx == DEFAULT` test the opt-out would otherwise fail.
+    if has("--legacy-organ-sustain-pedal") {
+        o.legacy_organ_sustain_pedal = true;
+    }
     if has("--legacy-clean-drive") {
         o.fx.clean_drive = false;
     }
@@ -772,5 +775,13 @@ mod tests {
         assert_eq!(o.synth_p, PSpec::parse("oracle-rows").ok());
         apply_legacy_flags(&mut o, &["--synth-p".to_string(), "off".to_string()]);
         assert_eq!(o.synth_p, None);
+    }
+    #[test]
+    fn the_pitch_stick_opt_outs_reach_the_sweep() {
+        for flag in ["--legacy-program-performance", "--legacy-synth-pstick-law"] {
+            let mut o = FirmwareOptions::default();
+            apply_legacy_flags(&mut o, &[flag.to_string()]);
+            assert_ne!(o, FirmwareOptions::default(), "{flag}");
+        }
     }
 }

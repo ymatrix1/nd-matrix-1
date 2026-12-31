@@ -84,6 +84,7 @@ impl ProgramState {
         let sharing = self.fx_sharing;
         let now = PanelValues {
             sustain: self.sustain,
+            organ_sustain: self.organ_sustain,
             pstick: self.pstick,
             synth_range: std::array::from_fn(|i| self.pstick_range[4 + i]),
             kb_hold: synth.map(|s| s.perf.kb_hold),

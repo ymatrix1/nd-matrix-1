@@ -18,11 +18,12 @@ pub const WHEEL0_NOTE: usize = 24;
 
 /// One octave of phase steps of the generator.
 ///
-/// VERIFIED: `DM 0x95172..0x9517D` of the PNO core 1 image
-/// (`tests::steps_fine_word_and_waves_are_those_of_the_dm_image`).
-/// EMPIRICAL: the products with [`FINE_WORD`] reproduced 81 oracle-fitted ring frequencies to
-/// 2.5e-11 relative (`docs/research/data/b3-generator-gains.csv`); `tools/organ_b3_gen.py scan`
-/// now fails in `sharc-chain` ("bad address"), so the fit was not re-run.
+/// VERIFIED: `DM 0x95172..0x9517D` of the PNO core 1 image (12/12 exact words,
+/// `tests::steps_fine_word_and_waves_are_those_of_the_dm_image`, `tools/check_b3_tables.py`).
+/// VERIFIED against the committed oracle CSV: the products with [`FINE_WORD`] reproduce all 81
+/// frequency rows of `docs/research/data/b3-generator-gains.csv` within `7.07e-8` relative
+/// (9-digit CSV rounding; the CSV `rel_err_vs_model` column max is `2.48e-11`), checked by
+/// `tools/check_b3_tables.py` (`tools/tests/test_check_b3_tables.py`).
 pub const PHASE_INC: [u32; 12] = [
     0x31AD21, 0x34A01A, 0x37BD05, 0x3B0C45, 0x3E8DDA, 0x424A27, 0x4638C9, 0x4A6A87, 0x4ED6FD,
     0x53868F, 0x58793D, 0x5DBFCE,
@@ -74,7 +75,8 @@ const PHASE_T1: [f64; HARMONICS] = [
     0.28822, -0.60934, -1.09631, -1.67530, -0.98026, -0.83519, -0.28432, -2.88054, -0.09022,
     1.06583, 0.02670, 0.44530,
 ];
-/// Amplitudes of the table `DM 0xB31CC` (notes 40..47); reconstruction error 6.3e-7.
+/// Amplitudes of the table `DM 0xB31CC` (notes 40..47); reconstruction error 4.4e-6 with the
+/// rounded constants below (`tools/check_b3_tables.py` vs `PNO/core1_sram.bin`).
 const AMP_T2: [f64; HARMONICS] = [
     0.912761, 0.102303, 0.013053, 0.005274, 0.000488, 0.000397, 0.000169, 0.002714, 0.000058,
     0.000034, 0.0, 0.0,
@@ -85,8 +87,10 @@ const PHASE_T2: [f64; HARMONICS] = [
     -1.04092, -0.71610,
 ];
 /// Amplitudes of the table `DM 0xB324D` (notes 48 and up; notes below 36 are not summed by the
-/// processor `0x121E2B` and reuse the table of note 36, ASSUMED: the firmware uses `DM 0xB3049`): `0.9825 sin - 0.0175 cos 2th -
-/// 0.00175 cos 3th`; reconstruction error 6.8e-7.
+/// processor `0x121E2B` and reuse the table of note 36, ASSUMED: the firmware uses `DM 0xB3049`,
+/// which differs from `0xB314B` with max abs diff 0.7893): `0.9825 sin - 0.0175 cos 2th -
+/// 0.00175 cos 3th`; reconstruction error 1.1e-6 with the rounded constants below
+/// (`tools/check_b3_tables.py`).
 const AMP_T3: [f64; HARMONICS] = [
     0.982516, 0.017472, 0.001747, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 ];

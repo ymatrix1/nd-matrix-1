@@ -1,0 +1,70 @@
+# The firmware-gated tests, which `ci.yml` leaves skipped (no firmware data there).
+# Runs only on `main` of this repository: never for a pull request, so a fork can neither start
+# it nor read anything from it. It downloads the vendor's OS update file on every run, keeps it
+# on the runner only, and prints test names and counts, never test output (`tools/gated_ci.py`).
+# No cache and no artifact step: either could hold the vendor file or bytes derived from it.
+name: Firmware-gated tests
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-gated
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: always
+  # Optimized with debug assertions on, as the recorded gated runs
+  # (docs/research/gated-tests-lle-2026-12-29.md); no debuginfo, the output is not shown.
+  CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+
+jobs:
+  gated:
+    name: Gated tests with the OS v1.66 update
+    # `workflow_dispatch` offers every branch, so the job checks the ref itself.
+    if: github.repository == 'ymatrix1/nd-matrix-1' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.3.1
+        with:
+          enable-cache: false
+          python-version: "3.13"
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Install Linux system dependencies
+        uses: ./.github/actions/linux-deps
+
+      # Built before the vendor file exists, so compile errors can be shown in full.
+      - name: Build
+        run: |
+          cargo build --release -p nord-core --bin ns4
+          cargo test --workspace --all-targets --all-features --no-run
+
+      - name: Download, verify and unpack the OS v1.66 update
+        run: uv run python -I tools/gated_ci.py fetch
+
+      - name: Run the gated tests
+        run: uv run python -I tools/gated_ci.py run
+
+      - name: Delete the vendor file and everything built from it
+        if: always()
+        run: rm -rf "${GITHUB_WORKSPACE:?}/target" "${GITHUB_WORKSPACE:?}/.reference"

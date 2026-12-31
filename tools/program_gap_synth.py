@@ -1,7 +1,6 @@
 """Synth rules of the feature gap census (`program_gaps.py`).
 
-Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit),
-`pstick` (program stick routing or range differs).
+Context: `s` (the layer block), `loaded` (its sample loaded), `sustain` (its SUSTPED bit).
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -167,10 +166,6 @@ SYNTH_RULES = (
     _rule(
         "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
         lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",
-    ),
-    Rule(
-        "synth.pstick", N, "Program pitch stick off or bend range other than 2: ignored",
-        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
     # Arpeggiator
     _rule(

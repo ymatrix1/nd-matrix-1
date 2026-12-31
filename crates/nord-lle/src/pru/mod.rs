@@ -72,6 +72,8 @@ pub(crate) const HALF_WORDS: u32 = 19;
 /// Checked by
 /// `the_booted_arm_sets_up_the_pru_the_model_stands_for`.
 pub(crate) const LINE_WORDS: u32 = 8;
+/// The words one PRU iteration builds: one half per FX core.
+type Frame = [u32; 2 * HALF_WORDS as usize];
 /// ASSUMED: frames (1 s) the program runs when the ARM changes a unit record while no sound has
 /// entered any delay. On the instrument a program is loaded long before a key, so an Analog
 /// delay's glide (94 ms time constant, `fx-delay-pru.md` s3) has settled; in a harness that
@@ -189,7 +191,7 @@ impl PruDelay {
     }
 
     /// One iteration: the frame `half` of this pass, as 38 words. `None` before the program runs.
-    fn iterate(&mut self, half: usize) -> Result<Option<Vec<u32>>, String> {
+    fn iterate(&mut self, half: usize) -> Result<Option<Frame>, String> {
         let Some(pru) = &mut self.pru else {
             return Ok(None);
         };
@@ -199,11 +201,7 @@ impl PruDelay {
         self.frames += 1;
         let at = self.mem.out as usize + self.mem.filled as usize * FRAME_BYTES;
         let frame = &self.mem.dram[at..at + FRAME_BYTES];
-        Ok(Some(
-            (0..2 * HALF_WORDS as usize)
-                .map(|k| words(frame, 4 * k))
-                .collect(),
-        ))
+        Ok(Some(std::array::from_fn(|k| words(frame, 4 * k))))
     }
 
     /// Stores the line words FX core `core` sent for frame `half` into the slot of that frame.
@@ -298,9 +296,8 @@ impl<A: ArmHost> LleEngine<A> {
                 // zero until the core's first pass sets it
                 if LINE_BUFFERS.contains(&pointer) {
                     for (half, start) in [pointer, pointer + SECOND_LINE].into_iter().enumerate() {
-                        let lines: Vec<u32> = (0..LINE_WORDS)
-                            .map(|k| core.dm_read(start + k).unwrap_or(0))
-                            .collect();
+                        let lines: [u32; LINE_WORDS as usize] =
+                            std::array::from_fn(|k| core.dm_read(start + k as u32).unwrap_or(0));
                         d.keep(i, half, &lines);
                     }
                 }

@@ -132,6 +132,10 @@ pub struct Machine {
     /// Injected handlers that used up their cap on the frozen tick word and were resumed with it
     /// counting ([`Machine::inject_irq`]). A counter only.
     pub irq_time_resumed: u64,
+    /// The host asks for no warning text about the counters above: nothing is formatted or printed
+    /// for them, and the counters keep counting. For a caller that must not allocate or do I/O
+    /// while the machine runs (`LleEngine::prepare_block`). No effect on the machine itself.
+    pub quiet_warnings: bool,
     pub null_guard: bool,
     /// Address that stops `run_idle_skip` before executing it (boot to the main loop).
     pub stop_pc: Option<u32>,
@@ -193,6 +197,7 @@ impl Machine {
             irq_while_masked: 0,
             irq_unfinished: 0,
             irq_time_resumed: 0,
+            quiet_warnings: false,
             null_guard: false,
             stop_pc: None,
             dsp_return: None,
