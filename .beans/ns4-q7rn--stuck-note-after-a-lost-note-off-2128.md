@@ -23,4 +23,4 @@ A flaky MIDI link is cleared by playing the key again, as on the instrument.
 LLE and hardware runs; the plugin's `MultitimbralPerLayer` direct route (a release there already ends every voice of the key).
 
 ## Summary of Changes
-A Note On for a held key is dropped; hold counts became flags. `docs/research/repeated-note-on.md`.
+A Note On for a held key is dropped; hold counts became flags. `docs/research/repeated-note-on.md`, D2143.
