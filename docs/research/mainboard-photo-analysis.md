@@ -47,7 +47,7 @@ From 8 third-party photos the owner shared in chat (not committed). The orchestr
 | `U3` | `ADSP-21489 KSWZ-4B`, `5890487.1B-0.2`, `#2232` | ADSP-21489, grade `-4`. One package photographed | High for this package |
 | `U57` | `LVC14A` | Hex inverter | High |
 | `Y2` | 4-pad black package with a pin-1 dot next to `U57`, `F17` next to it. Read as `B1IBL` by the owner, `8118L` by the orchestrating session | Not identified, no frequency readable | Marking: low |
-| `Y1` | not photographed | | |
+| `Y1` | small gold-lid 4-pad can just below the `AM1705`, toward the SHARC side (earlier photos, below) | Crystal, marking unreadable | Position: medium |
 
 `Y2` hypothesis, unconfirmed: a MEMS oscillator. The [SiTime SiT8208 datasheet](https://www.sitime.com/datasheet/sit8208) (Rev. 1.02, note 9) gives a top mark of `YXXXX` (origin character, then a four-character lot number) with no frequency, on 4-pad packages including 2520. `B1IBL` has five characters. That fit does not identify the maker or the part, and the package size was not measured. If it holds, the frequency cannot be read from the marking.
 
@@ -56,7 +56,9 @@ Public datasheets (checked 2026-12-31):
 - [CS4392, DS459F1](https://cirrus.com/docs/ds/cs4392-datasheet.pdf): stereo, 24-bit, 4 to 192 kHz, 114 dB dynamic range (A-weighted, typical), -100 dB THD+N, single +5 V analog supply, **differential voltage outputs** (0.99 x `VA` Vpp typical), serial formats left-justified, I2S and right-justified (no TDM). Package 20-pin TSSOP. F1 lists the order code as `CS4392K-KZZ`, revision PP3 as `CS4392-KZZ` (lead free). The maker marks the part not recommended for new designs.
 - [S70GL02GS, Cypress 001-98296 Rev. J](https://www.farnell.com/datasheets/2785311.pdf): 128M x 16, two S29GL01GS dies behind one chip select, 110 ns (`11`), 64-ball fortified BGA 13 x 11 mm (`F`), Pb-free (`H`), industrial (`I`), model `01`. The BGA marking omits the leading `S70`, which matches `GL02GS11FHI01`.
 
-Arithmetic, not a reading: nine such parts would be 2.25 GiB. The number fitted and their use (piano, sample, firmware) are not established.
+Two earlier third-party photos (whole boards, and a main board close-up of another unit; not committed), read by the orchestrating session: the whole-board view shows 8 square memory packages in a 2 x 4 block and 3 to 4 more in the column with the `Dumpad OK` label (one or two hidden under it). Their markings are not readable there.
+
+**Estimate, not a count:** if all of them are `S70GL02GS`, there are 11 or 12 parts of 256 MiB, 2.75 to 3 GiB. The number fitted, their type and their use (piano, sample, firmware) are not established.
 
 Chip count and the five images: see [sharc-chip-identity.md](sharc-chip-identity.md). DSP partitioning is treated as high-level emulation ([D2](../decisions/D002-high-level-dsp-emulation-over-low-level-sharc-instruction.md)), so this blocks no phase.
 
