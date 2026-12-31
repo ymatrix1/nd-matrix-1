@@ -17,7 +17,8 @@
 //! - Ring base `DM(rec + 0x31)` and the 128 frame length: `EMPIRICAL` (recorded run, [sy-smp-audio] section 3,
 //!   `sy_voice_sample.scn`: prepare state `+0x26 = +0x31`, ring `0xC0000`, 128 frames, `stride 2`).
 //! - Read position `DM(rec + 0x2B) >> 25` = ring frame index (prepare state writes `0xFB000000` =
-//!   frame 125): `EMPIRICAL` for the initial value (`sy-smp-audio` s3); that it advances as the
+//!   frame 125.5 = `-2.5` mod 128): `VERIFIED` for the initial value (`0x380FFC` in
+//!   `dsp_image_3_SY1SY2.bin`, `uv run python tools/verify_nord_sharc_pt2.py`); that it advances as the
 //!   Stage B read index is `EMPIRICAL` (the word advances by the step per frame in the runs).
 //! - Source frame 0 at ring frame 0 with the read position starting 3 frames before it
 //!   (`ref.pos_frames -2.5` of `sy_voice_sample.scn`): `EMPIRICAL` (recorded run, 0 error against the
@@ -41,8 +42,8 @@ const RING_BASE_FIELD: u32 = 0x31;
 /// Voice record field of the read position word (index in bits 31..25).
 const PHASE_FIELD: u32 = 0x2B;
 /// Voice record field of the decoded-frame credit the unpacker adds to
-/// (`EMPIRICAL`, listing reading of `0x20A5..0x20AF`, no test: `rec + 0x10 += DM(0x95C68)`;
-/// `EMPIRICAL`, D154: minus 128 per ring pass).
+/// (credit pointer `0x95C68` VERIFIED in `dsp_image_3_SY1SY2.bin` at `0x382500`,
+/// `uv run python tools/verify_nord_sharc_pt2.py`; `EMPIRICAL`, D154: minus 128 per ring pass).
 const CREDIT_FIELD: u32 = 0x10;
 
 /// Per-voice state of the `pcm` model.

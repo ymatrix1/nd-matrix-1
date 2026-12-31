@@ -42,10 +42,13 @@ pub const ENTRY: u32 = 0x1C_11E0;
 pub const STATUS_ADDR: u32 = 0x5201;
 pub const STATUS_VALUE: u32 = 0x40;
 /// Pointer word the interrupt toggles between the two ring halves.
+/// VERIFIED against `dsp_image_4_SMP.bin` (`0x38150C`, `uv run python tools/verify_nord_sharc_pt2.py`).
 pub const RING_POINTER: u32 = 0xB_2028;
 /// The two ring halves (20 words = 2 frames of a 10 word TDM frame each).
+/// VERIFIED (`RING_HALVES[0]` at `0x3814F6` of `dsp_image_4_SMP.bin`, `tools/verify_nord_sharc_pt2.py`).
 pub const RING_HALVES: [u32; 2] = [0xB_2000, 0xB_2014];
 /// Words of one ring half: the whole unit the SMP transmits per interrupt.
+/// VERIFIED against `dsp_image_4_SMP.bin` (`0x3814FC`, `tools/verify_nord_sharc_pt2.py`).
 pub const UNIT_WORDS: u32 = 20;
 /// Words per TDM frame and frames per interrupt.
 pub const TDM_WORDS: u32 = 10;

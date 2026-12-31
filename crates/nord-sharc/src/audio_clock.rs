@@ -12,7 +12,7 @@
 //! | frames per pass | 2 (PNO core 1) | VERIFIED for PNO core 1 (`pno_core_1_writes_two_distinct_frames_per_pass`), ASSUMED for the other chips |
 //! | pass period | 46.0805 us exact, 46.08 us quoted | ASSUMED (arithmetic on tagged inputs), 10 ppm apart |
 //! | ADSP-2148x `PLLM` | 18 | VERIFIED (boot kernel of SY1SY2 and SMP) |
-//! | ADSP-2148x `PLLD`, `INDIV` | 2, 0 | values VERIFIED (boot kernel bits); the `def21489.h` bit names EMPIRICAL |
+//! | ADSP-2148x `PLLD`, `INDIV` | 2, 0 | VERIFIED (boot kernel bits + CCES 2.12.1 `def21489.h`, `tools/verify_nord_sharc_pt2.py`) |
 //! | ADSP-2148x input (`CLKIN`) | 22.222 MHz | ASSUMED (PLL grade limit; no converter set-up in the firmware) |
 //! | ADSP-2157x `MSEL` | 20 | VERIFIED (`CGU0_CTL` store of FX, PNO, ORG) |
 //!
@@ -98,9 +98,8 @@ pub const PLL2148X_PLLM: u32 = 18;
 /// ADSP-2148x PLL divider (2, 4, 8 or 16; 2 at reset).
 ///
 /// VERIFIED: the final PMCTL word `0x40212` has bits 7:6 clear (`PLLD2 = 0`, `PLLD4 = bit 6`,
-/// `PLLD8 = bit 7`), bit 8 `INDIV` clear and bit 9 `DIVEN` set (EMPIRICAL: the bit names are a
-/// reading of
-/// `def21489.h` in CCES 2.12.1, to upgrade: compare the header under a test;
+/// `PLLD8 = bit 7`), bit 8 `INDIV` clear and bit 9 `DIVEN` set (bit names VERIFIED against
+/// `def21489.h` in CCES 2.12.1, 5/5 exact via `uv run python tools/verify_nord_sharc_pt2.py`;
 /// `docs/research/audio-clock.md` section 3, 2026-11-29). 2 is also the only
 /// divider that keeps `fVCO <= 800 MHz` and `fCCLK` at the 400 MHz grade for `PLLM = 18`.
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
@@ -161,9 +160,9 @@ pub const CCLK_2148X_HZ: f64 = pll2148x_cclk_hz(MASTER_HALF_HZ, PLL2148X_PLLM, P
 ///
 /// VERIFIED: the `BIT SET USTAT1 0x1400; DM(0x3108D000) = USTAT1` pair in all six core images of
 /// OS v1.66 and v1.68 (`python tools/audio_clock.py cgu`); field `CTL[14:8]` with `DF = 0` is
-/// EMPIRICAL, read from `BITP_CGU_CTL_MSEL` and `BITM_CGU_CTL_MSEL` (`0x7F00`) of CCES 2.12.1
-/// `ADSP_21571.h` by `python tools/check_cces_blocks.py`
-/// (`docs/research/cces-block-header-check.md`). To upgrade: re-run that tool with CCES.
+/// VERIFIED against `BITP_CGU_CTL_MSEL` and `BITM_CGU_CTL_MSEL` (`0x7F00`) of CCES 2.12.1
+/// `ADSP_21571.h` by `uv run python tools/check_cces_blocks.py` (71 checks, 0 differences;
+/// `docs/research/cces-block-header-check.md`).
 /// `CSEL = 1` (so `CCLK = VCO`) is from `docs/research/audio-clock.md`, not re-derived.
 /// Checked against the OS image by `tools/tests/test_audio_clock_firmware.py`.
 pub const CGU_MSEL_2157X: u32 = 20;
