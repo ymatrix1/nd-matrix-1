@@ -80,7 +80,7 @@ Added 2026-12-31, OS v1.66. `tools/lle_delay_line.py`: the method of [fx-delay-a
 
 ### D2026
 
-The switch stays opt-in:
+The switch stays opt-in ([D2150](../decisions/D2150-delay-line-and-organ-ping-pong-stay-opt-in.md)):
 
 | Condition | State |
 |---|---|

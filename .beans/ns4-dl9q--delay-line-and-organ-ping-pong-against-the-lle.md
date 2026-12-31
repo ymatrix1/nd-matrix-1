@@ -16,7 +16,7 @@ Delays behave as the firmware makes them.
 
 ## Acceptance Criteria
 - [x] `delay_line` compared with the LLE by a committed check (`tools/lle_delay_line.py`, [fx-delay-line](../docs/research/fx-delay-line.md) s6)
-- [x] Default, or the failing D2026 condition recorded (opt-in: assumed bus scale)
+- [x] Default, or the failing D2026 condition recorded (opt-in: assumed bus scale, [D2150](../docs/decisions/D2150-delay-line-and-organ-ping-pong-stay-opt-in.md))
 - [ ] Owner decision on the assumed scale
 
 ## Out of Scope
