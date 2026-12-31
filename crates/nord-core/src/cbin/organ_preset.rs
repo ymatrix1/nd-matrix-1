@@ -70,13 +70,13 @@ pub struct OrganPresetDecoded {
     #[serde(default)]
     pub rotary_stop_mode: bool,
     /// Layer A sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer A bit `+16` = `160`).
-    /// ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 231 field order;
-    /// not yet verified on the firmware image.
+    /// VERIFIED: OS v1.66 program recall (`tools/arm_organ_sustped.py`, LLE message counts,
+    /// `docs/research/organ-sustped.md`); checked by `tools/verify_engine_cbin_w20_provenance.py`.
     #[serde(default)]
     pub sustain_enable_a: bool,
     /// Layer B sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer B bit `+16` = `408`).
-    /// ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 231 field order;
-    /// not yet verified on the firmware image.
+    /// VERIFIED: OS v1.66 program recall (`tools/arm_organ_sustped.py`, LLE message counts,
+    /// `docs/research/organ-sustped.md`); checked by `tools/verify_engine_cbin_w20_provenance.py`.
     #[serde(default)]
     pub sustain_enable_b: bool,
     pub layer_a_enabled: bool,

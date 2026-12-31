@@ -80,8 +80,10 @@ impl ProgramDecoded {
         Ok((payload, fields))
     }
 
-    /// Encodes as a Live slot file (`.ns4l`). ASSUMED: bank index 0 and location index = slot,
-    /// because no real `.ns4l` header was inspected; confirm against a Live backup entry.
+    /// Encodes as a Live slot file (`.ns4l`). VERIFIED: all 8 `Live/Bank 1/Live 0..7.ns4l`
+    /// entries in Factory Restore RevK v1.66 are 868 bytes, `schema_le = 0x0139`, payload[0]
+    /// `0x2C`, with `bank_index = 0` (`0x0C`) and `location_index = slot` (`0x0E`), max err 0;
+    /// checked by `tools/verify_engine_cbin_w20_provenance.py`.
     pub fn to_live_cbin_file(&self, slot: u16) -> Result<CbinFile, CbinError> {
         let mut file = self.to_cbin_file(0, slot)?;
         file.header.kind = CbinKind::Live;
