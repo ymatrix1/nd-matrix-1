@@ -2338,7 +2338,6 @@ impl FirmwareOptions {
             o.fx.clean_drive = false;
         }
         o.fx.delay_loop_latency |= has("--fx-delay-loop-latency");
-        o.fx.delay_loop_latency_units |= has("--fx-delay-loop-latency-units");
         o.fx.mod1_clock |= has("--fx-mod1-clock");
         o.fx.mod2_fw_rate |= has("--fx-mod2-fw-rate");
         o.fx.mod2_variation_words |= has("--fx-mod2-variation-words");
@@ -3755,9 +3754,6 @@ impl FirmwareOptions {
                 .any(|p| p == "legacy-fx-ports" || p == "legacy-mod2")
         {
             parts.push("legacy-pump-pedal".into());
-        }
-        if self.fx.delay_loop_latency_units {
-            parts.push("fx-delay-loop-latency-units".into());
         }
         if self.fx.pump_clock_kbd_restart {
             parts.push("pump-clock-kbd-restart".into());
@@ -5688,19 +5684,23 @@ mod tests {
     }
 
     #[test]
-    fn delay_loop_latency_units_is_off_by_default_and_reaches_the_chains() {
+    fn delay_loop_latency_units_is_on_by_default_and_legacy_opts_out() {
         let d = FirmwareOptions::default();
-        assert!(!d.fx.delay_loop_latency_units);
-        let args = ["--fx-delay-loop-latency-units".to_string()];
-        let o = FirmwareOptions::from_args(&args).unwrap();
-        assert!(o.fx.delay_loop_latency_units && o.fx.delay_loop_latency);
-        assert!(o.summary().contains("delay-loop-latency-units"));
+        assert!(d.fx.delay_loop_latency_units && d.fx.delay_loop_latency);
+        assert!(!d.summary().contains("delay-loop-latency-units"));
+        let o = FirmwareOptions::from_args(&args(&["--legacy-delay-loop-latency-units"])).unwrap();
+        assert!(!o.fx.delay_loop_latency_units && o.fx.delay_loop_latency);
+        assert!(o.summary().contains("legacy-delay-loop-latency-units"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
         assert!(e
             .fx_chains
             .iter()
-            .all(|c| c.firmware_fx.delay_loop_latency_units));
+            .all(|c| !c.firmware_fx.delay_loop_latency_units));
+        let back =
+            FirmwareOptions::from_args(&args(&["--legacy-all", "--fx-delay-loop-latency-units"]))
+                .unwrap();
+        assert!(back.fx.delay_loop_latency_units);
     }
 
     #[test]

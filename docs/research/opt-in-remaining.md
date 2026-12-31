@@ -29,7 +29,7 @@
 
 | Switch | Audible change | Evidence | Measured | Blocker |
 |---|---|---|---|---|
-| `--fx-delay-loop-latency-units` | delay time by the routine lag | oracle for the lag | guard flat; 86 programs, up to 0.06 dB | LLE check of D1522. Nearest to a flip |
+| `--fx-delay-loop-latency-units` | delay time by the routine lag | oracle + full LLE (`tools/lle_delay_loop_lag.py`) | guard flat; 98 programs, RMS up to 0.099 dB | **Flipped to default** (`--legacy-delay-loop-latency-units` opts out) |
 | `--synth-octave-limit` | keys outside a zone's range | per-zone rule verified | not measured | synth port incomplete |
 | `--synth-voice-channels` | strip arrangement per voice | firmware | LLE: 8 better, 3 worse (D1871, guard not run there). Guard in the audit run: worse (clips 3.435 to 3.490) | trace the worse clips |
 | `--program-fx-global` | GLOBAL compressor, delay, reverb | stored flag; native path not matched | 35 of 45 programs move, up to +3.66 dB | D1983: match the LLE first |

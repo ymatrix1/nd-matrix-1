@@ -11,11 +11,16 @@ struct Fx {
     field: fn(&mut FirmwareFx) -> &mut bool,
 }
 
-const FX: [Fx; 3] = [
+const FX: [Fx; 4] = [
     Fx {
         opt_in: "--fx-delay-loop-latency",
         opt_out: "--legacy-delay-loop-latency",
         field: |f| &mut f.delay_loop_latency,
+    },
+    Fx {
+        opt_in: "--fx-delay-loop-latency-units",
+        opt_out: "--legacy-delay-loop-latency-units",
+        field: |f| &mut f.delay_loop_latency_units,
     },
     Fx {
         opt_in: "--fx-mod2-unit-words",
@@ -101,7 +106,7 @@ mod tests {
         FirmwareOptions::from_args_with_env(&a, None).unwrap()
     }
 
-    /// The three FX switches and the synth one.
+    /// The four FX switches and the synth one.
     fn values(o: &FirmwareOptions) -> Vec<bool> {
         let mut o = *o;
         let mut v: Vec<bool> = FX.iter().map(|p| *(p.field)(&mut o.fx)).collect();
@@ -114,14 +119,16 @@ mod tests {
         let synth = [&e.synth_a, &e.synth_b, &e.synth_c];
         vec![
             fx(|f| f.delay_loop_latency),
+            fx(|f| f.delay_loop_latency_units),
             fx(|f| f.mod2_unit_words),
             fx(|f| f.mod2_fw_rate),
             synth.iter().all(|s| s.fw_vibrato_law),
         ]
     }
 
-    const OPT_OUTS: [&str; 4] = [
+    const OPT_OUTS: [&str; 5] = [
         "--legacy-delay-loop-latency",
+        "--legacy-delay-loop-latency-units",
         "--legacy-mod2-unit-words",
         "--legacy-mod2-fw-rate",
         "--legacy-synth-vibrato-law",
@@ -129,21 +136,21 @@ mod tests {
 
     #[test]
     fn a_new_engine_and_the_default_options_have_every_switch_on() {
-        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 4]);
+        assert_eq!(engine_state(&Stage4Engine::new(48_000.0)), [true; 5]);
         for o in [parse(&[]), parse(&["--firmware-all"])] {
-            assert_eq!(values(&o), [true; 4]);
+            assert_eq!(values(&o), [true; 5]);
         }
         assert_eq!(parse(&[]).summary(), "defaults");
         let mut e = Stage4Engine::new(48_000.0);
         parse(&[]).apply_to(&mut e);
-        assert_eq!(engine_state(&e), [true; 4]);
+        assert_eq!(engine_state(&e), [true; 5]);
     }
 
     #[test]
     fn each_opt_out_turns_its_own_switch_off_and_names_itself() {
         for (i, flag) in OPT_OUTS.iter().enumerate() {
             let o = parse(&[flag]);
-            let want: Vec<bool> = (0..4).map(|k| k != i).collect();
+            let want: Vec<bool> = (0..5).map(|k| k != i).collect();
             assert_eq!(values(&o), want, "{flag}");
             assert!(o.summary().contains(&flag[2..]), "{}", o.summary());
             assert!(!values(&parse(&["--firmware-all", flag]))[i], "{flag}");
@@ -153,17 +160,17 @@ mod tests {
             e.layer_init(LayerInitTarget::All);
             assert_eq!(engine_state(&e), want, "Layer Init keeps {flag}");
             parse(&[]).apply_exact(&mut e);
-            assert_eq!(engine_state(&e), [true; 4], "{flag} reverts");
+            assert_eq!(engine_state(&e), [true; 5], "{flag} reverts");
         }
     }
 
     #[test]
     fn legacy_all_turns_every_switch_off() {
         let o = parse(&["--legacy-all"]);
-        assert_eq!(values(&o), [false; 4]);
+        assert_eq!(values(&o), [false; 5]);
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert_eq!(engine_state(&e), [false; 4]);
+        assert_eq!(engine_state(&e), [false; 5]);
         // the opt-in spellings still switch a port back on over the preset
         let o = parse(&["--legacy-all", "--synth-vibrato-law", "--fx-mod2-fw-rate"]);
         assert!(o.synth_vibrato_law && o.fx.mod2_fw_rate && !o.fx.mod2_unit_words);

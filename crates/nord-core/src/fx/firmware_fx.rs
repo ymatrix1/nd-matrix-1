@@ -203,9 +203,11 @@ pub struct FirmwareFx {
     ///
     /// Check: `the_extra_length_is_the_captured_number_of_blocks`.
     pub delay_loop_latency: bool,
-    /// Opt-in: the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
-    /// unit's own rate. VERIFIED for the send lag of the routines
-    /// (`docs/research/fx-delay-loop-units.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// Default (`--legacy-delay-loop-latency-units`, `--legacy-fx-ports` and `--legacy-all` opt
+    /// out): the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
+    /// unit's own rate. VERIFIED on the single-routine oracle (`tools/fx_delay_loop_lag.py`) and
+    /// on the full LLE (`tools/lle_delay_loop_lag.py`, `docs/research/fx-delay-loop-units.md`).
+    /// Not in `FX_PORT_NAMES`; in `ALL`.
     ///
     /// Check: `the_extra_length_is_the_captured_number_of_blocks`.
     pub delay_loop_latency_units: bool,
@@ -551,7 +553,7 @@ impl FirmwareFx {
         pump_clock_kbd_restart: false,
         wide_tempo: false,
         delay_loop_latency: true,
-        delay_loop_latency_units: false,
+        delay_loop_latency_units: true,
         compressor_response: true,
         chorus_ext40: true,
         delay_fb_filter: true,
