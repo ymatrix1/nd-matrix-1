@@ -328,6 +328,7 @@ fn a_reseeded_model_keeps_its_voicing() {
 /// a press and a release (left, right, send), recorded from `main` before the change.
 #[test]
 fn the_classic_voicing_is_the_previous_pedal_noise() {
+    /// EMPIRICAL: our own render, not hardware: this press and release run on `main` before D1763.
     const MAIN: [[f64; 3]; 4] = [
         [
             5.167981163419577e-1,

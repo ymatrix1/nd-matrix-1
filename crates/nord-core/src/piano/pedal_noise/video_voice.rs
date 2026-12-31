@@ -8,10 +8,13 @@ mod filter;
 
 use filter::{Low, Pass, LOWPASS_Q, STAGES};
 
-/// Room for the largest table sound.
+/// Room for the largest table sound. EMPIRICAL: what the fit writes, 160 mid partials (`SIZES` in
+/// `tools/pedal_noise_fit.py`) and 19 noise bands (`BAND_CENTRES` in `tools/pedal_noise_model.py`);
+/// checked by `every_table_sound_fits_its_voice`.
 pub(super) const MAX_PARTIALS: usize = 160;
 pub(super) const MAX_BANDS: usize = 19;
-/// Instants at which a noise band has its levels.
+/// Instants at which a noise band has its levels. EMPIRICAL: the `BREAKPOINTS` the fit writes
+/// (`tools/pedal_noise_model.py`).
 pub(super) const POINTS: usize = 7;
 
 /// One sound of the table, for one of the two channels (mid or side).
