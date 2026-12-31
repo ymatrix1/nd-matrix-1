@@ -28,9 +28,9 @@ from pathlib import Path
 import lle_full_census as fc
 import lle_tiers
 
-#: VERIFIED: A-WAH stage context of piano layer A and B on FX core 1, read from the stage records
-#: the ARM links on `Classic Wah Clav` (routine `0x12480F`, input `0xC0470` / `0xC0478`), OS
-#: v1.66; the run that shows it is `tools/lle_wah_probe.py`.
+#: EMPIRICAL: A-WAH stage context of piano layer A and B on FX core 1, read once from the stage
+#: records the ARM links on `Classic Wah Clav` (routine `0x12480F`, input `0xC0470` / `0xC0478`),
+#: OS v1.66. This tool probes these fixed addresses and does not read the records itself.
 CONTEXT = {"A": 0xC1946, "B": 0xC196C}
 #: The envelope word, `c[-4]` of the routine (`crates/nord-core/src/fx/fw_awah.rs`).
 ENVELOPE_OFFSET = -4

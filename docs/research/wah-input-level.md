@@ -66,6 +66,7 @@ Native with three settings against three oracles. Level is the held wet level ga
 | `Fan Club Piano` | +6.0 / 0.0 | 1.8 / 1.9 | +1.1 | 0.7 |
 | `LoFi Piano` | +8.1 / +3.5 | 2.4 / 2.0 | +0.4 | 0.4 |
 | `Distorted Whl II` | +5.9 / +2.9 | 5.0 / 4.2 | +2.9 | 4.1 |
+| `Clav LFO Wah Whl` (linear wah) | -0.7 / -0.7 | 1.4 / 1.4 | 0.0 | 0.0 |
 
 ### 3.3 Oracle at half rate, bypassed (what D1621 saw)
 
@@ -90,7 +91,7 @@ The native engine at D1621's merge (`ae2bd8cb`) gives the same wah numbers as to
 | 2. Committed LLE check | Partly: census and `lle_wah_probe.py`; the native side of s2 has none |
 | 3. Legacy opt-out | `--legacy-piano-fx1` removes the word; the D1486 placement would need its own switch after a flip |
 | 4. `render_hash`, 384 program sweep, 17 clip guard | Not run |
-| 5. Nothing worse without explanation and fix | No: on today's oracle `Stereo Wah Clav` colour (+1.2 dB) and `Snappy D6` level (-3.6) get worse. Both have a 10 dB dry gap (rocker filter, OQ95), explained but not fixed |
+| 5. Nothing worse without explanation and fix | No: on today's oracle (3.1) colour gets worse on `Stereo Wah Clav` (8.4 to 9.6), `24 Frames J3` (3.0 to 3.6), `Fan Club Piano` (1.5 to 1.7) and `Snappy D6` (6.0 to 6.2), and the `Snappy D6` level gap grows (+0.2 to -3.6). `Stereo Wah Clav` and `Snappy D6` have a 10 dB dry gap (rocker filter, OQ95): explained, not fixed. `24 Frames J3` and `Fan Club Piano` are not traced |
 
 - Colour numbers of wah programs from half rate runs ([wah-colour-gap](wah-colour-gap.md)) do not hold at the firmware rate.
 

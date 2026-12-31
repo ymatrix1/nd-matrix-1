@@ -24,7 +24,7 @@ Reverb dry/wet law (ns4-ubmo).
 ## Summary of Changes
 Envelope wah closed ([wah-input-level](../docs/research/wah-input-level.md)): the LLE wah hears the `--piano-fx1-front` level; D1621's worse colour came from a half rate oracle. No port change. `tools/lle_wah_probe.py` added.
 
-`piano_fx1_front` stays off: the owner asked to investigate the wah first, and D2026 is not met (placement EMPIRICAL, no `render_hash`, sweep or clip guard run, `Stereo Wah Clav` colour and `Snappy D6` level worse on a source that differs by 10 dB, OQ95). `reverb_piano_routine` not looked at.
+`piano_fx1_front` stays off: the owner asked to investigate the wah first, and D2026 is not met (placement EMPIRICAL, no `render_hash`, sweep or clip guard run, `Stereo Wah Clav` colour and `Snappy D6` level and colour worse on a source that differs by 10 dB, OQ95; `24 Frames J3` and `Fan Club Piano` colour slightly worse, not traced). `reverb_piano_routine` not looked at.
 
 Left (stopped on the owner's request to save credits, 2026-12-30):
 - Owner decision on `piano_fx1_front` (PR 2087 is a draft, so the main CI jobs have not run).
