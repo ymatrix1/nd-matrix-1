@@ -38,5 +38,5 @@ An exploratory run of keys 36, 48, 60, 72, 84, 96 (4,000 ticks apart) counted 18
 
 ## Follow-ups
 
-1. One `.npno` is watched. A program with a different piano on layer B has no flash for it (bean `ns4-s2pn`, not measured).
+1. One `.npno` is watched. Done since: a second file is served ([lle-smp-second-piano](lle-smp-second-piano.md), bean `ns4-s2pn`).
 2. The spec (`lle-engine.md`, section SMP page refill) still says the refill is tested synthetically; it is left to after pull request 2014, which edits that file.

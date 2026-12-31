@@ -178,6 +178,7 @@ fn render(job: &Job, entry: &str) -> Result<serde_json::Value, String> {
         "piano": sound(&sounds.piano)?,
         "piano_layer": sounds.piano_layer.to_string(),
         "piano_one_of_two": sounds.piano_one_of_two,
+        "piano_second": sound(&sounds.piano_second)?,
     }))
 }
 

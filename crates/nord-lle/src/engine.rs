@@ -13,14 +13,13 @@ use crate::clock::Clock;
 use crate::input::{apply, Applied};
 use crate::node::NodeHandle;
 use crate::route::{Action, Router};
-use crate::smp_refill::{bind_flash, SmpRefill};
+use crate::smp_refill::SmpRefill;
 use crate::telemetry::Series;
 use crate::tiers::EngineTiers;
 use nord_arm::machine::system::Message;
 use nord_core::lle_io::{LleEvent, LleInput, LleTelemetry, TelemetrySnapshot};
 use nord_sharc::core::Core;
 use nord_sharc::runner::audio_bus::{AudioBus, BusNode, Route, Stereo};
-use nord_sharc::runner::live_flash;
 use std::time::Instant;
 
 /// Comm index of the FX chip (`FX1` / `FX2`, `load::SLOTS`).
@@ -93,7 +92,7 @@ pub struct LleEngine<A: ArmHost> {
     pub clock: Clock,
     pub stats: Stats,
     names: Vec<String>,
-    refill: Option<(usize, SmpRefill)>,
+    pub(crate) refill: Option<(usize, SmpRefill)>,
     buf: Vec<Message>,
     fault: Option<String>,
     /// The opt-in delay memory path of the piano and synth FX units ([`crate::pru`]).
@@ -233,34 +232,6 @@ impl<A: ArmHost> LleEngine<A> {
         self.fault.as_deref()
     }
 
-    /// Binds a user `.npno` to the SMP chip: its core gets the flash image and the descriptor
-    /// watcher runs on every SMP message (`ns4-pnoc`).
-    pub fn bind_smp(&mut self, npno: Vec<u8>) -> Result<(), String> {
-        if npno.len() as u64 > live_flash::MAX_BYTES {
-            return Err(format!(
-                "npno of {} bytes exceeds {}",
-                npno.len(),
-                live_flash::MAX_BYTES
-            ));
-        }
-        let node = self
-            .router
-            .owner(SMP_COMM, 0)
-            .ok_or("no SMP node to bind a .npno to")?;
-        let watcher = SmpRefill::new(&npno)?;
-        let core = self.bus.nodes_mut()[node]
-            .core_mut()
-            .ok_or("the SMP node has no core")?;
-        bind_flash(core, npno);
-        self.refill = Some((node, watcher));
-        Ok(())
-    }
-
-    /// The SMP descriptor watcher, when a `.npno` is bound.
-    pub fn smp_refill(&self) -> Option<&SmpRefill> {
-        self.refill.as_ref().map(|(_, r)| r)
-    }
-
     /// Runs one ARM tick and the DSP passes it owes.
     pub fn step(&mut self) -> Result<(), String> {
         if let Some(f) = &self.fault {
@@ -325,22 +296,7 @@ impl<A: ArmHost> LleEngine<A> {
                     self.msg_log_dropped += 1;
                 }
             }
-            let hit = match &mut self.refill {
-                Some((n, r)) if *n == node && m.comm == SMP_COMM => r.observe(word, value),
-                _ => None,
-            };
-            if let Some(rec11) = hit {
-                let core = self.bus.nodes_mut()[node]
-                    .core_mut()
-                    .ok_or("SMP node has no core")?;
-                // a descriptor is firmware data: a bad one is counted and skipped, not fatal,
-                // and is not recorded as placed (it is offered again if the firmware repeats it)
-                if live_flash::place(core, rec11).is_err() {
-                    self.stats.bad_descriptors += 1;
-                } else if let Some((_, r)) = &mut self.refill {
-                    r.confirm_placed(rec11);
-                }
-            }
+            self.refill_on(node, m.comm, word, value)?;
         }
         Ok(())
     }
