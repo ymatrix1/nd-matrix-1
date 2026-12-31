@@ -995,8 +995,8 @@ pub struct FirmwareOptions {
     /// `synth_ladder_rate` off: the exact pole of D363 does not read `fw_ladder_host_rate`.
     pub synth_legacy_ladder_step: bool,
     /// Opt-in `--synth-ladder-oversample` (D1731): `SynthLayer::fw_ladder_oversample`, an open
-    /// Ladder24 steps twice per sample on a host below 48 kHz. Off: the response steps by up to
-    /// about 7 dB where the cutoff crosses the host's ceiling.
+    /// Ladder24 steps twice per sample on a host below 48 kHz, reached through two unequal
+    /// sub-steps over `0.45..0.49 fs` (`fw_ladder_os.rs`). Off is the single step.
     pub synth_ladder_oversample: bool,
     /// `SynthLayer::fw_osc_pre_filter` (the 0.25 oscillator constant at the filter input, as the
     /// firmware chain; opt-in D340). Default on since D363 (owner approval 2026-12-21).

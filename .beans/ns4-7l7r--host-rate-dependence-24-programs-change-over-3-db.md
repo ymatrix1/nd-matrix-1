@@ -32,8 +32,12 @@ parent: ns4-4qrk
 
 2026-12-26 (D1600, PR 1600): re-census done. Noise, SUPER 2..4 and the Ladder24 (DC blocker, lowest pole, cutoff ceiling) no longer follow the host rate; 48 kHz unchanged. Open: ScissorSplit Whl at 44.1 kHz (would need an oversampled Ladder24 on hosts under 48 kHz).
 
-2026-12-26 (D1731): the opt-in `--synth-ladder-oversample` brings the last 44.1 kHz program inside (ScissorSplit Whl -1.20 dB); it stays off because the response steps at the threshold. The 44.1 kHz re-run covered the 165 programs with a synth part; only synth filter code changed.
+2026-12-26 (D1731): the opt-in `--synth-ladder-oversample` brings the last 44.1 kHz program inside (ScissorSplit Whl -1.20 dB); it stays off because the response stepped at the threshold. The 44.1 kHz re-run covered the 165 programs with a synth part; only synth filter code changed.
 
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: open PR #1995. ScissorSplit Whl at 44.1 kHz stays over 3 dB by default; #1995 does not close that box.
+
+2026-12-28/29 (pull request 1995): the threshold step is replaced by one ladder whose sample is split into two unequal sub-steps over `(0.45..0.49) fs` (`synth/fw_ladder_os.rs`, test `sweeping_the_cutoff_through_the_band_has_no_step`). Still opt-in: the D22 guard and the factory bank re-census need the local bank, and a resonance rise remains inside the band ([synth-engine](../docs/specs/synth-engine.md) 4.1).
+
+2026-12-30 (pull request 1995): the split stopped self oscillation inside the band at resonance 0.7 and 0.75; both sub-steps now scale `kf` there (`FW_LADDER_OS_KF_BOOST`, EMPIRICAL; test `the_band_keeps_the_self_oscillation_of_a_resonant_ladder`).
