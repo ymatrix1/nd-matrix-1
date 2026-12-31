@@ -5,9 +5,9 @@
 //! bit-exact Python models `tools/synth_stage_*.py` (320 of 320 oracle words each), goldens
 //! `tools/synth_stage_golden.py` -> `tests_fw_stage_golden.rs`.
 //!
-//! One lane of each stage with the mix weights folded to one level. The inputs the firmware takes
-//! from the program P block (voice ratios, weights, spread word) are not known (the P-block writer
-//! is open, OQ22): they are the ASSUMED constants below.
+//! One lane of each stage with the mix weights folded to one level. The standalone stages below
+//! keep ASSUMED placeholder constants for ratios/spread (and MULTI weights); the P-block writer is
+//! captured (`docs/research/synth-p-writer.md`) and used by `words.rs` under `--synth-p verified`.
 
 use super::fw_misc::{fm_core, fm_ratio, lowpass_sample, pink_sample, PINK_ROWS};
 use super::fw_rare::{shape_sine6_core, sub1_core, sub2_core, sync0_core};
@@ -214,7 +214,10 @@ impl FwStageState {
             // VERIFIED: the word is `s5 = knob / 127` (`tools/synth_shape_knob.py`, 128 knobs on the
             // ORG oracle, `docs/research/synth-shape-saw.md` s3).
             FwStage::ShapeSaw => shape_saw(t, dt, i_sy, ctrl),
-            // ASSUMED: shape word = Osc Ctrl scaled to the idle 0.5 at 0.5 (the knob scale is open).
+            // VERIFIED (firmware word only): `s17 = knob / 127` (`tools/synth_shape_knob.py`,
+            // `docs/research/synth-osc-ctrl-law.md` s1 and s3). ASSUMED (engine input): this arm
+            // does not receive the knob. With `fw_osc_ctrl` on (default) `fw_osc_ctrl` bypasses it;
+            // with it off, `ctrl` is the strip shape, or a fixed 0.5 when that is unset.
             FwStage::ShapeSquare => square_wave(t, dt, i_sy, ctrl),
             FwStage::Super => {
                 let u = spread_u(SUPER_SPREAD_MAX * ctrl);
@@ -225,10 +228,14 @@ impl FwStageState {
                     sum += saw_diff(*ph, dt_j);
                     *ph = wrap_pos(*ph + dt_j, 1.0);
                 }
-                // ASSUMED: equal voice weights summing to one
+                // VERIFIED (capture only, `tools/verify_synth_fm_stages.py`, type 22 `a=0, b=0`):
+                // `P[16] * P[-16..-9] = 1/16` for each of those 8 words. ASSUMED: the fold of both
+                // lanes to one 8 voice lane at 0.125 per voice (the engine's own reduction, no check
+                // reads this line), and `SUPER_RATIOS` / `SUPER_SPREAD_MAX`.
                 sum * g * 0.125
             }
-            // ASSUMED: shape word = Osc Ctrl (idle 0.5 when the strip shape is unset).
+            // ASSUMED: shape word = Osc Ctrl (idle 0.5 when the strip shape is unset). No check
+            // runs this stage.
             FwStage::ShapeSine => shape_sine_wave(t, i_sy, ctrl),
             FwStage::ShapeSineFold => shape_sine_fold(t, i_sy, ctrl),
             FwStage::ShapeSineGain => shape_sine_gain(t, i_sy, ctrl),
@@ -283,7 +290,9 @@ impl FwStageState {
                     sum += saw_diff(*ph, dt_v) * fade(2.0 * i_sy * c);
                     *ph = wrap_pos(*ph + dt_v, 1.0);
                 }
-                // ASSUMED: equal voice weights summing to one
+                // ASSUMED: equal voice weights summing to one; diverges from
+                // `data/synth-p-words.csv` (`tools/verify_synth_fm_stages.py`: types 16,17,19,20
+                // use unequal `[1.0, 0.85, 0.0]`, types 18,21 use `[0.9, 0.85, 0.0]` + cross 1.0).
                 sum * (1.0 / 3.0)
             }
         }
