@@ -34,6 +34,7 @@ pub struct ProgramState {
     pub(super) aux_kb: AuxKb,
     /// Synth SUSTPED of layers A, B, C.
     pub(super) sustain: [bool; 3],
+    pub(super) organ_sustain: [bool; 2],
     pub(super) panel_baseline: super::panel_store::PanelBaseline,
     pub(super) split_active: [bool; 3],
     pub(super) transpose: i8,
@@ -160,6 +161,7 @@ impl Stage4Engine {
             extern_devices: self.extern_menu.devices,
             aux_kb: self.aux_kb,
             sustain: std::array::from_fn(|i| self.pedals.sustped[4 + i]),
+            organ_sustain: std::array::from_fn(|i| self.pedals.sustped[i]),
             panel_baseline: self.panel_baseline,
             split_active: self.routing.split_active,
             transpose: self.transpose,
@@ -202,6 +204,7 @@ impl Stage4Engine {
     pub(super) fn swap_program_switches(
         &mut self,
         sustain: &mut [bool; 3],
+        organ_sustain: &mut [bool; 2],
         baseline: &mut super::panel_store::PanelBaseline,
     ) {
         if self.synth_sustain_program {
@@ -210,10 +213,15 @@ impl Stage4Engine {
             }
             self.release_unsustained_synth_notes();
         }
+        self.swap_organ_sustain(organ_sustain);
         std::mem::swap(&mut self.panel_baseline, baseline);
         // What a run switch keeps from the panel is not a change of the restored program.
         if !self.synth_sustain_program {
             self.panel_baseline.shown.sustain = std::array::from_fn(|i| self.pedals.sustped[4 + i]);
+        }
+        if !self.organ_sustain_program {
+            self.panel_baseline.shown.organ_sustain =
+                std::array::from_fn(|i| self.pedals.sustped[i]);
         }
         if !self.program_performance {
             self.panel_baseline.shown.pstick = self.pedals.pstick;
@@ -271,9 +279,9 @@ impl Stage4Engine {
         if self.program_performance {
             self.pedals.pstick = s.pstick;
             self.pedals.pstick_range = s.pstick_range;
-            self.refresh_pedal_routing();
+            self.apply_bend();
         }
-        self.swap_program_switches(&mut s.sustain, &mut s.panel_baseline);
+        self.swap_program_switches(&mut s.sustain, &mut s.organ_sustain, &mut s.panel_baseline);
         self.master_clock.bpm = s.tempo_bpm;
         self.clock_kbd_sync = s.clock_kbd_sync;
         self.master_bus.compressor_amount = s.compressor_amount;

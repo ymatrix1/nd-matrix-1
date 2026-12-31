@@ -28,14 +28,17 @@ def check_arm_version_literal(code: bytes, base: int = ARM_CODE_BASE) -> dict[st
     return {"addr": VERSION_LITERAL_ADDR, "value": val}
 
 
-def _ascii_nul(buf: bytes) -> str:
-    return buf.split(b"\x00", 1)[0].decode("ascii", "replace").strip()
-
-
 def audit_npnos(entries: list[tuple[str, bytes]]) -> dict[str, object]:
     """Summarize `.npno` header fields across `(name, bytes)` pairs."""
     ver_464 = 0
     labels_nonempty = 0
+    label_non_ascii = 0
+    label_trailing_nonzero = 0
+    channels_dist: dict[int, int] = {}
+    stroke_count = 0
+    stroke_pairs = 0
+    exact_stride_pairs = 0
+    bad_page_bounds = 0
     eq_338_54c = 0
     vals_448: set[int] = set()
     zero_5cc = 0
@@ -45,8 +48,41 @@ def audit_npnos(entries: list[tuple[str, bytes]]) -> dict[str, object]:
     for name, data in entries:
         if struct.unpack_from(">H", data, 0x42)[0] == EXPECTED_VERSION:
             ver_464 += 1
-        if _ascii_nul(data[0x88:0xA8]):
+        raw_lbl = data[0x88:0xA8]
+        nul_pos = raw_lbl.find(b"\x00")
+        head = raw_lbl[:nul_pos] if nul_pos >= 0 else raw_lbl
+        if nul_pos >= 0 and any(raw_lbl[nul_pos:]):
+            label_trailing_nonzero += 1
+        try:
+            lbl = head.decode("ascii").strip()
+        except UnicodeDecodeError:
+            label_non_ascii += 1
+            lbl = ""
+        if lbl:
             labels_nonempty += 1
+        ch = struct.unpack_from(">H", data, 0x064A)[0]
+        channels_dist[ch] = channels_dist.get(ch, 0) + 1
+        nstrokes = struct.unpack_from(">H", data, 0x064C)[0]
+        page_bytes = 1022 * ch
+        spans: list[tuple[int, int]] = []
+        for k in range(nstrokes):
+            rec_off = 0x0756 + k * 0x76
+            if rec_off + 0x76 > len(data):
+                break
+            rel_off = struct.unpack_from(">I", data, rec_off + 8)[0]
+            npages = struct.unpack_from(">H", data, rec_off + 18)[0]
+            if npages > 0:
+                data_off = 0x2C + rel_off
+                size = npages * page_bytes
+                stroke_count += 1
+                if data_off + size > len(data):
+                    bad_page_bounds += 1
+                spans.append((data_off, size))
+        spans.sort()
+        for (o1, sz1), (o2, _) in zip(spans, spans[1:]):
+            stroke_pairs += 1
+            if o1 + sz1 == o2:
+                exact_stride_pairs += 1
         if data[0x338 : 0x338 + TABLE_LEN] == data[0x54C : 0x54C + TABLE_LEN]:
             eq_338_54c += 1
         vals_448.update(data[0x448 : 0x448 + TABLE_LEN])
@@ -61,6 +97,13 @@ def audit_npnos(entries: list[tuple[str, bytes]]) -> dict[str, object]:
         "npno_count": len(entries),
         "ver_0x464_count": ver_464,
         "labels_nonempty": labels_nonempty,
+        "label_non_ascii": label_non_ascii,
+        "label_trailing_nonzero": label_trailing_nonzero,
+        "channels_dist": dict(sorted(channels_dist.items())),
+        "stroke_count": stroke_count,
+        "stroke_pairs": stroke_pairs,
+        "exact_stride_pairs": exact_stride_pairs,
+        "bad_page_bounds": bad_page_bounds,
         "eq_338_54c": eq_338_54c,
         "vals_448": sorted(vals_448),
         "zero_5cc": zero_5cc,

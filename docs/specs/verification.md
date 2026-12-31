@@ -53,6 +53,18 @@ Triggered on every push to `main`, `v*` tags, `pull_request`, and `workflow_disp
 - **Job `dco` (pull requests):** `tools/check_dco.py`.
 - **Job `ci-result`:** green when every job that ran passed; skipped jobs count as passed.
 
+### 4.1a Firmware-gated tests (`.github/workflows/firmware-gated.yml`, [D2036](../decisions/D2036-firmware-gated-tests-run-on-main-with-a-downloaded-update.md))
+
+| Item | Rule |
+|---|---|
+| Triggers | daily schedule, `workflow_dispatch`; the job runs only on `refs/heads/main` of `ymatrix1/nd-matrix-1`. No pull request trigger |
+| Permissions | `contents: read`, no secrets, checkout without persisted credentials |
+| Vendor input | OS v1.66 update only, pinned SHA-256, downloaded each run; no factory bank |
+| Kept | nothing: no cache, no artifact; files deleted in an `always()` step |
+| Log | counts, names of failed tests with the panicking source line, skip counts per source line. Test output is never printed (a failed `assert_eq!` can hold firmware words) |
+| Verdict | green when exactly the tests of `NEEDS_BANK` (`tools/gated_ci.py`, factory bank fixtures) fail; they print as failed. Red on any other failure, a crashed test binary, or a listed test that did not fail. The list may only shrink (`ns4-gx7f`) |
+| Separate run | `bridge_off_is_byte_identical_to_the_path_without_it` runs without `NS4_WAVE_TABLES`, the condition its hash was recorded under |
+
 ### 4.2 Continuous Delivery / Releases (`.github/workflows/release.yml`)
 
 Triggered on version tags (`v*.*.*`) and manual `workflow_dispatch`:

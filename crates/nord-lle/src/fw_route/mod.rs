@@ -136,6 +136,9 @@ struct Wire {
     voice_half: usize,
     /// That half after each of the last two passes, oldest first ([`voice`]).
     passes: [Vec<u32>; 2],
+    /// Kept buffers of a pass: the half just read and the words to deliver.
+    now: Vec<u32>,
+    words: Vec<u32>,
 }
 
 struct Hook {
@@ -158,14 +161,17 @@ struct Hook {
     dma: Option<wire::SportWire>,
     /// The last node `before` saw: a lower one starts the next tick.
     last: Option<usize>,
+    /// Kept buffer of the window writes of PNO core 1.
+    window: Vec<(u32, u32)>,
 }
 
 fn core(nodes: &mut [Box<dyn BusNode>], i: usize) -> Option<&mut Core> {
     nodes[i].core_mut()
 }
 
-fn read(c: &mut Core, words: &[u32]) -> Vec<u32> {
-    words.iter().map(|&w| c.dm_read(w).unwrap_or(0)).collect()
+fn read_into(c: &mut Core, words: &[u32], out: &mut Vec<u32>) {
+    out.clear();
+    out.extend(words.iter().map(|&w| c.dm_read(w).unwrap_or(0)));
 }
 
 /// The strip base of the pass of an FX core: its pointer word when it names one of the two halves,
@@ -202,21 +208,20 @@ impl PassHook for Hook {
         if self.dma.is_some() {
             return;
         }
-        for w in &self.wires {
+        for w in &mut self.wires {
             let is_organ = w.link.source == ORGAN_SOURCE;
-            let words = if self.fw_rate {
+            if self.fw_rate {
                 let lane = is_organ.then(|| w.seen[w.organ].as_slice());
-                rate::one_pass(&w.seen[w.newest], &w.seen[w.voice_half], lane)
+                rate::one_pass(&w.seen[w.newest], &w.seen[w.voice_half], lane, &mut w.words);
             } else {
-                let mut words = voice::halve_rate(&w.seen[w.newest], &w.passes);
+                voice::halve_rate(&w.seen[w.newest], &w.passes, &mut w.words);
                 if is_organ {
-                    organ::both_passes(&mut words, &w.seen[1 - w.organ], &w.seen[w.organ]);
+                    organ::both_passes(&mut w.words, &w.seen[1 - w.organ], &w.seen[w.organ]);
                 }
-                words
-            };
+            }
             let Some(c1) = core(nodes, fx1) else { return };
-            let rx = half_of(c1, &w.link.rx, &block0).words.clone();
-            for (&(k, dm), &v) in rx.iter().zip(&words) {
+            let rx = &half_of(c1, &w.link.rx, &block0).words;
+            for (&(k, dm), &v) in rx.iter().zip(&w.words) {
                 let Some(n) = [Some(fx1), fx2][k] else {
                     continue;
                 };
@@ -242,9 +247,11 @@ impl PassHook for Hook {
     fn after(&mut self, node: usize, nodes: &mut [Box<dyn BusNode>]) {
         if let Some((from, to)) = self.alias {
             if node == from {
-                let writes = core(nodes, from).map(Core::take_window_writes);
-                if let (Some(writes), Some(c)) = (writes, core(nodes, to)) {
-                    for (a, v) in writes {
+                if let Some(c) = core(nodes, from) {
+                    c.swap_window_writes(&mut self.window);
+                }
+                if let Some(c) = core(nodes, to) {
+                    for (a, v) in self.window.drain(..) {
                         let _ = c.dm_write(a - WINDOW.start, v);
                     }
                 }
@@ -264,15 +271,15 @@ impl PassHook for Hook {
             }
             let Some(c) = core(nodes, node) else { continue };
             for h in 0..2 {
-                let now = read(c, &w.link.tx[h]);
-                if now != w.seen[h] {
-                    if organ::changed(&w.seen[h], &now) {
+                read_into(c, &w.link.tx[h], &mut w.now);
+                if w.now != w.seen[h] {
+                    if organ::changed(&w.seen[h], &w.now) {
                         w.organ = h;
                     }
-                    if voice::changed(&w.seen[h], &now) {
+                    if voice::changed(&w.seen[h], &w.now) {
                         w.voice_half = h;
                     }
-                    w.seen[h] = now;
+                    std::mem::swap(&mut w.seen[h], &mut w.now);
                     w.newest = h;
                 }
             }
@@ -325,9 +332,8 @@ impl Hook {
         let bases = self.strip_bases();
         let Some(c2) = core(nodes, fx2) else { return };
         let ptr = c2.dm_read(FX2_OUT_PTR).unwrap_or(0);
-        let out: Vec<u32> = (0..FX2_OUT_WORDS)
-            .map(|k| c2.dm_read(ptr.wrapping_add(k)).unwrap_or(0))
-            .collect();
+        let out: [u32; FX2_OUT_WORDS as usize] =
+            std::array::from_fn(|k| c2.dm_read(ptr.wrapping_add(k as u32)).unwrap_or(0));
         let dm = wire::fx1_word(ptr);
         // the half the pointer lies in: the nearest strip base below it
         let Some(base) = bases.iter().filter(|&&b| b <= dm).max() else {
@@ -443,6 +449,8 @@ impl<A: ArmHost> LleEngine<A> {
                     organ: 0,
                     voice_half: 0,
                     passes: [vec![0; link.tx[0].len()], vec![0; link.tx[0].len()]],
+                    now: Vec::new(),
+                    words: Vec::new(),
                     link,
                 })
             })
@@ -480,6 +488,7 @@ impl<A: ArmHost> LleEngine<A> {
             fw_rate,
             dma,
             last: None,
+            window: Vec::new(),
         })));
         Ok(levels)
     }

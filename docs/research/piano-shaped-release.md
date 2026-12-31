@@ -13,7 +13,7 @@
 | Runs | EP1, Wurlitzer 1 and Clavinet D6 at notes 36, 60 and 84: both words equal the table entry, 9 of 9 | VERIFIED (run, `tools/arm_piano_shaped_release.py`) |
 | Codes from 50 on | The ARM writes a negative `F16` whose size is the exponential time of the code ([piano-release-time](piano-release-time.md)) | EMPIRICAL (one-off runs at codes 50 and 52) |
 | Factory files | The 12 shaped sounds use per-key codes up to 34 | VERIFIED (file bytes) |
-| Envelope | Per SMP update `u = max(F12 + F14 u, 0)` from 1 and the gain is multiplied by `u` (`piano/smp_slew.rs`); one update per two DSP frames | recursion VERIFIED on the SMP oracle ([smp-slew](smp-slew.md)); the update rate is ASSUMED |
+| Envelope | Per SMP update `u = max(F12 + F14 u, 0)` from 1 and the gain is multiplied by `u` (`piano/smp_slew.rs`); one update per two DSP frames | recursion and the update rate VERIFIED on the SMP oracle ([smp-slew](smp-slew.md), [smp-interrupt-rate](smp-interrupt-rate.md)) |
 
 ## Port
 
@@ -36,7 +36,7 @@ With the key-up level matched (`--piano-keyup-fw`), the release curve of the 39 
 
 **Why only Clavinet is the default.** Under the default engine key-up (D1760) the shaped release moves 32 electric piano programs further from the LLE in the tail (6 closer), because the engine lacks the firmware's key-up energy there, and earlier EP demo recordings agree with the slower engine tail within 1 to 7 dB ([ep-classics-demos](ep-classics-demos.md)). The Clavinet does not involve the key-up level. Revisit the other shaped sounds when the key-up level is settled (issue 1721).
 
-**2026-12-29:** with the key-up reading the note's level (D1912) the electric pianos move closer, not further: 28 programs closer, none further ([piano-release-lle-2026-12](piano-release-lle-2026-12.md)). The switch stays opt-in until the D22 guard is run.
+**2026-12-29:** with the key-up reading the note's level (D1912) the electric pianos move closer, not further: 28 programs closer, none further ([piano-release-lle-2026-12](piano-release-lle-2026-12.md)). The default flip of D2026 was tried on 2026-12-30 and is not made: [piano-shaped-release-flip](piano-shaped-release-flip.md).
 
 ## Reproduce
 

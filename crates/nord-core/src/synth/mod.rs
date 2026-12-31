@@ -49,6 +49,7 @@ mod fw_knob_words;
 mod fw_ladder;
 pub mod fw_ladder_law;
 mod fw_ladder_makeup;
+mod fw_ladder_os;
 mod fw_ladder_tables;
 mod fw_lfo;
 mod fw_lfo_output;
@@ -536,6 +537,9 @@ pub struct SynthLayer {
     /// On by default (D1595, `--legacy-synth-lfo-unipolar`): under the firmware LFO law the cutoff LFO only opens the
     /// filter, as the DSP's LFO word does (`fw_lfo_output.rs`).
     pub fw_lfo_unipolar: bool,
+    /// On by default (D2026, `--legacy-synth-lfo-pitch-unipolar`): a pitch LFO with any wave but
+    /// the triangle only goes up from the note, as the DSP's (`fw_lfo_output::pitch_wave`).
+    pub fw_lfo_pitch_unipolar: bool,
     /// On by default (`--legacy-synth-fw-lfo-gen` turns it off): the firmware's LFO wave phases, S&H generator, one-pole
     /// smoother and the program's Master Clock sync (`fw_lfo.rs`, spec s5.1).
     pub fw_lfo_gen: bool,
@@ -579,7 +583,8 @@ pub struct SynthLayer {
     /// host sample rate. `fw_ladder_rate` replaces the scale by 1.0 (the exact firmware pole).
     pub fw_ladder_host_rate: bool,
     /// Opt-in (D1731, `--synth-ladder-oversample`): on a host below 48 kHz a Ladder24 open past
-    /// the host's ceiling steps twice per sample.
+    /// the host's ceiling steps twice per sample, and from `0.45 fs` splits each sample in two
+    /// (`fw_ladder_os.rs`).
     pub fw_ladder_oversample: bool,
     /// Off in `SynthLayer::new`, on from `FirmwareOptions` since D363 (`--legacy-synth-osc-pre-filter`
     /// turns it off; opt-in `--synth-osc-pre-filter`, D340): the oscillator stage constant 0.25
@@ -948,6 +953,7 @@ impl SynthLayer {
             fw_env_law_ladder: false,
             fw_lfo_law: false,
             fw_lfo_unipolar: false,
+            fw_lfo_pitch_unipolar: false,
             fw_lfo_gen: false,
             lfo_phase: 0.0,
             lfo_program_clock: false,
@@ -1042,6 +1048,7 @@ impl SynthLayer {
             fw_env_law_ladder: false,
             fw_lfo_law: true,
             fw_lfo_unipolar: true,
+            fw_lfo_pitch_unipolar: true,
             fw_lfo_gen: true,
             lfo_program_clock: false,
             lfo_clock_bin: None,

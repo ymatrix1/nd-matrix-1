@@ -1,7 +1,7 @@
 //! Settings > Appearance: pick a built-in or saved style, edit one and save it under a name.
 //! While a style is edited the whole window previews it; closing Settings drops the draft.
 
-use crate::modern_ui::components::{name_slider, text_field};
+use crate::modern_ui::components::{name_slider, text_field, TrackSlider, ValueBox};
 use crate::modern_ui::state::ModernUiState;
 use crate::modern_ui::theme::skin::store;
 use crate::modern_ui::theme::skin::user::{self, UserStyle, COLOR_KEYS, NAME_MAX, ROUNDING_RANGE};
@@ -209,17 +209,22 @@ fn editor(ui: &mut Ui, modern: &mut ModernUiState) {
     ui.horizontal(|ui| {
         caption(ui, "Rounding");
         let mut r = shown.radius_scale;
-        // the value is plain text: the slider's own number box is lower than the text fields
-        let slider =
-            egui::Slider::new(&mut r, ROUNDING_RANGE.0..=ROUNDING_RANGE.1).show_value(false);
-        let response = ui.add(slider);
-        name_slider(ui, &response, "Rounding", r);
-        if response.changed() {
+        let (min, max) = ROUNDING_RANGE;
+        // the box before the rail, as on the UI scale row; it shows the value of the last frame
+        let text = format!("{r:.2}");
+        ValueBox {
+            text: &text,
+            staged: false,
+        }
+        .show(ui);
+        let slider = TrackSlider::allocate(ui);
+        name_slider(ui, &slider.response, "Rounding", r);
+        let pressed = slider.response.clicked() || slider.response.dragged();
+        if let Some(pos) = slider.response.interact_pointer_pos().filter(|_| pressed) {
+            r = min + slider.fraction(pos.x) * (max - min);
             draft.rounding = Some(r);
         }
-        ui.label(
-            egui::RichText::new(format!("{r:.2}")).size(crate::modern_ui::theme::tokens::F_LABEL),
-        );
+        slider.paint(ui, (r - min) / (max - min));
     });
     ui.horizontal(|ui| {
         caption(ui, "Labels");

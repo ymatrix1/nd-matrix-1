@@ -46,22 +46,27 @@ const TCB_WORDS: u32 = 13;
 /// Words of one biquad in internal memory.
 pub const SECTION_WORDS: u32 = 7;
 const MAX_BIQUADS: u32 = 12;
+/// Channels `IIRCTL1.NCH` can name.
+const MAX_CHANNELS: usize = 32;
 /// DMA addresses are 19 bit offsets from the internal memory base (`0x3231F` is `0xB231F`).
 const DMA_MASK: u32 = 0x7_FFFF;
 const DMA_BASE: u32 = 0x8_0000;
 
-/// One channel as held in the accelerator's local memory.
+/// One channel as held in the accelerator's local memory. Fixed arrays, so that a reload after a
+/// disable takes no heap memory.
 #[derive(Clone, Debug)]
 struct Channel {
-    /// `[b0, b1, a1, b2, a2]` per section.
-    coeffs: Vec<[f32; 5]>,
+    /// `[b0, b1, a1, b2, a2]` per section; the first `sections` are used.
+    coeffs: [[f32; 5]; MAX_BIQUADS as usize],
     /// `[dk2, dk1]` per section.
-    states: Vec<[f32; 2]>,
+    states: [[f32; 2]; MAX_BIQUADS as usize],
+    sections: usize,
     /// Internal memory address and modifier of the coefficient buffer (for the state save).
     coef_at: (u32, i32),
 }
 
 /// One decoded transfer control block.
+#[derive(Clone, Copy)]
 struct Tcb {
     base: u32,
     w: [u32; TCB_WORDS as usize],
@@ -146,17 +151,18 @@ impl IirAccel {
         ((self.ctl1 >> 1) & 0x1F) + 1
     }
 
-    /// Walks the ring from the chain pointer, one descriptor per channel.
-    fn descriptors(&self, bus: &mut dyn Bus) -> Vec<Tcb> {
-        let mut out = Vec::new();
+    /// Walks the ring from the chain pointer, one descriptor per channel; the used slots come
+    /// first.
+    fn descriptors(&self, bus: &mut dyn Bus) -> [Option<Tcb>; MAX_CHANNELS] {
+        let mut out = [None; MAX_CHANNELS];
         let mut at = self.chnptr;
-        for _ in 0..self.channel_count() {
+        for slot in out.iter_mut().take(self.channel_count() as usize) {
             let Some(t) = Tcb::read(at, bus) else { break };
             if t.biquads() > MAX_BIQUADS {
                 break;
             }
             at = t.next();
-            out.push(t);
+            *slot = Some(t);
         }
         out
     }
@@ -166,9 +172,12 @@ impl IirAccel {
         let tcbs = self.descriptors(bus);
         if self.channels.is_empty() {
             self.loads += 1;
-            self.channels = tcbs.iter().map(|t| load(t, bus)).collect();
+            // once: a disable clears the channels and keeps the room
+            self.channels.reserve(MAX_CHANNELS);
+            self.channels
+                .extend(tcbs.iter().flatten().map(|t| load(t, bus)));
         }
-        for (t, ch) in tcbs.iter().zip(&mut self.channels) {
+        for (t, ch) in tcbs.iter().flatten().zip(&mut self.channels) {
             self.outputs += process(t, ch, bus);
         }
         if self.ctl1 & CTL1_SS != 0 {
@@ -192,21 +201,22 @@ fn nth(at: (u32, i32), k: u32) -> u32 {
 fn load(t: &Tcb, bus: &mut dyn Bus) -> Channel {
     let coef_at = (t.coef_index(), t.coef_mod());
     let mut word = |k| f32::from_bits(bus.read32(nth(coef_at, k)));
-    let (mut coeffs, mut states) = (Vec::new(), Vec::new());
-    for s in 0..t.biquads() {
-        let base = s * SECTION_WORDS;
-        coeffs.push(std::array::from_fn(|i| word(base + i as u32)));
-        states.push([word(base + 5), word(base + 6)]);
-    }
-    Channel {
-        coeffs,
-        states,
+    let mut ch = Channel {
+        coeffs: [[0.0; 5]; MAX_BIQUADS as usize],
+        states: [[0.0; 2]; MAX_BIQUADS as usize],
+        sections: t.biquads() as usize,
         coef_at,
+    };
+    for s in 0..ch.sections {
+        let base = s as u32 * SECTION_WORDS;
+        ch.coeffs[s] = std::array::from_fn(|i| word(base + i as u32));
+        ch.states[s] = [word(base + 5), word(base + 6)];
     }
+    ch
 }
 
 fn save_states(ch: &Channel, bus: &mut dyn Bus) {
-    for (s, st) in ch.states.iter().enumerate() {
+    for (s, st) in ch.states[..ch.sections].iter().enumerate() {
         let base = s as u32 * SECTION_WORDS;
         bus.write32(nth(ch.coef_at, base + 5), st[0].to_bits());
         bus.write32(nth(ch.coef_at, base + 6), st[1].to_bits());
@@ -251,7 +261,7 @@ fn process(t: &Tcb, ch: &mut Channel, bus: &mut dyn Bus) -> u64 {
     let window = t.window();
     for n in 0..i64::from(window) {
         let x = f32::from_bits(bus.read32(circ(ib, ic, ii, n * im)));
-        let y = cascade(&ch.coeffs, &mut ch.states, x);
+        let y = cascade(&ch.coeffs[..ch.sections], &mut ch.states[..ch.sections], x);
         bus.write32(circ(ob, oc, oi, n * om), y.to_bits());
     }
     let w = i64::from(window);

@@ -141,6 +141,15 @@ pub struct EpChain {
 }
 
 impl EpChain {
+    /// An empty chain whose [`EpChain::log`] already has room for [`LOG_CAP`] entries, so that a
+    /// run never grows it.
+    pub fn with_log_room() -> Self {
+        Self {
+            log: Vec::with_capacity(LOG_CAP),
+            ..Self::default()
+        }
+    }
+
     /// Loads little-endian words at external word address `base`.
     pub fn load_words(&mut self, base: u32, words: &[u32]) {
         for (k, &w) in words.iter().enumerate() {
@@ -285,6 +294,12 @@ mod tests {
         for (k, v) in words.into_iter().rev().enumerate() {
             m.0.insert(TCB_ALIAS + p - k as u32, v);
         }
+    }
+
+    #[test]
+    fn the_log_room_is_taken_at_creation() {
+        let c = EpChain::with_log_room();
+        assert!(c.log.is_empty() && c.log.capacity() >= LOG_CAP);
     }
 
     #[test]

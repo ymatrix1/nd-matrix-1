@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-23T21:40:00Z
-updated_at: 2026-12-29T19:30:00Z
+updated_at: 2026-12-30T22:00:00Z
 parent: ns4-lle1
 blocked_by:
     - ns4-lle2
@@ -19,7 +19,7 @@ Once ARM0 runs in Rust (`ns4-lle2`), SHARC JIT/AOT meets real-time speed (`ns4-l
 A single Rust `LleEngine` loads the user's OS update file and `.ns4b` backup at startup and renders real-time 48 kHz stereo audio with zero heap allocations or mutex locks inside `process_block()`.
 
 ## Acceptance Criteria
-- [ ] Create a unified Rust `LleEngine` combining ARM0 (`ns4-lle2`), all 5 SHARC DSP images (`ORG`, `PNO`, `FX`, `SY1SY2`, `SMP`), live ARM↔DSP mailbox & return path (`ns4-nds8`), and `SMP` CNSP page refill (`ns4-pnoc`)
+- [x] Create a unified Rust `LleEngine` combining ARM0 (`ns4-lle2`), all 5 SHARC DSP images (`ORG`, `PNO`, `FX`, `SY1SY2`, `SMP`), live ARM↔DSP mailbox & return path (`ns4-nds8`), and `SMP` CNSP page refill (`ns4-pnoc`)
 - [ ] Enforce real-time audio invariants: pre-allocate all SRAM/SDRAM/ring buffers at init; zero heap allocations, locks, or disk I/O inside `process_block()`
 - [x] Add a CLI render smoke test (`ns4 render-lle` or `nord-tools` binary) that boots a user-supplied OS image and renders stereo audio end-to-end
 - [x] Unit tests with synthetic in-memory fixtures verifying lockstep scheduling and zero-allocation audio rendering
@@ -66,3 +66,14 @@ State at main `48c07c6b`: partial. Full return path, SMP refill, allocation free
 ## 2026-12-29: SMP page refill on real data
 
 - `crates/nord-lle/tests/smp_refill_fw.rs`: booted ARM, factory Astoria Grand, three held keys; 50,560 words equal the file, 9 of 9 strokes read from their start ([lle-smp-refill-real-data](../docs/research/lle-smp-refill-real-data.md)). One watched file only (`ns4-s2pn`).
+
+## 2026-12-30: state of the criteria
+
+- Criterion 1 ticked: one `LleEngine` runs ARM0, the five images, the return path (SY masks, ARM shadow, live layer) and the SMP refill on the real v1.66 images (`tests/process_block_fw_no_alloc.rs`, `tests/smp_refill_fw.rs`). Left as limits, not as missing parts: the live layer is off in the library (on in `lle_engine_run`), one tick late, one watched `.npno` (`ns4-s2pn`), images read from a directory and not from the OS update file.
+- Criterion 2 stays unticked. Done: `process_block` makes no allocator call on the real images, baseline ARM and interpreter DSP, with the routes `lle_engine_run` uses for a piano program; the ARM warning text is off inside blocks. Left: the superblock ARM tiers (8,000 to 11,400 calls per 5,120 frames, the plugin's live engine uses them), more than 64 new ARM code pages, the DMA wire, core aliases and other opt-in routes, DSP threads.
+
+## 2026-12-30: superblock re-layout loop
+
+- A re-laid trace was laid out again every 64 entries, for ever. It now keeps its layout: superblock ARM `process_block` goes from 8,000 to 11,400 allocator calls per 5,120 frames to 94 to 402, same digests ([lle-live-backend](../docs/research/lle-live-backend.md)).
+- Criterion 2 stays unticked: a trace built for code that gets hot later still allocates. Zero needs pre-allocated trace storage in `nord-arm`, or the baseline ARM tier inside blocks (in the runs measured it was not slower).
+

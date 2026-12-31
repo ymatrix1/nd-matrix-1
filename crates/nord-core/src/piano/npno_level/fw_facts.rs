@@ -1,39 +1,48 @@
 //! Per-sound data behind Dyn Comp and Soft Release, read from the `.npno` file for the opt-ins
 //! `PianoLayer::firmware_dyn_comp_law` and `PianoLayer::firmware_soft_release`.
 //!
-//! EMPIRICAL: ARM runs of OS v1.66 over the 38 factory files with one-off scripts that are not
-//! committed (D1293, `docs/research/piano-dyncomp-soft-release.md`). Offsets are file offsets. The
-//! version compare is read from the listing, and which of the file's copies of the word the loader
-//! reads is not traced (this module reads the one at `0x648`).
+//! Offsets are file offsets. Header values across the 38 factory `.npno` files and the ARM String
+//! Res gate sites are checked by `tools/check_npno_fw_facts.py`, which reads this file's constants.
+//! Which of the file's three copies of the version word the loader reads, the version-5 gate
+//! (one-off run), and the 144-of-144 Soft Release key-up formula remain EMPIRICAL
+//! (D1293, `docs/research/piano-dyncomp-soft-release.md`).
 
 use super::{be16, NpnoLevel, COUNTS};
 
 /// Library version word. The firmware applies Dyn Comp only to version 6 (`0x464`).
-/// EMPIRICAL: compare read from the listing and one forced version 5 run, not committed
-/// (`piano-dyncomp-soft-release.md` s2).
+/// VERIFIED (`tools/check_npno_fw_facts.py`): all 38 factory files carry `0x0464` at `0x30`,
+/// `0x42`, and `0x648` (`COUNTS`). EMPIRICAL: which copy the loader reads and the version-5 gate
+/// compare (listing and one forced version 5 run, `piano-dyncomp-soft-release.md` s2).
 const VERSION_V6: u16 = 0x0464;
-/// Harpsichord class (file byte `0x44`): no Dyn Comp.
-/// EMPIRICAL: forced French Harpsichord run, not committed (same s2).
+/// Harpsichord class (file byte `0x44`).
+/// VERIFIED (`tools/check_npno_fw_facts.py`, `tools/arm_piano_dyn_comp_levels.py`): class 7
+/// matches the 3 factory harpsichords; Dyn Comp applies together with the `X >> 2` shift (12 of
+/// 12 on French Harpsi, `piano-dyncomp-soft-release.md` s6; s2 earlier read the gate as off).
 pub(super) const CLASS_HARPSICHORD: u8 = 7;
 /// `1` when the sound has Soft Release data.
-/// EMPIRICAL: ARM runs over the 38 files, not committed (same s3).
+/// VERIFIED (`tools/check_npno_fw_facts.py`): every factory file holds `0` or `1` (31 with `1`,
+/// 7 with `0`; `piano-dyncomp-soft-release.md` s3).
 const SOFT_FLAG: usize = 0x43C;
 /// Release type: 0 exponential, 1 timed ramp, 2 shaped (electric pianos, Wurlitzers, Clavinet).
-/// EMPIRICAL: same source (s3).
+/// VERIFIED (`tools/check_npno_fw_facts.py`): every factory file holds `0`, `1`, or `2`
+/// (21 exponential, 5 timed ramp, 12 shaped).
 const RELEASE_TYPE: usize = 0x4C8;
 /// Per-key release code, used as the normal code by classes without a per-stroke one.
-/// EMPIRICAL: same source (s3). That the key is the sounding one (octave shift included) is
-/// ASSUMED.
+/// EMPIRICAL: the offset's meaning (same source, s3); `tools/check_npno_fw_facts.py` finds all 128
+/// bytes of the 38 factory files in `13..=57`, which is consistent with it but does not prove it.
+/// That the key is the sounding one (octave shift included) is ASSUMED.
 const KEY_RELEASE_CODE: usize = 0x238;
 /// Per-key signed byte of the key-up level with Soft Release on (the normal table is `0x2B8`).
-/// EMPIRICAL: same source (s3, 144 of 144 words).
+/// EMPIRICAL: 144 of 144 key-up level words (`piano-dyncomp-soft-release.md` s3). Notes
+/// `0..=121` fit before `COUNTS` (`0x648`), covering every mapped factory key (max MIDI note
+/// `108`); parsing 128 bytes overlaps `COUNTS` (`0x648..0x64E`) for notes `122..=127`.
 const B_KEY_UP_SOFT: usize = 0x5CE;
 /// Non-zero when the sound takes String Res resonance: the ARM skips that job on zero.
-/// VERIFIED: listing `0xC00BD7D0..0xC00BD7E8` and `0xC00AF100` (the job runs with the layer's
-/// String Res on and this byte, at `sound + 0x641C`, non-zero), D1373. EMPIRICAL: that the byte
-/// sits there and leaves the note-on levels alone is a one-off patched-byte run, not committed.
-/// Checked by `tests::string_res_off_matches_the_firmware_levels`,
-/// `tools/arm_piano_string_res_voices.py`.
+/// VERIFIED (`tools/check_npno_fw_facts.py`, `tools/arm_piano_string_res_voices.py`): listing
+/// `0xC00BD7D0..0xC00BD7E8` and `0xC00AF100` gate on `sound + 0x641C` (D1373), and 21 of 38
+/// factory files hold `0` (17 non-zero). EMPIRICAL: that the byte leaves note-on levels alone
+/// is a one-off patched-byte run, not committed.
+/// Checked by `tests::string_res_off_matches_the_firmware_levels`.
 const STRING_RES_FLAG: usize = 0x54B;
 /// The same byte in the loaded sound object, as the ARM addresses it.
 #[cfg(test)]
@@ -53,8 +62,10 @@ const DEEMPHASIS_ROW: usize = 0xB5;
 /// Classes whose normal release code is the stroke record byte `+0x72`.
 /// EMPIRICAL: same source (s3).
 const RECORD_CODE_CLASSES: [u8; 5] = [1, 2, 3, 5, 6];
-/// Time constant of release code [`REF_CODE`]; six codes double it. EMPIRICAL: fit of the firmware
-/// table (one-off script, not committed), within 1.1 % for codes 20..=70.
+/// Time constant of release code [`REF_CODE`]; six codes double it.
+/// EMPIRICAL: fit of 14 ARM `F16` release words (`tools/arm_piano_release_time.py`, the values
+/// recorded in `tools/check_npno_fw_facts.py`) with max error `2.214%` at code `83` (`1.397%` over factory codes `13..=77`,
+/// `0.041%` at code `46`, `0.000%` at code `100`).
 const REF_TAU_S: f32 = 0.044;
 /// EMPIRICAL: the code of [`REF_TAU_S`], same fit.
 const REF_CODE: f32 = 46.0;

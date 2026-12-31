@@ -244,8 +244,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ns = ap.parse_args(argv)
     sounds = ns.sounds.split(",")
     picked = [s for s in SCENARIOS if s.name in ns.scenarios.split(",")]
-    native = ns.release_dir / "lle_census_native"
-    runner = (ns.release_dir / "lle_engine_run").resolve()
+    exe = ".exe" if sys.platform == "win32" else ""
+    native = ns.release_dir / f"lle_census_native{exe}"
+    runner = (ns.release_dir / f"lle_engine_run{exe}").resolve()
     ns.work.mkdir(parents=True, exist_ok=True)
     only = ns.work / "programs.txt"
     bank = subprocess.run(

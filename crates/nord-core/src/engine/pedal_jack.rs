@@ -31,6 +31,11 @@ pub fn scale_sample(travel: f32, factor: f32) -> f32 {
 }
 
 /// Control Pedal Type, in menu order.
+///
+/// VERIFIED (OS v1.66 `bank0_CODE.bin` tables `0xC02C3034` / `0xC02C3074` and
+/// `docs/research/arm-edit-params.csv`, checked by `tools/verify_midi_menu_pedal_jack.py`):
+/// Control has 6 entries `Nord EP`, `Roland EV7`, `Yamaha FC7`, `Korg`, `Fatar SL`, `Nord SP-2`
+/// (default index 0); Swell has the first 5 without SP-2.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ControlPedalType {
     #[default]
