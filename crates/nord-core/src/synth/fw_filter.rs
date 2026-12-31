@@ -22,7 +22,7 @@
 
 use super::fw_filter_table_d::TABLE_D_BITS;
 use super::fw_filter_tables::{TABLE_A_BITS, TABLE_B_BITS, TABLE_C_BITS};
-use super::fw_ladder::{FwLadder, LadderCoefs};
+use super::fw_ladder::{FwLadder, LadderCoefs, SubStep};
 use super::fw_stage3::{FwStage3, Stage3Coefs};
 use crate::synth_types::FilterModel;
 
@@ -183,7 +183,8 @@ pub fn cutoff_to_r(cutoff_hz: f32, sample_rate: f32) -> f32 {
 /// Per-block filter coefficients (the stage prologue).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FwCoefs {
-    /// Input gain `cin` (table A, or C for the band pass).
+    /// Input gain `cin` (table A, or C for the band pass). A split `Ladder` call keeps the
+    /// second sub-step's `[a, b, c, h2]` in `cin`, `g`, `k`, `h` ([`Self::from_params_with`]).
     pub cin: f32,
     /// `g = 2 R N`.
     pub g: f32,
@@ -324,7 +325,7 @@ impl FwCoefs {
     }
 
     /// [`Self::from_params`] with the D1731 path chosen: `oversample` on
-    /// (`--synth-ladder-oversample`) steps an open ladder twice per sample below 48 kHz.
+    /// (`--synth-ladder-oversample`) steps an open ladder twice per sample below 48 kHz (`fw_ladder_os.rs`).
     #[inline]
     pub fn from_params_with(
         kind: FwFilterType,
@@ -337,19 +338,14 @@ impl FwCoefs {
         let r = cutoff_to_r(cutoff_hz, sample_rate);
         let mut co = Self::new(kind, r, pos);
         if kind == FwFilterType::Ladder {
-            // A cutoff above this host's ceiling, below the 48 kHz one, only happens on a host
-            // under 48 kHz: the ladder then runs at twice the rate and keeps the corner and
-            // resonance of a 48 kHz host (D1731). Every other case is one step per sample.
-            let fs = if oversample
-                && cutoff_hz > FW_CUTOFF_MAX_FRACTION * sample_rate
-                && sample_rate < crate::fx::CANON_RATE_HZ
-            {
-                2.0 * sample_rate
-            } else {
-                sample_rate
-            };
-            co.ladder = LadderCoefs::at_host_rate(cutoff_to_r(cutoff_hz, fs), pos, fs);
-            co.ladder.oversample = fs != sample_rate;
+            let (first, second) =
+                super::fw_ladder_os::coefs(cutoff_hz, pos, sample_rate, oversample);
+            co.ladder = first;
+            // the ladder reads none of `cin`, `g`, `k`, `h`: they carry the second sub-step, so
+            // the per voice memo does not grow (`engine/tests_footprint.rs`)
+            if first.split > 0.0 {
+                (co.cin, co.g, co.k, co.h) = (second.a, second.b, second.c, second.h2);
+            }
         }
         if kind != FwFilterType::Stage3 {
             return co;
@@ -418,6 +414,15 @@ impl FwFilter {
     #[inline]
     pub fn process(&mut self, x: f32, co: &FwCoefs, kind: FwFilterType) -> f32 {
         if kind == FwFilterType::Ladder {
+            if co.ladder.split > 0.0 {
+                let second = SubStep {
+                    a: co.cin,
+                    b: co.g,
+                    c: co.k,
+                    h2: co.h,
+                };
+                return self.ladder.process_split(x, &co.ladder, second);
+            }
             return self.ladder.process(x, &co.ladder);
         }
         if kind == FwFilterType::Stage3 {

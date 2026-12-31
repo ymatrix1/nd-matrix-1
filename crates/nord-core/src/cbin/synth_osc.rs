@@ -6,8 +6,11 @@
 use crate::synth::{SynthOscMode, VaWaveform};
 
 /// Sizes of the WAVE-type categories (`BELLS/TINES`, `ACOUSTIC`, `DIGITAL`, `ORGAN`, `KEYS`).
-/// EMPIRICAL: name lists from ns4decode `ns4names.SynthWave`; category index is the 3b field at
-/// `0x2F +15`; checked by `test_synth_wave_flat_index_roundtrip`.
+/// VERIFIED: OS v1.66 `bank0_CODE.bin` routine `0xC01ADBC0` (WAVE categories: Bells/Tines 6,
+/// Acoustic 6, Digital 14, Organ 10, Keys 10), checked by `tools/ns4_wave_cats.py` and
+/// `tests::test_wave_category_sizes_match_firmware_csv`, max err 0. The `0x2F +15` 3-bit
+/// `osc_category` field is VERIFIED by OS v1.66 ARM recall (`tools/arm_program_synth_fields.py`,
+/// `docs/research/data/synth-file-fields-recall.csv`, 9/9 matched, max err 0).
 pub(super) const WAVE_CATEGORY_SIZES: [u8; 5] = [6, 6, 14, 10, 10];
 
 /// Flat index `0..46` over all WAVE categories. ASSUMED: this order maps 1:1 to our 64-table
@@ -30,9 +33,13 @@ pub(super) fn wave_from_flat_index(flat: u8) -> (u8, u8) {
     (last as u8, WAVE_CATEGORY_SIZES[last] - 1)
 }
 
-/// Maps `0x2F` type/category/wave to the engine oscillator. The bit fields are EMPIRICAL (third-party decoder, not firmware);
-/// ANALOG categories without a dedicated engine voice (`SUB OSC`, `SYNC`, `SHAPE*`, `MISC`,
-/// noise) are ASSUMED approximations onto the existing VA waveforms.
+/// Maps `0x2F` type/category/wave to the engine oscillator. The bit fields (`osc_type`,
+/// `osc_category`, `osc_wave`) are VERIFIED by OS v1.66 ARM recall
+/// (`tools/arm_program_synth_fields.py`, `docs/research/data/synth-file-fields-recall.csv`,
+/// 9/9 matched each, max err 0; checked by `tests::test_wave_category_sizes_match_firmware_csv`
+/// and `tests::test_osc_type_and_wave_match_firmware_recall`); ANALOG categories without a
+/// dedicated engine voice (`SUB OSC`, `SYNC`, `SHAPE*`, `MISC`, noise) are ASSUMED approximations
+/// onto the existing VA waveforms.
 pub(super) fn map_osc_mode_and_wave(
     is_osc_mode: bool,
     osc_type: u8,
@@ -86,6 +93,82 @@ mod tests {
             assert_eq!(wave_flat_index(cat, wave), flat);
         }
         assert_eq!(wave_from_flat_index(200), (4, 9));
+    }
+
+    #[test]
+    fn test_wave_category_sizes_match_firmware_csv() {
+        let csv = include_str!("../../../../docs/research/data/synth-wave-categories.csv");
+        let mut counts = [0u8; 5];
+        for line in csv.lines().skip(1) {
+            let mut cols = line.split(',');
+            if cols.next() != Some("Wave") {
+                continue;
+            }
+            let cat: usize = cols.next().unwrap().parse().unwrap();
+            counts[cat] += 1;
+        }
+        assert_eq!(counts, WAVE_CATEGORY_SIZES);
+
+        let recall = include_str!("../../../../docs/research/data/synth-file-fields-recall.csv");
+        let rows: Vec<&str> = recall
+            .lines()
+            .filter(|l| l.split(',').nth(2) == Some("osc_category"))
+            .collect();
+        assert_eq!(rows.len(), 9);
+        assert!(rows.iter().all(|r| r.ends_with(",1")), "{rows:?}");
+    }
+
+    #[test]
+    fn test_osc_type_and_wave_match_firmware_recall() {
+        use crate::cbin::synth_preset::SynthPresetDecoded;
+        let recall = include_str!("../../../../docs/research/data/synth-file-fields-recall.csv");
+        let layer_bases = [248usize, 656, 1064];
+        let sound_bases = [1472usize, 1856, 2240];
+        let mut checked = 0usize;
+        for line in recall.lines().skip(1) {
+            let cols: Vec<&str> = line.split(',').collect();
+            let layer_idx = match cols[1] {
+                "A" => 0,
+                "B" => 1,
+                "C" => 2,
+                other => panic!("unexpected layer {other}"),
+            };
+            let field = cols[2];
+            let (offset, width) = match field {
+                "osc_type" => (10usize, 2usize),
+                "osc_category" => (15, 3),
+                "osc_wave" => (19, 6),
+                _ => continue,
+            };
+            assert_eq!(cols[5], "1", "mismatch in recall CSV: {line}");
+            let recalled: u8 = cols[4].parse().unwrap();
+            let mut payload = vec![0u8; SynthPresetDecoded::PAYLOAD_LEN];
+            // Set is_osc_mode so oscillator fields are used as-is.
+            let lb = layer_bases[layer_idx] + 8;
+            payload[lb / 8] |= 0x80 >> (lb % 8);
+            let sb = sound_bases[layer_idx] + offset;
+            for i in 0..width {
+                if (recalled >> (width - 1 - i)) & 1 == 1 {
+                    let bit = sb + i;
+                    payload[bit / 8] |= 0x80 >> (bit % 8);
+                }
+            }
+            let decoded = SynthPresetDecoded::unpack(&payload).unwrap();
+            let layer = match layer_idx {
+                0 => &decoded.layer_a,
+                1 => &decoded.layer_b,
+                _ => &decoded.layer_c,
+            };
+            let got = match field {
+                "osc_type" => layer.osc_type,
+                "osc_category" => layer.osc_category,
+                "osc_wave" => layer.osc_wave,
+                _ => unreachable!(),
+            };
+            assert_eq!(got, recalled, "{line}");
+            checked += 1;
+        }
+        assert_eq!(checked, 27, "3 fields x 9 runs");
     }
 
     #[test]

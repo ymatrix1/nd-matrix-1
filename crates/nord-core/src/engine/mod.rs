@@ -70,6 +70,7 @@ mod mix;
 mod morph_clip;
 mod organ_modes;
 mod organ_morph;
+mod organ_sustain;
 mod organ_trigger;
 mod output_routing;
 mod panel_store;
@@ -336,6 +337,9 @@ pub struct Stage4Engine {
     /// the firmware default (on) when no program is loaded. On by default since D1314;
     /// `--legacy-synth-sustain-pedal` keeps them released.
     pub synth_sustain_program: bool,
+    /// The organ layers follow the SUSTPED bits of the loaded program (`organ_sustain.rs`);
+    /// `--legacy-organ-sustain-pedal` keeps them released.
+    pub organ_sustain_program: bool,
     /// Opt-in (`--firmware-appendix-cc`, D1877): the Appendix II controllers of
     /// [`appendix_cc`].
     pub appendix_midi_cc: bool,
@@ -517,6 +521,7 @@ impl Stage4Engine {
             organ_octave_limit: true,
             piano_octave_limit: true,
             synth_sustain_program: true,
+            organ_sustain_program: true,
             appendix_midi_cc: false,
             appendix_tune: Default::default(),
             program_fx_global: false,

@@ -82,7 +82,17 @@ Five of the programs were split by layer: each layer's pan was set to +32 and to
 
 ### 4.2 The programs the pan moves away from the LLE (2026-12-30)
 
-6 programs move away with effects off and 10 with effects on. Each layer rendered alone on both sides (`Cute Orchestra`, `Brass and Wind`, `Vibra Band`, effects off) has the same left / right balance and width within 0.5 dB, except layer C of `Vibra Band` (width -5.1 natively, -7.6 on the LLE); what differs is the level of each layer, by up to 11 dB. The LLE sets that level from the gains of the sample map, the engine from the stroke gain (`sample-map-gain.md`, opt-in there, not on this branch). The same programs with the map gains, `EMPIRICAL` ([data/synth-layer-pan-levels.csv](data/synth-layer-pan-levels.csv)):
+6 programs move away with effects off and 10 with effects on. Three programs were rendered one layer at a time, the other layers at level 0 (`ns4 convert --to-json`, `level`, `--to-ns4p`; the LLE as in `lle_full_census.run_oracle`, native `ns4 render-patch`; note 60, velocity 100; [data/synth-layer-pan-solo.csv](data/synth-layer-pan-solo.csv), one run). Effects off:
+
+| Program | Balance gap per layer | Width gap per layer | Native minus LLE level, layers A / B / C |
+|---|---|---|---|
+| `Cute Orchestra` | 0.1 dB or less | 0.1 dB or less | 1.3 / 3.1 / 12.4 dB |
+| `Brass and Wind` | 0.2 dB or less | 0.1 dB or less | 1.4 / 1.0 / 3.9 dB |
+| `Vibra Band` | 0.5 / 0.1 / 0.9 dB | 1.3 / 0.3 / 2.5 dB | 1.8 / 2.7 / 2.3 dB |
+
+So the levels of the layers against each other differ by up to 11 dB (`Cute Orchestra`, C against A). Layers A and C of `Vibra Band` also differ in image on their own, which the levels do not explain.
+
+The `Brass and Wind` layer B lean of s4.1 (0.8 dB on the LLE, 5.1 dB natively) does not show when the layer plays alone (-5.6 and -5.7 dB). s4.1 estimates each layer from renders of the whole mix and assumes the layers add in power; the render alone is the direct measurement and supersedes it. The LLE sets that level from the gains of the sample map, the engine from the stroke gain (`sample-map-gain.md`, opt-in there, not on this branch). The same programs with the map gains, `EMPIRICAL` ([data/synth-layer-pan-levels.csv](data/synth-layer-pan-levels.csv)):
 
 | Programs | Width gap, effects off, without / with the pan under map gains | Reading |
 |---|---|---|
@@ -91,6 +101,8 @@ Five of the programs were split by layer: each layer's pan was set to +32 and to
 | `Vibra Band` | 2.2 / 5.1 (stroke: 1.2 / 3.2) | not explained |
 | `Intense Score` | 0.2 / 1.3 | not explained |
 | `Brass and Wind` | 1.4 / 1.9 | not explained |
+
+Over the 39 programs, the left / right balance error also grows on `FM Cloud Whl` (0.68 to 1.61 dB, no sample layer) and `Rudiments` (0.88 to 1.55 dB); neither is explained.
 
 With effects on, `Sunrise Mello` (0.1 / -0.8), `Vibra Band`, `Intense Score` and `Brass and Wind` stay apart. The other wet programs (`Mirror Image Pad`, `FM Cloud Whl`, `Calling Whl`, `Gradient Whl`, `Vibra Spin Whl`, `Hybrid Str Whl`) move by 0.7 dB or less, or closer under map gains; `Mirror Image Pad` and `FM Cloud Whl` have no sample layer.
 

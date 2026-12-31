@@ -34,4 +34,6 @@ Cause partly found: the LLE takes a sample's level from the map gains of the `.n
 - Explain `Vibra Band`, `Intense Score`, `Brass and Wind` and `Sunrise Mello`, which the layer pan still moves away from the LLE.
 - Sample velocity below 100 parts from the LLE on two measured layers.
 - The LLE picks the map gain by the sounding key; check whether the zone choice follows an octave shift too.
+- Balance error of `FM Cloud Whl` (0.68 to 1.61 dB) and `Rudiments` (0.88 to 1.55 dB) with the pan on: not explained.
+- `Vibra Band` layers A and C differ in image when rendered alone (width gap 1.3 and 2.5 dB).
 - Owner decision: the layer pan default of PR 1984 (D1984), not covered by D2026.

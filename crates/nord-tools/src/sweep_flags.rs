@@ -85,6 +85,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-lfo-unipolar") {
         o.synth_lfo_unipolar = true;
     }
+    if has("--synth-lfo-pitch-unipolar") {
+        o.synth_lfo_pitch_unipolar = true;
+    }
     if has("--synth-fw-lfo-gen") {
         o.synth_fw_lfo_gen = true;
     }
@@ -215,6 +218,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     }
     // D325: the firmware LP24 / HP24 pair is the default in both modes; the opt-out turns it off in
     // both. After `--legacy-fx-ports`, whose `o.fx == DEFAULT` test the opt-out would otherwise fail.
+    if has("--legacy-organ-sustain-pedal") {
+        o.legacy_organ_sustain_pedal = true;
+    }
     if has("--legacy-clean-drive") {
         o.fx.clean_drive = false;
     }

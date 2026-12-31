@@ -1,0 +1,16 @@
+destination,shape,offset,wave_stage,pitch_depth
+FilterCutoff,Triangle,3f800000,12538c,00000000
+FilterCutoff,Saw,3f800000,1253a7,00000000
+FilterCutoff,SawDown,3f800000,12539e,00000000
+FilterCutoff,Square,3f800000,1253ae,00000000
+FilterCutoff,SampleAndHold,3f800000,1253ba,00000000
+OscPitch,Triangle,00000000,12538c,08aaaa40
+OscPitch,Saw,3f800000,1253a7,04555520
+OscPitch,SawDown,3f800000,12539e,04555520
+OscPitch,Square,3f800000,1253ae,04555520
+OscPitch,SampleAndHold,3f800000,1253ba,04555520
+OscCtrl,Triangle,3f800000,12538c,00000000
+OscCtrl,Saw,3f800000,1253a7,00000000
+OscCtrl,SawDown,3f800000,12539e,00000000
+OscCtrl,Square,3f800000,1253ae,00000000
+OscCtrl,SampleAndHold,3f800000,1253ba,00000000

@@ -46,16 +46,6 @@
    "ref": "docs/decisions/D1912"
   },
   {
-   "key": "piano.extra_voice",
-   "area": "piano",
-   "status": "assumed",
-   "programs": 250,
-   "uses": 276,
-   "label": "Extra first voice on classes 1, 2, 3, 5, 6: played, the SMP mutes it",
-   "optin": "piano_extra_mute",
-   "ref": "piano/extra_voice.rs"
-  },
-  {
    "key": "piano.pedal_noise",
    "area": "piano",
    "status": "assumed",

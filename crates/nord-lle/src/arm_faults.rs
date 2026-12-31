@@ -52,6 +52,10 @@ impl ArmFaults {
         if !rose.is_empty() {
             return Err(format!("ARM0 failed: {}", rose.join(", ")));
         }
+        // left unreported, so that a later check without the request still warns
+        if m.quiet_warnings {
+            return Ok(None);
+        }
         let mut warnings = Vec::new();
         if m.irq_time_resumed > self.irq_time_resumed {
             self.irq_time_resumed = m.irq_time_resumed;
@@ -145,6 +149,22 @@ mod tests {
             assert_eq!(faults.check(&m), Ok(None));
         }
         assert_eq!(ArmFaults::after_boot(&m).check(&m), Ok(None), "boot ones");
+    }
+
+    #[test]
+    fn a_quiet_machine_gets_no_text_and_is_warned_once_it_is_not() {
+        let mut m = Machine::new();
+        let mut faults = ArmFaults::after_boot(&m);
+        (m.quiet_warnings, m.irq_time_resumed, m.irq_while_masked) = (true, 1, 1);
+        assert_eq!(faults.check(&m), Ok(None));
+        m.bus.dropped_messages = 1;
+        assert!(faults.check(&m).is_err(), "a fatal counter still fails");
+        m.quiet_warnings = false;
+        let w = faults.check(&m).unwrap().expect("both are due");
+        assert!(
+            w.contains("irq_time_resumed 1 ") && w.contains("irq_while_masked"),
+            "{w}"
+        );
     }
 
     #[test]

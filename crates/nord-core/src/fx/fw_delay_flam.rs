@@ -6,10 +6,10 @@
 //! whole delay output (dry plus repeats) goes once through a 16-bit line and comes back late. The
 //! second channel passes untouched. No feedback, no mix.
 //!
-//! VERIFIED: the delays and gains are the words of the booted firmware
-//! (`tools/fx_delay_flam.py words`). EMPIRICAL (recorded run): the structure matches the routine run
-//! alone on the live
-//! oracle (`tools/fx_delay_flam.py compare`, `docs/research/fx-delay-flam.md`). ASSUMED on
+//! VERIFIED: the delays and gains are the words of the booted firmware (`tools/fx_delay_flam.py words`; `tools/verify_lle_fx_wave15.py`
+//! only compares `unit_frames` with literals typed into it, not with the firmware). EMPIRICAL (recorded run): the structure
+//! matches the routine run alone on the live oracle (`tools/fx_delay_flam.py compare`,
+//! `docs/research/fx-delay-flam.md`). ASSUMED on
 //! hardware: that the dry note is late too, and that the first channel is the left one. The
 //! firmware names the types 20 and 40 ms; the words give twice that.
 

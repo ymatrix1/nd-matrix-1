@@ -1,0 +1,16 @@
+kind,sample_len,sty_byte,struct_offset,object_offset,read_by_apply,read_by_bind_or_senders,apply_diffs,note
+apply_probe,92,3=0,0x64,0x160,0,0,0,unchanged
+apply_probe,92,3=3,0x64,0x160,0,0,0,unchanged
+apply_probe,92,7=0,0x74,0x170,0,0,0,unchanged
+apply_probe,92,7=127,0x74,0x170,0,0,0,unchanged
+apply_probe,92,79=100,0x128,0x224,1,0,1,block+0x1f4=0xd7000000->0x24000000
+apply_probe,108,3=3,0x64,0x160,0,0,0,unchanged
+apply_probe,108,7=127,0x74,0x170,0,0,0,unchanged
+apply_probe,108,79=100,0x128,0x224,1,0,1,block+0x1f4=0xf5000000->0x24000000
+apply_probe,108,95=0,0x155,0x251,1,0,7,ext_enable_cleared_curves_to_0xc0000000
+apply_probe,108,98=100,0x170,0x26c,0,0,0,unchanged
+parser_gate,108,94=1;95=1,0x155,0x251,1,0,0,flag=1_r128=53_r170=53_match=1
+parser_gate,108,94=1;95=0,0x155,0x251,1,0,10,flag=0_r128=49_r170=53_match=1
+parser_gate,108,94=1;95=2,0x155,0x251,1,0,10,flag=0_r128=49_r170=53_match=1
+parser_gate,108,94=1;95=255,0x155,0x251,1,0,10,flag=0_r128=49_r170=53_match=1
+parser_gate,108,94=0;95=1,0x155,0x251,1,0,10,flag=0_r128=49_r170=0_match=1
