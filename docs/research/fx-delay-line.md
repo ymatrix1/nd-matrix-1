@@ -62,6 +62,37 @@ Added 2026-12-23. `python tools/fx_delay_level.py synth|organ <core 1 image>` ca
 - This is what `fx/fw_delay_line.rs` already does: meter decay per block at the unit's sample rate, ratio smoothing per call. No behaviour change.
 - Not covered: the waveshaper, the interpolated read side and the organ routine's time words (`c[20]` to `c[27]`, `c[33]`), which the run leaves inert.
 
+## 6. Against the LLE, the delay alone on the same input
+
+Added 2026-12-31, OS v1.66. `tools/lle_delay_line.py`: the method of [fx-delay-analog](fx-delay-analog.md) s5 on every factory program with a delay and one sounding source (54). Numbers: [fx-delay-line-lle.csv](data/fx-delay-line-lle.csv). Every number is **EMPIRICAL**.
+
+| State | Residual, median dB | Closer / farther than the engine (0.5 dB) | Tail gap, median abs dB |
+|---|---:|---|---:|
+| Default | -21.3 | | 0.3 |
+| `delay_line` | -22.2 | 14 / 1 | 0.2 |
+| `delay_line` with `delay_bus_scale` | -22.15 | 13 / 1 | 0.2 |
+
+- Largest gains: `Concert Grand` -18.8 to -28.7 dB, `Chamber Upright` -17.9 to -24.7, `Live CP Grand` -13.8 to -19.0.
+- The bus scale moves no residual by more than 0.2 dB.
+- `Flammable AT`, the one farther program (-31.5 to -30.8 dB), has an Analog delay. The stage sits there on the engine's `tanh` model. With the firmware Analog model (`delay_analog_fw`) it is -34.3 dB, and -34.7 dB with `delay_line` too (one-off run of the same files).
+- `Widthh` has one gap larger: tail 2.4 to 3.6 dB, with a better residual (-0.8 to -0.3 dB is within 0.5 dB). Its native rack differs from the LLE with the delay off ([fx-delay-analog](fx-delay-analog.md) s5).
+- The same run reproduces the Analog residuals of [fx-delay-analog-lle.csv](data/fx-delay-analog-lle.csv) within 0.3 dB on 19 of 20 programs. `Rotor Clav` (To Rotary) reads -28.1 dB on the firmware routing against the CSV's rotary routing.
+
+### D2026
+
+The switch stays opt-in:
+
+| Condition | State |
+|---|---|
+| Algorithm and mapping `VERIFIED` | yes (s2, s5) |
+| No `ASSUMED` part | **no**: the engine sample is taken as the FX bus sample, or scaled by factors that assume the native voice level is the firmware's ([fx-delay-bus-and-colour](fx-delay-bus-and-colour.md) s2). The stage's ratio has a floor and a cap in absolute level. A measured small effect is not that proof ([D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md)) |
+| Nothing worse | `Flammable AT` is farther while the Analog model is opt-in |
+| `render_hash`, sweep, guard | not run: no default change |
+
+The owner can approve the assumed scale; the flip then goes with the Analog model or after it.
+
+**Ping-pong on organ units** (`delay_ping_pong_analog`) also stays opt-in. No factory program has a ping-pong delay on a sounding organ layer, and the ARM capture leaves the organ unit's send matrix straight ([fx-delay-feedback-words](fx-delay-feedback-words.md) s3), so there is nothing to prove the crossed matrix against. On Analog delays the matrix comes with `delay_analog_fw` ([D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md)).
+
 ## Implications
 
 - `FirmwareFx::delay_line` (`--fx-delay-line`, off by default) adds the stage. It applies to every program with the delay on (148 in the factory bank); it changes the sound most where the filter is not Off.
