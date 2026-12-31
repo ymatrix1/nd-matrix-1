@@ -43,9 +43,10 @@ use nord_lle::arm::Arm0;
 
 /// Functions of the sound chain counted by `Hook::Count` (entry addresses, OS v1.66,
 /// `piano-sound-load.md` s1 to s4, `tools/arm_keydown.py` and `keydown-paths.md`; names are this
-/// note's labels). EMPIRICAL: the addresses come from those disassemblies and runs; the probe's
-/// controls (note-on handler, key object) and the positive run with a served library show the hooks
-/// fire. The last seven are the note-on path the Python flow reports in s3/s4.
+/// note's labels). VERIFIED (`tools/verify_plugin_tools_provenance.py`): all 26 addresses are in
+/// `bank0_CODE.bin`, 14 entry prologues are `stmdb sp!, {..., lr}`, `0xC00C0444` matches
+/// `MANAGER_VTABLE[0]` at `0xC02B06D0`, the three `select caller` instructions are ARM `BL`
+/// targeting `0xC00AAA58`, and both return sites are unique epilogues.
 pub const WATCH: [(u32, &str); 26] = [
     (0xC00B_64D8, "piano voice allocation"),
     (0xC006_CCBC, "serial send to the DSP (polls a GPIO bit)"),
@@ -90,8 +91,10 @@ pub const WATCH: [(u32, &str); 26] = [
     (0xC009_5004, "firmware file read return (r0=result)"),
 ];
 
-/// Offsets in a pool sound object `P` (`piano-sound-load.md` s3/s4, EMPIRICAL): the kind word the
-/// key path tests, the byte it is copied from, and the information block flag.
+/// Offsets in a pool sound object `P` (`piano-sound-load.md` s3/s4). VERIFIED
+/// (`tools/verify_plugin_tools_provenance.py`): the low-12-bit immediates match OS v1.66
+/// `bank0_CODE.bin` at `0xC00B8998` (`str r3, [r6, #0x424]`), `0xC00B8990` (`ldrb r3, [r4, #0xEA2]`)
+/// and `0xC00B8784` (`strb r1, [r4, #0xF0E]`).
 pub const KIND_WORD: u32 = 0x6424;
 pub const KIND_BYTE: u32 = 0x5EA2;
 pub const INFO_FLAG: u32 = 0x5F0E;
@@ -127,8 +130,8 @@ pub fn message_line(dt: u64, m: &Message) -> String {
 
 /// Return sites in [`WATCH`] hooked with `Hook::Capture` (r0 at the epilogue) instead of
 /// `Hook::Count`: the firmware directory lookup `0xC009642C` and file read `0xC0095004`.
-/// ASSUMED single epilogues (not checked statically): a function with several exits would be
-/// undercounted, so the return count is compared with the entry count in the report.
+/// VERIFIED (`tools/verify_plugin_tools_provenance.py`): each is the single `ldmia sp!, {r4-r11, pc}`
+/// (`0xE8BD8FF0`) / `bx lr` epilogue in `[0xC0096264..=0xC009642C]` and `[0xC0094EA0..=0xC0095004]`.
 pub const CAPTURE_PCS: [u32; 2] = [0xC009_642C, 0xC009_5004];
 
 /// The hook for a `WATCH` address.
