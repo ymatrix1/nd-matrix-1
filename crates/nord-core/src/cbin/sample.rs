@@ -151,7 +151,9 @@ impl Nsmp4Category {
 
 /// Per-key value and section fields read from `.nsmp4` `\0map` version 21.
 ///
-/// Read-only metadata: default audio rendering is unchanged. The OS v1.66 Unison
+/// Default audio rendering ignores these fields. Under the opt-in `--sample-map-gain` a sample
+/// note plays at the header word times the word of its sounding key
+/// ([sample-map-gain](../../../../docs/research/sample-map-gain.md)). The OS v1.66 Unison
 /// voice builder (`0xC01E54BC..0xC01E595C`) reads `0x506` (`+0x27C`), `0x507`
 /// (`+0x2A0`, unsigned `ldrb`), `0x508..0x50F` (`+0x2A2/+0x2A4/+0x2A6/+0x28E`),
 /// `0x510..0x512` (via `SampleUnison`), `0x517` (`+0x2C8`), `0x51A` (`+0x2D0`),
@@ -162,13 +164,15 @@ impl Nsmp4Category {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SampleMapGains {
     /// Header 24-bit BE word at `\0map` offset `0..3` (combined with `key_gains_q20` at `0xC01D7F34..0xC01D7F74`).
-    /// ASSUMED: consumer meaning is untraced; `+0x7D0` has no read in `0xC01C0000..0xC01F5000`.
+    /// EMPIRICAL: a factor of the note level on the LLE (`tools/sample_map_gain_check.py`). The
+    /// instruction that applies it is untraced; `+0x7D0` has no read in `0xC01C0000..0xC01F5000`.
     pub header_q20: u32,
     /// Per-key signed 24-bit BE values at `6 + 10 * k + 0..3` (unity `0x100000`).
     /// VERIFIED: `bank0_CODE.bin` (OS v1.66) has only 3 direct `+0x7D0` refs in
     /// `0xC01C0000..0xC01F5000` (init `0xC01D7078`, load `0xC01D7DD8`, clear `0xC01DB034`)
     /// and 0 literal pool hits, checked by `test_map_gains_arm_offsets_v166`, exact.
-    /// ASSUMED: playback consumer meaning is unknown (no read found in that range).
+    /// EMPIRICAL: the value of the sounding key is a factor of the note level on the LLE
+    /// (`tools/sample_map_gain_check.py`); the instruction that applies it is untraced.
     pub key_gains_q20: [i32; 128],
     /// Byte at `0x506`, clamped to `0` or `1` -> `sample_obj + 0x27C` (Unison mode at `0xC01E54E8`).
     /// VERIFIED: `bank0_CODE.bin@0xC01D85C8,0xC01D85DC,0xC01E54E8` (OS v1.66),
