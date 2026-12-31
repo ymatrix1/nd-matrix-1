@@ -185,6 +185,8 @@ fn panic_and_switching_the_noise_off_end_the_rumble() {
 #[test]
 fn a_pedal_the_layer_does_not_use_leaves_its_speed_alone() {
     let mut e = Box::new(Stage4Engine::new(FS));
+    // The rumble level, which shows the speed, is the classic model's.
+    e.piano_a.set_classic_pedal_noise(true);
     for value in [10, 25, 40, 55, 70, 85, 100] {
         cc64(&mut e, value);
         // Aux KB is off, so its release reaches no layer.
@@ -204,7 +206,9 @@ fn a_recalled_layer_does_not_replay_the_old_rumble() {
     (0..4800).for_each(|_| {
         e.piano_a.render_frame();
     });
-    let quiet = |m: &PedalNoise| m.rumble == 0.0 && !m.events.iter().any(|ev| ev.active());
+    assert!(e.piano_a.pedal_model.sounding(), "something to silence");
+    let quiet =
+        |m: &PedalNoise| m.rumble == 0.0 && !m.events.iter().any(|ev| ev.active()) && !m.sounding();
     let state = e.capture_state();
     let mut swapped = e.capture_state();
     cc64(&mut e, 0);
