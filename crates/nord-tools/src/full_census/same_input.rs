@@ -193,6 +193,11 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "delay_fb_unit_rate" => &mut fx.delay_fb_unit_rate,
+            "reverb_piano_routine" => &mut fx.reverb_piano_routine,
+            "no_reverb_piano_routine" => {
+                fx.reverb_piano_routine = false;
+                continue;
+            }
             _ => return Err(format!("unknown FX switch {name:?}")),
         };
         *flag = true;
@@ -251,6 +256,16 @@ mod tests {
     fn a_switch_that_needs_a_key_press_is_refused() {
         assert!(fx_with("pump_clock_kbd_restart").is_err());
         assert!(fx_with("pump_clock_law").is_ok());
+        assert!(
+            fx_with("reverb_piano_routine")
+                .unwrap()
+                .reverb_piano_routine
+        );
+        assert!(
+            !fx_with("no_reverb_piano_routine")
+                .unwrap()
+                .reverb_piano_routine
+        );
     }
 
     #[test]

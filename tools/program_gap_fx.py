@@ -80,11 +80,6 @@ FX_RULES = (
         "piano_fx1_front",
     ),
     Rule(
-        "fx.reverb.piano_routine", A, "Piano reverb: the engine's shared reverb routine",
-        "docs/decisions/D1725",
-        lambda c: c["kind"] == "piano" and c["f"]["reverb_enabled"], "reverb_piano_routine",
-    ),
-    Rule(
         "fx.delay.ping_pong", A, "Ping pong on organ units and Analog delay: engine matrix",
         "fx/delay.rs",
         lambda c: _delay(c["f"]) and c["f"]["delay_mode"] & 1 != 0

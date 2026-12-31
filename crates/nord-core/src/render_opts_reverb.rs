@@ -20,8 +20,10 @@ const F32_OUT: &str = "--legacy-reverb-f32";
 const CALL_RATE: &str = "--fx-reverb-call-rate";
 /// ASSUMED: project-defined like `OPT_IN`, the opt-out (it wins).
 const CALL_RATE_OUT: &str = "--legacy-reverb-call-rate";
-/// ASSUMED: project-defined like `OPT_IN` (`FirmwareFx::reverb_piano_routine`, opt-in).
+/// ASSUMED: project-defined like `OPT_IN` (`FirmwareFx::reverb_piano_routine`, on by default).
 const PIANO_ROUTINE: &str = "--fx-reverb-piano-routine";
+/// ASSUMED: project-defined like `OPT_IN`, the opt-out (it wins).
+const PIANO_ROUTINE_OUT: &str = "--legacy-reverb-piano-routine";
 
 impl FirmwareOptions {
     /// Applies the opt-in spelling, then the opt-out (which wins). Public so `program_sweep` can
@@ -33,6 +35,9 @@ impl FirmwareOptions {
         self.fx.reverb_piano_routine |= has(PIANO_ROUTINE);
         if has(CALL_RATE_OUT) {
             self.fx.reverb_call_rate = false;
+        }
+        if has(PIANO_ROUTINE_OUT) {
+            self.fx.reverb_piano_routine = false;
         }
         if has(OPT_OUT) {
             self.fx.reverb_ring_words = false;
@@ -54,8 +59,14 @@ pub(crate) fn write(opts: &FirmwareFx, chain: &mut FirmwareFx) {
 /// Names the switch where it differs from what `parts` implies: `legacy-fx-ports` alone means
 /// off, anything else means on.
 pub(crate) fn summarize(opts: &FirmwareFx, parts: &mut Vec<String>) {
-    if opts.reverb_piano_routine {
-        parts.push(PIANO_ROUTINE.trim_start_matches("--").into());
+    let implied = !parts.iter().any(|p| p == "legacy-fx-ports");
+    if opts.reverb_piano_routine != implied {
+        let name = if opts.reverb_piano_routine {
+            PIANO_ROUTINE
+        } else {
+            PIANO_ROUTINE_OUT
+        };
+        parts.push(name.trim_start_matches("--").into());
     }
     let implied = !parts.iter().any(|p| p == "legacy-fx-ports");
     if opts.reverb_call_rate != implied {
@@ -148,16 +159,29 @@ mod tests {
     }
 
     #[test]
-    fn the_piano_routine_is_opt_in_and_reaches_every_chain() {
-        assert!(!FirmwareOptions::default().fx.reverb_piano_routine);
-        let o = parse(&[PIANO_ROUTINE]);
-        assert!(o.summary().contains("fx-reverb-piano-routine"));
+    fn the_piano_routine_is_on_by_default_and_has_an_opt_out() {
+        let all = |e: &Stage4Engine, on: bool| {
+            e.fx_chains
+                .iter()
+                .all(|c| c.firmware_fx.reverb_piano_routine == on)
+        };
+        assert!(FirmwareOptions::default().fx.reverb_piano_routine);
+        assert!(all(&Stage4Engine::new(48_000.0), true));
+        // the old opt-in spelling changes nothing
+        assert_eq!(parse(&[PIANO_ROUTINE]).summary(), "defaults");
+        for args in ["--legacy-all", "--legacy-fx-ports"] {
+            assert!(!parse(&[args]).fx.reverb_piano_routine, "{args}");
+        }
+        let o = parse(&[PIANO_ROUTINE, PIANO_ROUTINE_OUT]);
+        assert!(!o.fx.reverb_piano_routine);
+        assert!(
+            o.summary().contains("legacy-reverb-piano-routine"),
+            "{}",
+            o.summary()
+        );
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert!(e
-            .fx_chains
-            .iter()
-            .all(|c| c.firmware_fx.reverb_piano_routine));
+        assert!(all(&e, false));
     }
 
     #[test]
