@@ -17,8 +17,9 @@ use super::anchors::{pick_window, Anchor, Anchors, Kind, LENGTHS, WITNESSES};
 use super::scan::{Image, LOAD_BASE};
 use super::Layout;
 
-/// EMPIRICAL: first entry of the init array, the start-up code at the image base (`tools/arm_emu.py`
-/// `INIT_ENTRY`); the word occurs once in v1.66 and in v1.68, at the head of the 4-entry array.
+/// VERIFIED (`tools/verify_nord_arm_provenance.py`): first entry of the init array, the start-up
+/// code at the image base (`tools/arm_emu.py` `INIT_ENTRY`); occurs uniquely (1 word-aligned hit at
+/// `0xC052_B890` in v1.66 `bank0_CODE.bin`, head of the 4-entry `init_array`).
 pub const INIT_ENTRY: u32 = 0xC000_02A4;
 /// Names of the `code` anchors (functions and instructions).
 pub const CODE_NAMES: [&str; 26] = [

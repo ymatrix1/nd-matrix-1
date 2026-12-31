@@ -6,8 +6,9 @@
 
 use std::collections::VecDeque;
 
-/// EMPIRICAL: UART2 base and AINTC interrupt 61 (ISR `0x80000434`, `tools/arm_keydown.py`);
-/// MIDI notes sent through them reach the DSP ports in `arm-lle-bench`.
+/// VERIFIED (`tools/verify_nord_arm_provenance.py`): UART2 base and AINTC interrupt 61
+/// (ISR `0x80000434`, `tools/arm_keydown.py`); both `UART2_BASE` literal-pool entries in v1.66
+/// `bank0_CODE.bin` are preceded by `mov rX, #61`, and MIDI notes reach DSP ports in `arm-lle-bench`.
 pub const UART2_BASE: u32 = 0x01D0_D000;
 pub const UART2_IRQ: u32 = 61;
 /// VERIFIED: the receive ISR `0x80000434` reads only `LSR` (`+0x14`, bit 0 = data ready) and `RBR`
