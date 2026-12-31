@@ -25,8 +25,8 @@ Opt-in `--synth-lfo-unipolar` (`SynthLayer::fw_lfo_unipolar`, `synth/fw_lfo_outp
 
 ## Not covered
 
-- The LLE does not carry the LFO phase from PNO core 1 to core 2 (the output stands still unless the phase is written), so no running LFO was heard.
-- The other destinations (pitch, Osc Ctrl) use other words; their range is not traced.
+- This note read that the LLE does not carry the LFO phase from PNO core 1 to core 2, so no running LFO was heard. With the census flags (`--keep-boot-ports --fx-routing firmware`) it does run ([synth-lfo-pitch-range](synth-lfo-pitch-range.md)); the probes that read a standing word were run without them.
+- The pitch range is in [synth-lfo-pitch-range](synth-lfo-pitch-range.md), Osc Ctrl in [synth-osc-ctrl-law](synth-osc-ctrl-law.md) s2.
 - No hardware clip was scored with the flag: the Dual Gates video is not in this environment.
 
 ## Follow-ups

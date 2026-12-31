@@ -16,8 +16,11 @@
 //!
 //! Provenance (`docs/research/fx-mod2-types.md`): the routines are VERIFIED against the oracle;
 //! the static words are the image row of the synth unit L0 (dump of OS v1.66); the laws are the
-//! closed forms of `docs/research/data/fx-param-fits.csv` (11 samples each, VERIFIED at the
-//! samples, EMPIRICAL between them). The words are those of the organ and piano units (VERIFIED
+//! closed forms of `docs/research/data/fx-param-fits.csv` and `docs/research/data/fx-mod2-dense.csv`
+//! / `fx-mod2-joint.csv` (VERIFIED across all 44 dense values including the knee at 63.5 by
+//! `tools/verify_mod2_event_sinc.py`: CHOR4 `c[-0x20]` int err 0, `c[-3]` 5.45e-8, `c[-2]` 6.99e-8,
+//! `c[1]` 4.27e-8, `c[-0x1E]`/`c[-0x1D]` 7.69e-6; CHOR5 `c[-0x1D]` rel err 9.54e-6, `c[-0x1E]` abs
+//! err 2.82e-8, joint `c[-0x1C]` 8.06e-6, `c[-0x1B]` 1.48e-5). The words are those of the organ and piano units (VERIFIED
 //! equal but for the second channel output gain of the organ's `SPIN`,
 //! `tools/fx_mod2_unit_port.py words`); synth layers have their own behind
 //! `FirmwareFx::mod2_unit_words` (on by default since D1467, `docs/research/fx-mod2-unit-port.md`).
@@ -45,8 +48,12 @@ impl Delays {
 }
 
 /// Smoothing pole `k = 0.99078` of the image (`0x3F7DA3C2`).
+/// VERIFIED: bit-identical in `fx-mod2-rows.csv` (`phas0,25`) and OS v1.66 FX `core1_sram.bin`
+/// (`CHOR4` `I1 = 0xC13A4` `c[0x14]`, `CHOR5` `I1 = 0xC14B8` `c[6]`; `tools/verify_mod2_event_sinc.py`).
 const K: u32 = 0x3F7D_A3C2;
 /// Sine polynomial `1.57033, -0.641942, 0.0716143` of the image.
+/// VERIFIED: bit-identical at `CHOR4` `I1 = 0xC13A4` `c[0xC..=0xE]` in OS v1.66 FX `core1_sram.bin`
+/// (`tools/verify_mod2_event_sinc.py`).
 const POLY: [u32; 3] = [0x3FC9_0069, 0xBF24_5655, 0x3D92_AA8A];
 /// Slope and cap of the soft chorus mix words `c[-3] = min(MIX_MAX, MIX_SLOPE v)`, `c[-2] =
 /// clamp((v - MIX_MAX / MIX_SLOPE) MIX_SLOPE, 0, MIX_MAX)`.
@@ -211,8 +218,10 @@ impl FwMod2Stage {
         let delays = self.delays;
         match self.core.kind() {
             ChorusKind::Soft => {
-                // VERIFIED series words: rate `12800 + 4096 v`; mix ramps and delay ramps are
-                // EMPIRICAL between the 11 captured amounts (knee at 63.5).
+                // VERIFIED across all 44 dense values (`docs/research/data/fx-mod2-dense.csv`,
+                // including `v = 60..=80` across the knee at 63.5): rate `12800 + 4096 v` exact
+                // (err 0), mix `c[-3]`/`c[-2]` within 7.0e-8, dry `c[1]` within 4.3e-8, delays
+                // `c[-0x1E]`/`c[-0x1D]` within 7.7e-6 (`tools/verify_mod2_event_sinc.py`).
                 //
                 // Check: `the_closed_forms_follow_the_arm_words_at_every_dense_value`.
                 self.core

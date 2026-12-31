@@ -11,13 +11,17 @@
 //! The re-layout: after `RELAYOUT_AFTER` entries of a trace, every guard exit taken more than
 //! half of those times gives the address of its branch (`Exit::last_pc`), and the trace is rebuilt
 //! once with the prediction of those branches flipped (`trace::build_flipped`). The replaced trace
-//! is dropped with `SbState::drop_trace` (links reset, backend code released, hotness reset).
+//! is dropped with `SbState::drop_trace` (links reset, backend code released, hotness reset). The
+//! new trace starts its entry count at `RELAYOUT_AFTER`, so it never reaches the re-layout again:
+//! its own guards can turn hot too, and rebuilding for them without the earlier flips went back
+//! and forth for ever.
 
 use super::super::stale::is_active;
 use super::super::trace::{build, build_flipped, BuildOpts};
 use super::super::uop::{k, Sb, SbId};
 use super::super::validate::validate_trace;
 use super::super::SbState;
+use super::chain::RELAYOUT_AFTER;
 use crate::machine::Machine;
 
 /// Build a trace at `pc`, admit and insert it; false (and `pc` marked failed) when none results.
@@ -109,12 +113,14 @@ pub(super) fn relayout(m: &mut Machine, sb: &mut SbState, id: SbId) -> bool {
     }
     let entry = sb.cache.get(id).entry;
     let opts = BuildOpts::from(&sb.cfg);
-    let Some(t) = build_flipped(&mut m.bus.mem, entry, &opts, &flips) else {
+    let Some(mut t) = build_flipped(&mut m.bus.mem, entry, &opts, &flips) else {
         return false;
     };
     if !admit(m, sb, &t) {
         return false;
     }
+    // past the re-layout point: the driver asks only at the entry that reaches it
+    t.enters = RELAYOUT_AFTER;
     sb.drop_trace(id);
     insert(m, sb, t);
     true
@@ -165,6 +171,31 @@ mod tests {
         sb.cfg.validate_cases = 2;
         assert!(!admit(&m, &mut sb, &t));
         assert_eq!((sb.stats.validations, sb.stats.shadow_mismatches), (1, 1));
+    }
+
+    /// `cmp r0, #0; beq out; add r1, r1, #1; bx lr; out: bx lr`: one guard at `0x1004`.
+    #[test]
+    fn a_re_laid_trace_starts_past_the_re_layout_point() {
+        let (mut m, mut sb) = (Machine::new(), state());
+        let code = [
+            0xE350_0000,
+            0x0A00_0001,
+            0xE281_1001,
+            0xE12F_FF1E,
+            0xE12F_FF1E,
+        ];
+        for (i, w) in code.into_iter().enumerate() {
+            m.bus.mem.write32(0x1000 + 4 * i as u32, w);
+        }
+        assert!(build_at(&mut m, &mut sb, 0x1000));
+        let id = sb.cache.lookup(0x1000).unwrap();
+        let t = sb.cache.get_mut(id);
+        t.enters = RELAYOUT_AFTER;
+        t.exits.iter_mut().for_each(|e| e.hits = RELAYOUT_AFTER);
+        assert!(relayout(&mut m, &mut sb, id));
+        let new = sb.cache.lookup(0x1000).unwrap();
+        // the driver counts an entry first and asks when the count equals the point
+        assert!(sb.cache.get(new).enters >= RELAYOUT_AFTER);
     }
 
     #[test]

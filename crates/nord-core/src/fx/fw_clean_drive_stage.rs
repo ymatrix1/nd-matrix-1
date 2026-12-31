@@ -82,10 +82,14 @@ impl LayerFxChain {
     /// `LP24` or `HP24` (the amp models run their own stage) and the drive is up. At drive 0 the
     /// routine is the identity, so leaving it out changes only the latency.
     ///
-    /// EMPIRICAL (an ARM harness run that no test reads): an organ unit also runs the routine under
-    /// amp type 7, `To Rotary` (`0x125371`, `tools/fx_clients.py`,
-    /// `docs/research/fx-clean-drive.md` s1); synth and piano units install the no drive `0x125142`
-    /// there. The port's condition is checked by `tests::only_an_organ_unit_drives_under_to_rotary`.
+    /// VERIFIED (v1.66 LLE SRAM and `boot_log.jsonl`, `tools/verify_fx_drive_delay_bus.py`):
+    /// `0x12500A` (FX core 1), `0x124696` (FX core 2) and `0x125371` (PNO core 1) share an
+    /// identical 692-byte prefix, and `boot_log.jsonl` installs `0x12500A` on FX core 1 (5 units)
+    /// and `0x125371` on PNO core 1 (1 organ unit) from `0xC021CED0`.
+    /// EMPIRICAL (ARM harness run, `tools/fx_clients.py`, `docs/research/fx-clean-drive.md` s1):
+    /// an organ unit also keeps `0x125371` under amp type 7 (`To Rotary`), whereas synth and piano
+    /// units install the no-drive `0x125142` there. Checked by
+    /// `tests::only_an_organ_unit_drives_under_to_rotary`.
     pub(super) fn clean_drive_wanted(&self) -> bool {
         self.firmware_fx.clean_drive
             && self.drive_amount > 0.001

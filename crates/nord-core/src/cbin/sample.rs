@@ -78,8 +78,15 @@ pub struct Nsmp4DecodedStroke {
     /// Seamless sustain loop end frame index (`total_frames`), if looped.
     pub loop_end: Option<usize>,
     /// Loop of a stroke whose decay field (`+0x29`) is not zero, as `(start frame, field)`; it
-    /// runs to the last frame. EMPIRICAL (LLE, `synth-sample-loop-words.md` section 7).
-    /// The LLE run is not repeated by a committed check.
+    /// runs to the last frame.
+    /// EMPIRICAL: census of Factory Restore RevK v1.66 (7,418 `\0stk` chunks) by
+    /// `tools/cbin_sample_verify.py`, which re-implements the parsing and does not run this module.
+    /// Raw strokes, not the `decay_loop` values this decoder keeps: all 1,914
+    /// `decay != 0` strokes (794 distinct values) have `w3 > w1`, 1,504 of 1,504 in-bounds loop
+    /// starts carry frame bit 18, the remaining 410 point at the 4-byte EOF sentinel, and 0 are
+    /// out of bounds (all 4,682 in-bounds `decay == 0` loops also carry bit 18).
+    /// EMPIRICAL: the runtime decay law itself (`synth-sample-loop-words.md` section 7) is from
+    /// LLE runs not re-run by that verifier.
     pub decay_loop: Option<(usize, u16)>,
     /// Tail filter selector (`+0x37`, [`super::sample_tail`]); the PCM here is before the tail.
     pub tail_mode: u8,
@@ -278,14 +285,22 @@ pub struct Nsmp4Instrument {
     pub style: Option<SampleStyle>,
     /// Unison fields of the `\0map` chunk ([`super::sample_unison`]).
     pub unison: Option<SampleUnison>,
-    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample. EMPIRICAL (LLE,
-    /// [synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
+    /// The `\0sty` chunk begins `00 01`: Fast Atk keeps the start of this sample.
+    /// EMPIRICAL: census of Factory Restore RevK v1.66 (195 `.nsmp4` files) by
+    /// `tools/cbin_sample_verify.py`, which does not run this module: all 195
+    /// `\0sty` chunks begin with `00 00` (132) or `00 01` (63); `tools/sample_loop_check.py`
+    /// verified the Fast Atk start rule on 39 of 39 single-layer programs
+    /// ([synth-sample-loop-words](../../../../docs/research/synth-sample-loop-words.md)).
     pub fast_atk_keeps_start: bool,
     /// Fine tune of the whole multisample, `\0map` bytes 3..6 as a signed 24-bit number in units
     /// of 1/3072 octave (1/256 semitone), positive = sharper. The ARM adds it to every zone's
-    /// tune. EMPIRICAL (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
-    /// 7, 40 and 200: the zone word moves by that many units within 0.05); 4 of the 195 factory
-    /// samples set it (+40, +7, -25, -40). ASSUMED: the width (bytes above 3 were not patched).
+    /// tune.
+    /// EMPIRICAL: census of Factory Restore RevK v1.66 (195 `.nsmp4` files) by
+    /// `tools/cbin_sample_verify.py`, which does not run this module: 4 of 195
+    /// samples set `\0map` bytes `3..6` non-zero (`[-40, -25, 7, 40]`).
+    /// EMPIRICAL (LLE, `tools/sample_pitch_census.py` with patched values -200, -40, -25, 0,
+    /// 7, 40 and 200: the zone word moves by that many units within 0.05).
+    /// ASSUMED: the width (bytes above 3 were not patched).
     pub fine_tune: i32,
     /// Category and subcategory from the 8-byte `\0cat` chunk (loader usage unknown; see [`Nsmp4Category`]).
     pub category: Option<Nsmp4Category>,
@@ -460,9 +475,11 @@ fn parse_hdr_chunk(payload: &[u8]) -> (String, String) {
             .to_string();
     }
 
-    // EMPIRICAL: author text starts at `\0hdr` payload offset 76 (up to 32 bytes; byte 74 is zero
-    // in all 195 factory `.nsmp4` files and byte 76 is non-zero in 191, see
-    // `docs/research/file-feature-gaps.md`).
+    // EMPIRICAL: census of Factory Restore RevK v1.66 (195 `.nsmp4` files) by
+    // `tools/cbin_sample_verify.py`, which does not run this module: every
+    // `\0hdr` chunk is 112 bytes, `payload[72..76]` is zero in 195/195, `payload[76]` is non-zero
+    // in 191/195, `payload[76..108]` is NUL-terminated printable ASCII (max len 13, 0 non-ASCII)
+    // in 195/195, and `payload[108..112]` is zero in 195/195 (`docs/research/file-feature-gaps.md`).
     let mut author = String::new();
     if payload.len() >= 108 {
         let author_slice = &payload[76..108];

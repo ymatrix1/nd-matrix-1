@@ -62,7 +62,7 @@ ARM recall of 20 factory programs, common word 8 against the stored LFO amount `
 | Shape triangle `0x1212D3`, Shape square `0x121AB5` (4 layers) | `A / 127` | 0 | `s19` term `-A/127 .. A/127` (bipolar) |
 | every other stage (saw, Shape saw, Shape sine, sync, multi, super, FM) | `A / 254` | 1 | `s5` term `0 .. A/127` (upward only) |
 
-With another destination the depth word is 0. The offset is also 0 for the pitch destination. This narrows the "1.0 for every destination" reading of [synth-lfo-output](synth-lfo-output.md), which was taken on the edit path of one program.
+With another destination the depth word is 0. For the pitch destination the offset is 0 with the triangle and 1 with every other wave ([synth-lfo-pitch-range](synth-lfo-pitch-range.md); the recall above saw only the 0). This narrows the "1.0 for every destination" reading of [synth-lfo-output](synth-lfo-output.md), which was taken on the edit path of one program.
 
 ## 3. Which stages read it
 
