@@ -5,29 +5,33 @@ use super::{Core, IOP_WORDS, SRAM_BYTES};
 /// Normal-word addresses backed by the flat SRAM image: the part of the four L1 blocks above the
 /// instruction store at `0x80000`.
 ///
-/// EMPIRICAL (restore VERIFIED by re-running the tools with CCES under a test): the range lies
-/// inside the 32-bit L1 views of `ADSP-21489-memory.xml`
-/// (`0x80000..0xFFFFF`) and contains the four populated normal-word blocks of the ADSP-21571
-/// (`0x90000..0x97FFF`, `0xB0000..0xB7FFF`, `0xC0000..0xC3FFF`, `0xE0000..0xE3FFF` in
-/// `ADSP-21571-memory.xml`), checked by `tools/check_cces_archdef.py` and
-/// `tools/check_cces_archdef_plus.py`. ASSUMED: the image is flat, so an access to the gaps
-/// between the 21571 blocks (96K of the 448K words are populated) is stored instead of faulting.
+/// VERIFIED against CCES 2.12.1 ArchDef (`tools/verify_sharc_w21_provenance.py`,
+/// `tools/check_cces_archdef.py`, `tools/check_cces_archdef_plus.py`): the range lies inside the
+/// 32-bit L1 views of `ADSP-21489-memory.xml` (`0x80000..=0xFFFFF`) and contains the four
+/// populated normal-word blocks of the ADSP-21571 (`0x90000..=0x97FFF`, `0xB0000..=0xB7FFF`,
+/// `0xC0000..=0xC3FFF`, `0xE0000..=0xE3FFF` in `ADSP-21571-memory.xml`), 0-word error.
+/// ASSUMED: the image is flat, so an access to the gaps between the 21571 blocks (96K of the 448K
+/// words are populated) is stored instead of faulting.
 pub(super) const SRAM_WORDS: std::ops::Range<u32> = 0x9_0000..0x10_0000;
 
 /// `MODE1.SSE`: sign-extend short-word loads.
 ///
-/// ASSUMED bit position (the SHARC `MODE1` layout: between `ALUSAT`, bit 13, and `TRUNC`, bit 15,
-/// which this core already uses). The behaviour is checked against the firmware: every image that
-/// runs a short-word table stage sets the bit at boot, and only with it does the WAVE voice record
-/// lose a DC offset of +0.8 (`docs/research/wave-lle-p-words.md` section 4).
+/// VERIFIED bit position (`tools/verify_sharc_w21_provenance.py`): CCES 2.12.1
+/// `ADSP-214xx-core.xml` and `ADSP-215xx-core.xml` both place `MODE1.SSE` at bit 14 (width 1,
+/// 0-bit error). The behaviour is checked against the firmware: every image that runs a short-word
+/// table stage sets the bit at boot, and only with it does the WAVE voice record lose a DC offset
+/// of +0.8 (`docs/research/wave-lle-p-words.md` section 4).
 pub(super) const MODE1_SSE: u32 = 1 << 14;
 
 /// Short-word (16-bit) data addresses backed by the flat SRAM image: a data access in this range
 /// moves one 16-bit word (extended by [`MODE1_SSE`] on reads, low half on writes) at byte
 /// `2 * addr`.
-/// EMPIRICAL (kernel listing reading; restore VERIFIED with a test on the SY image): the
-/// SY1SY2/SMP boot kernel reads the received word `DM(0x92003)` as the shorts
-/// `DM(0x124006)` and `DM(0x124007)` (`tools/adi_dis.py --isa`, ISA words `0x8C0ED`, `0x8C0F0`).
+/// VERIFIED bounds (`tools/verify_sharc_w21_provenance.py`, `tools/check_cces_archdef.py`):
+/// equals the contiguous 16-bit L1 views of `ADSP-21489-memory.xml` (`0x100000..=0x1FFFFF`) and
+/// contains all four 16-bit (SW) L1 blocks of `ADSP-21571-memory.xml` (`0x120000..=0x12FFFF`,
+/// `0x160000..=0x16FFFF`, `0x180000..=0x187FFF`, `0x1C0000..=0x1C7FFF`), 0-word error. The
+/// SY1SY2/SMP boot kernel reads the received word `DM(0x92003)` as the shorts `DM(0x124006)` and
+/// `DM(0x124007)` (`tools/adi_dis.py --isa`, ISA words `0x8C0ED`, `0x8C0F0`).
 pub(super) const SHORT_WORDS: std::ops::Range<u32> = 0x10_0000..0x20_0000;
 
 /// Byte offset of normal-word address `addr` in the flat SRAM image, if it is backed by SRAM.

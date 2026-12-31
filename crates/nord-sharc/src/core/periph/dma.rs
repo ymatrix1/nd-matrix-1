@@ -1,13 +1,14 @@
 //! Descriptor-list DMA channel of the ADSP-2157x (`ADI_DMA_TypeDef`).
 //!
-//! Register offsets EMPIRICAL (restore VERIFIED with a test against the CCES header), from CCES
-//! 2.12.1 `ADSP_21571_device.h`: `DSCPTR_NXT +0x00,
+//! Register offsets VERIFIED (`tools/verify_sharc_w21_provenance.py`, 0-byte error) against CCES
+//! 2.12.1 `SHARC/include/sys/ADSP_21571_device.h` (`ADI_DMA_TypeDef`): `DSCPTR_NXT +0x00,
 //! ADDRSTART +0x04, CFG +0x08, XCNT +0x0C, XMOD +0x10, YCNT +0x14, YMOD +0x18, DSCPTR_CUR +0x24,
 //! DSCPTR_PRV +0x28, ADDR_CUR +0x2C, STAT +0x30, XCNT_CUR +0x34, YCNT_CUR +0x38`; the ORG image
 //! writes `+0x00/08/0C/10/14/18` of `0x31046200/0x31046280` and clears `DM(0x31022230)` = DMA4 `STAT`.
-//! CFG bits EMPIRICAL (restore VERIFIED as above), from `BITP_DMA_CFG_*`: EN 0, WNR 1, PSIZE 4,
-//! MSIZE 8, FLOW 12 (1 auto, 4 list,
-//! 5 array), TWAIT 15, NDSIZE 16, INT 20, TRIG 22, TWOD 26.
+//! CFG and STAT bits VERIFIED (`tools/verify_sharc_w21_provenance.py`, 0-bit error) against CCES
+//! 2.12.1 `SHARC/include/sys/ADSP_21571.h` (`BITP_DMA_CFG_*`, `ENUM_DMA_CFG_*`, `BITP_DMA_STAT_*`):
+//! EN 0, WNR 1, PSIZE 4, MSIZE 8, FLOW 12 (0 stop, 1 auto, 4 dsclist, 5 dscarray), TWAIT 15,
+//! NDSIZE 16, INT 20, TRIG 22, TWOD 26; STAT IRQDONE 0, IRQERR 1, PIRQ 2.
 //!
 //! EMPIRICAL (D372, ADSP-21573 functional simulator, `sharc-periph-probes-21573.md` P4c, `tools/tests/test_periph_probe.py`): a list-mode
 //! descriptor fetch reads `1 + NDSIZE` words. Rest of the layout ASSUMED (the header only gives the register order `DSCPTR_NXT, ADDRSTART, CFG, XCNT,
