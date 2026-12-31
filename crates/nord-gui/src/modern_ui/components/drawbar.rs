@@ -1,6 +1,7 @@
 //! Organ drawbar, `0..=8`, pulled down.
 
 use super::name_slider;
+use super::solid::Solid;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
 use crate::modern_ui::theme::{accent_organ, dim_accent, text_muted};
@@ -103,14 +104,15 @@ impl Drawbar<'_> {
                 } else {
                     tokens::SLATE_CAP
                 };
-                p.rect(
+                let solid = Solid::new(ui);
+                solid.painter.rect(
                     cap,
                     crate::modern_ui::theme::corner(tokens::R_CAP),
-                    cap_col,
+                    solid.colour(cap_col),
                     Stroke::new(
                         0.8_f32,
                         if theme::is_light_mode() && is_white {
-                            theme::border_strong()
+                            solid.colour(theme::border_strong())
                         } else {
                             Color32::TRANSPARENT
                         },
@@ -152,5 +154,35 @@ mod tests {
             edit = bar.show(ui).event.or(edit);
         });
         assert_eq!(edit, Some(8));
+    }
+
+    /// An inactive section is drawn faded; its cap must not let the bar show through.
+    #[test]
+    fn the_cap_stays_opaque_in_a_faded_section() {
+        let ctx = egui::Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.multiply_opacity(0.42);
+                Drawbar {
+                    value: 4,
+                    footage: "8'",
+                    is_white: true,
+                    height: 70.0,
+                    leds: 0,
+                    id: None,
+                }
+                .show(ui);
+            });
+        });
+        let cap = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if (r.rect.height() - 8.0).abs() < 0.01 => Some(r.fill),
+                _ => None,
+            })
+            .next_back()
+            .expect("cap");
+        assert_eq!(cap.a(), 255);
     }
 }

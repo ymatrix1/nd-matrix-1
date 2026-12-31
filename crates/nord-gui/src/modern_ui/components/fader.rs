@@ -1,6 +1,7 @@
 //! Vertical layer level fader, `0.0..=1.0`.
 
 use super::name_slider;
+use super::solid::Solid;
 use super::{tag, Shown};
 use crate::modern_ui::theme::{self, tokens};
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -120,27 +121,32 @@ impl Fader {
             Pos2::new(inner.center().x, cap_y),
             Vec2::new(inner.width() + 1.0, 6.0),
         );
-        p.rect_filled(
+        let solid = Solid::new(ui);
+        solid.painter.rect_filled(
             cap.translate(Vec2::new(0.0, 1.2)),
             crate::modern_ui::theme::corner(tokens::R_CAP),
-            Color32::from_black_alpha(if theme::is_light_mode() { 45 } else { 110 }),
+            solid.tint(Color32::from_black_alpha(if theme::is_light_mode() {
+                45
+            } else {
+                110
+            })),
         );
         if theme::is_light_mode() {
-            p.rect(
+            solid.painter.rect(
                 cap,
                 crate::modern_ui::theme::corner(tokens::R_CAP),
-                Color32::WHITE,
-                Stroke::new(1.0_f32, theme::border_strong()),
+                solid.colour(Color32::WHITE),
+                Stroke::new(1.0_f32, solid.colour(theme::border_strong())),
                 egui::StrokeKind::Inside,
             );
         } else {
-            p.rect_filled(
+            solid.painter.rect_filled(
                 cap,
                 crate::modern_ui::theme::corner(tokens::R_CAP),
-                theme::raw_text(),
+                solid.colour(theme::raw_text()),
             );
         }
-        paint_grip(p, cap);
+        paint_grip(&solid, cap);
         tag(ui, &resp, id);
         Shown {
             response: resp,
@@ -157,7 +163,8 @@ const GRIP: Color32 = Color32::from_black_alpha(115);
 const GRIP_INSET: f32 = 4.0;
 
 /// One short line across the middle of `cap`, about a point thick, on whole pixels.
-fn paint_grip(p: &egui::Painter, cap: Rect) {
+fn paint_grip(solid: &Solid, cap: Rect) {
+    let p = &solid.painter;
     let ppp = p.ctx().pixels_per_point();
     let thick = ppp.round().max(1.0);
     let top = (cap.center().y * ppp - thick / 2.0).round();
@@ -165,7 +172,7 @@ fn paint_grip(p: &egui::Painter, cap: Rect) {
         Pos2::new(cap.left() + GRIP_INSET, top / ppp),
         Pos2::new(cap.right() - GRIP_INSET, (top + thick) / ppp),
     );
-    p.rect_filled(line, 0.0, GRIP);
+    p.rect_filled(line, 0.0, solid.tint(GRIP));
 }
 
 #[cfg(test)]
@@ -217,6 +224,34 @@ mod tests {
             }
             assert!((grip.height() * ppp - ppp.round()).abs() < 0.01, "{ppp}");
         }
+    }
+
+    /// An inactive section is drawn faded; its caps must not let the bar show through.
+    #[test]
+    fn the_cap_stays_opaque_in_a_faded_section() {
+        let ctx = egui::Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.multiply_opacity(0.42);
+                Fader {
+                    value: 0.5,
+                    accent: Color32::WHITE,
+                    height: 90.0,
+                    id: None,
+                }
+                .show(ui);
+            });
+        });
+        let cap = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if (r.rect.height() - 6.0).abs() < 0.01 => Some(r.fill),
+                _ => None,
+            })
+            .next_back()
+            .expect("cap");
+        assert_eq!(cap.a(), 255);
     }
 
     #[test]
