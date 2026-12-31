@@ -26,7 +26,7 @@ Envelope wah closed ([wah-input-level](../docs/research/wah-input-level.md)): th
 
 `piano_fx1_front` stays off: the owner asked to investigate the wah first, and D2026 is not met (placement EMPIRICAL, no `render_hash`, sweep or clip guard run, `Stereo Wah Clav` colour and `Snappy D6` level and colour worse on a source that differs by 10 dB, OQ95; `24 Frames J3` and `Fan Club Piano` colour slightly worse, not traced). `reverb_piano_routine` not looked at.
 
-2026-12-31: `reverb_piano_routine` is the default under D2026, with `--legacy-reverb-piano-routine` ([fx-reverb-piano-lle](../docs/research/fx-reverb-piano-lle.md)). `piano_fx1_front` is unchanged.
+2026-12-31: `reverb_piano_routine` is the default under D2026, with `--legacy-reverb-piano-routine` ([D2149](../docs/decisions/D2149-piano-reverb-routine-default.md), [fx-reverb-piano-lle](../docs/research/fx-reverb-piano-lle.md)). `piano_fx1_front` is unchanged.
 
 Left (stopped on the owner's request to save credits, 2026-12-30):
 - Owner decision on `piano_fx1_front` (PR 2087 is a draft, so the main CI jobs have not run).
