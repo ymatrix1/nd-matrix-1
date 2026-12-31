@@ -138,3 +138,28 @@ A default flip changes every strip-chain Ladder24 layer, because the chip runs t
 - ASSUMED: the filter output (in chip units since [synth-pluck-drive-units](synth-pluck-drive-units.md)) has the chip's polarity (the DC offset sign matches on LP24), and the engine's voice gain and filter type factor act after the stage.
 - Not done: comparison with hardware, the chip's oversampling filters.
 - The second table next to it (`DM(0xC02DE)`) is the Ladder24 shaper.
+
+## The level of `80s Sci-Fi` and `Statement Syn Bs` (2026-12-30)
+
+- **Checked:** `main` at `ec51e5550`, OS v1.66, release build, `NS4_WAVE_TABLES` set. LLE `lle_engine_run --fx-routing firmware --fx-reverb off --master-clock`, note 48, velocity 100; native `ns4 render-patch` (program effects on), RMS 0.1 to 0.25 s after the key. One run each (EMPIRICAL). The figures are native minus LLE in dB; only differences between rows of one program mean anything. Data: [synth-filter-drive-level.csv](data/synth-filter-drive-level.csv). The variants are the factory program converted to JSON, one layer field changed, and converted back.
+- **Question:** bean `ns4-fdr4`: with the drive stage (default) the two programs read about 6 dB over the level pattern, without it they do not.
+
+| `80s Sci-Fi` / `Statement Syn Bs` | Native minus LLE | The same without the Ladder24 makeup gain |
+|---|---:|---:|
+| Ladder24, resonance 0 | 16.4 / 16.1 | 16.4 / 16.1 |
+| Ladder24, stored resonance (0.48 / 0.57) | 16.8 / 16.8 | 11.8 / 10.9 |
+| Ladder24, resonance 0.8 | 17.5 / 18.4 | 12.6 / 13.5 |
+| Filter off | 16.2 / 15.9 | |
+
+- **The makeup gain is right.** With it the difference stays near its resonance 0 value up to the stored resonance (within 0.7 dB); without it the chip pulls ahead by about 5 dB ([synth-ladder-makeup](synth-ladder-makeup.md)).
+- **The excess is not the filter's or the drive's.** With the filter off the two programs already read 16.2 and 15.9 dB, and `--legacy-synth-filter-drive` at resonance 0 reads 15.6 and 15.4. The legacy path looked right at the stored resonance because its missing makeup gain cancels that excess.
+- The source of the excess is in front of the filter and was not traced.
+- At resonance 0.8 Drive 3 reads 1.4 to 2.0 dB under Drive 0 (the peak shape above knob 79, already open).
+
+## Drive with the filter off (2026-12-30)
+
+Same setup, the filter switched off, Drive 0 to 3, on Ladder24 and LP12. Data: [synth-filter-drive-off-lle.csv](data/synth-filter-drive-off-lle.csv).
+
+- **EMPIRICAL (LLE runs, no committed command):** the LLE output is byte identical for Drive 0, 1, 2 and 3, and for either filter type. So in these runs the chip does not apply Drive with the filter off. To repeat: the Setup above, with `filter_on` false and `filter_drive` 0, 1/3, 2/3 and 1 in the converted program, then compare the four WAVs.
+- The default engine also reads 0.00 dB. `--synth-drive-filter-off` moves the level by -0.9 to +3.2 dB, so the LLE **refutes** it. It should not become a default, and could be removed. The switch is unchanged here; its doc comment in `synth/mod.rs`, which other open pull requests edit, still says `ASSUMED`.
+

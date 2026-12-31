@@ -6,11 +6,14 @@
 //! `GlobalSettings::default()` render bit-identically (`tests::defaults_render_bit_identically`).
 //! The setter is idempotent and allocation free, so a host may call it every block.
 //!
-//! Provenance of the numeric choices: the manual names the entries and their choices (`EMPIRICAL`:
-//! text on p.57-58, not compared with firmware) but never the resulting gains, speeds or ramp
-//! times. Those factors are `ASSUMED`; the dB ranges and defaults are `EMPIRICAL` (manual text).
-//! The four Rotary speed and acceleration choices are `VERIFIED` against the firmware
-//! (`organ::rotor_choices`).
+//! Provenance of the numeric choices: the ranges, defaults and menu choice orders (`Level3`,
+//! `TonewheelMode`, `RotaryBalance`, transpose, fine tune, pedal noise, string res, click level)
+//! are `VERIFIED` against `docs/research/arm-edit-params.csv`, OS v1.66 `bank0_CODE.bin` string
+//! pointer tables (`0x2C2D90`, `0x2C2D9C`, `0x2C2DB0`), and the factory `Settings.ns4t` backup
+//! (0 mismatches; `python tools/verify_engine_settings.py`, which also reads the clamps, defaults and
+//! choice orders out of this file). The resulting legacy DSP gains and
+//! bleed/click scales remain `ASSUMED`; the four Rotary speed and acceleration choices are
+//! `VERIFIED` against the firmware (`organ::rotor_choices`).
 
 use super::*;
 use crate::organ::OrganGlobals;
@@ -137,8 +140,8 @@ impl GlobalSettings {
                 _ => TonewheelMode::Vintage2,
             },
             organ_click_high: file.organ_click_high,
-            // 70/30, 60/40, 50/50, 40/60, 30/70. ASSUMED order: the manual's list, the stored
-            // default 2 being 50/50.
+            // 70/30, 60/40, 50/50, 40/60, 30/70. VERIFIED order against OS v1.66 `bank0_CODE.bin`
+            // table `0x2C2D9C` and default 2 (`50/50`) in `tools/verify_engine_settings.py`.
             rotary_bass_percent: 70 - 10 * file.rotary_balance.min(4),
             rotor_speed: level(file.rotor_speed),
             rotor_acc: level(file.rotor_acc),

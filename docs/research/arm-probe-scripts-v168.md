@@ -31,7 +31,7 @@ Equality means the same output text, or the same output after replacing hex addr
 | `arm_zones` | ok | ok | identical after replacing heap pointers (`0x9xxxxxxx`) |
 | static: `arm_sender_sites`, `arm_vox_tone`, `arm_leslie_settings`, `arm_key_timing table` | ok | ok | identical |
 | static: `arm_piano_path fields`, `arm_xref mmio`, `arm_vox_slots`, `arm_keybed_link` (the last two with `--with capstone`) | ok | ok | same rows, addresses shifted with the image |
-| `arm_boot layer` | ok | ok | **109 against 110 subscribed edit ids**: v1.68 adds `0x364 0x365 0x366 0x368 0x36c` and lacks `0x363 0x369 0x36a 0x36b`. The registry is identical (row above). Not explained: an OS difference in the organ layer subscription or a harness effect (`LAYER_BASE` is a harness scratch address, not translated). Open |
+| `arm_boot layer` | ok | ok | **109 against 110 subscribed edit ids**: v1.68 adds `0x364 0x365 0x366 0x368 0x36c` and lacks `0x363 0x369 0x36a 0x36b`. The registry is identical (row above). Later explained as a harness over-read: [os-1-68-compat](os-1-68-compat.md) s3 |
 
 Not run: `arm_capture`, `arm_edit_capture` (timed out at 250 s on both images with the same output), `arm_piano_load`, `arm_sample_probe`, `arm_sy_voice` (need an `.ns4b` member name), `arm_zone_capture` and the other scripts of the 67 (not counted): translated by the same mechanism, not executed. Do not read the scripts above as a proof for the rest.
 
@@ -45,11 +45,11 @@ Not run: `arm_capture`, `arm_edit_capture` (timed out at 250 s on both images wi
 ## Implications
 
 1. The harness scripts that reproduce the boot, the edit registry, the organ key map and the pass script give the same results on v1.66 and v1.68; the boot capture is not v1.66 only any more.
-2. One observable difference remains (organ layer subscriptions, 109 against 110 ids).
+2. The 109 against 110 organ layer subscriptions is a harness over-read, not an OS difference ([os-1-68-compat](os-1-68-compat.md) s3).
 3. The four `arm_sy_*` scripts stay v1.66 only until their hooks are re-found in the recompiled voice update function.
 
 ## Follow-ups
 
-- Explain the 9 ids of `arm_boot layer` (compare the v1.68 organ layer constructor).
+- Done: the 9 ids of `arm_boot layer` are explained in [os-1-68-compat](os-1-68-compat.md) s3.
 - Run the remaining scripts of s2 "not run" with their local inputs and add them to the table.
 - Port the four `arm_sy_*` scripts by hand.

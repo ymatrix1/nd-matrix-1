@@ -5,7 +5,9 @@
 //! `0xC01C7550` and `0xC01C94CC`, which send ~44 one-word messages `(slot, float)` into
 //! `DM(0xC169A + 0x96 slot + index)` of the ORG / PNO core 2 images (`tools/synth_p_writer.py`,
 //! `docs/research/synth-p-writer.md`). The capture `docs/research/data/synth-p-words.csv` holds
-//! the words of slot 0 per type index (`a = b = 0` rows) plus the unison variants. Index
+//! the words of slot 0 per type index (`a = b = 0` rows) plus the unison variants (reproduced
+//! against v1.66 by `tools/synth_p_writer.py capture --variants 1`: 3518 base rows, 0 differing
+//! words; CSV consistency checked by `tools/check_p_words.py`). Index
 //! convention: `p_index = dm - 0xC169A` (the stage reads `P[-32 .. 117]`).
 //!
 //! What the words determine: gain `P[16 + lane]`, own / cross weights `P[-16 .. -9]`, the two
@@ -227,9 +229,12 @@ impl PTableSpec {
     /// `P[16] = 0.25` for these waves like for the saw, whose hardware fit is 0.4: the oracle puts
     /// all of them at the same level, so an idle 1.0 sits +8 dB against the saw. The link to the
     /// saw anchor (the voice gain behind the stage, 0.4) is EMPIRICAL (the oracle stream has no
-    /// output stage). SYNC pulse types write 0.175 / 0.2 (`synth-p-words.csv` types 30, 31): they
-    /// share the `Other` row and sit about 3 / 2 dB high (ASSUMED, no played SYNC program in the
-    /// measured set). SAMPLE and WAVETABLE rows stay idle: not on the oracle stream.
+    /// output stage). SYNC pulse types write 0.175 / 0.2 (`0x3e333333` / `0x3e4ccccd`, VERIFIED
+    /// via `tools/synth_p_writer.py capture --variants 1` on v1.66: all 3518 base rows match
+    /// `docs/research/data/synth-p-words.csv`, 0 differing words; CSV consistency checked by
+    /// `tools/check_p_words.py`): they share the `Other` row and sit about 3 / 2 dB high (ASSUMED,
+    /// no played SYNC program in the measured set). SAMPLE and WAVETABLE rows stay idle: not on the
+    /// oracle stream.
     pub fn oracle() -> PTableSpec {
         let row = format!("{:.3}/0/1/0.5/1", GAIN_PER_P16 * 0.25);
         let rest = format!(":shapesq={row};other={row};fm={row}");
@@ -278,7 +283,8 @@ impl PTableSpec {
 /// verified words stage reads `GAIN_PER_P16` = 1.6 (1.8 dB lower, the unison words carry their own
 /// `P[16]`, `docs/research/synth-osc-gain-oracle.md` s3).
 /// Checked against `data/synth-osc-gain-oracle.csv` by
-/// `the_oracle_super_row_is_the_median_of_the_measured_gains`.
+/// `the_oracle_super_row_is_the_median_of_the_measured_gains` and `tools/check_p_words.py`
+/// (`0.4 * 4.7545 = 1.9018`, max err `0.0018`).
 pub const ORACLE_SUPER_ROW: f32 = 1.9;
 
 /// The one factor of `--synth-p coupled`: the three fitted rows are the oracle rows times this

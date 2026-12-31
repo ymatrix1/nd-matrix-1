@@ -322,6 +322,8 @@ impl Stage4PanelState {
         self.organ_a_level = prog.organ.layer_a_level;
         self.organ_b_level = prog.organ.layer_b_level;
         self.mirror_organ(&prog.organ);
+        // A program load sets SUSTPED in the engine (`engine/organ_sustain.rs`); an organ preset load does not.
+        self.organ_ui.sustped = [prog.organ.sustain_enable_a, prog.organ.sustain_enable_b];
         // The stored focus of Layer Scene I; the Modern UI follows its own scene.
         let focus = prog.layer_focus(false);
         self.organ_ui.focus_layer = focus[0];
@@ -509,5 +511,14 @@ mod tests {
         assert_eq!(s.prog_id, "A:11");
         assert_eq!(s.organ_drawbars[0], 8);
         assert!(s.mouse_held_note.is_none());
+    }
+
+    #[test]
+    fn a_program_load_shows_the_organ_sustped_bits() {
+        let mut s = Stage4PanelState::default();
+        let mut p = nord_core::cbin::ProgramDecoded::default();
+        p.organ.sustain_enable_b = true;
+        s.apply_program(&p);
+        assert_eq!(s.organ_ui.sustped, [false, true]);
     }
 }

@@ -765,6 +765,9 @@ pub struct FirmwareOptions {
     /// keeps them released.
     /// No committed check reads the firmware default or the stored bits.
     pub synth_sustain_pedal: bool,
+    /// `--legacy-organ-sustain-pedal`: the organ layers ignore the program's SUSTPED bits
+    /// (`engine/organ_sustain.rs`, default on, D2026).
+    pub legacy_organ_sustain_pedal: bool,
     /// `--zone-transposed-key`: `Stage4Engine::zone_transposed_key` (opt-in).
     pub zone_transposed_key: bool,
     /// `--program-fx-global`: a loaded program applies its Compressor / Delay / Reverb GLOBAL flags
@@ -967,6 +970,9 @@ pub struct FirmwareOptions {
     /// `SynthLayer::fw_lfo_unipolar` (the DSP's LFO range). On by default since D1595;
     /// `--legacy-synth-lfo-unipolar` and `--legacy-all` turn it off.
     pub synth_lfo_unipolar: bool,
+    /// `SynthLayer::fw_lfo_pitch_unipolar` (the DSP's pitch LFO range). On by default (D2026);
+    /// `--legacy-synth-lfo-pitch-unipolar` and `--legacy-all` turn it off.
+    pub synth_lfo_pitch_unipolar: bool,
     /// `SynthLayer::fw_lfo_gen` (the firmware's LFO waves, S&H, smoother and clock sync). On by
     /// default since D1678a; `--legacy-synth-fw-lfo-gen` and `--legacy-all` turn it off.
     pub synth_fw_lfo_gen: bool,
@@ -989,8 +995,8 @@ pub struct FirmwareOptions {
     /// `synth_ladder_rate` off: the exact pole of D363 does not read `fw_ladder_host_rate`.
     pub synth_legacy_ladder_step: bool,
     /// Opt-in `--synth-ladder-oversample` (D1731): `SynthLayer::fw_ladder_oversample`, an open
-    /// Ladder24 steps twice per sample on a host below 48 kHz. Off: the response steps by up to
-    /// about 7 dB where the cutoff crosses the host's ceiling.
+    /// Ladder24 steps twice per sample on a host below 48 kHz, reached through two unequal
+    /// sub-steps over `0.45..0.49 fs` (`fw_ladder_os.rs`). Off is the single step.
     pub synth_ladder_oversample: bool,
     /// `SynthLayer::fw_osc_pre_filter` (the 0.25 oscillator constant at the filter input, as the
     /// firmware chain; opt-in D340). Default on since D363 (owner approval 2026-12-21).
@@ -1198,6 +1204,7 @@ impl Default for FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: true,
+            legacy_organ_sustain_pedal: false,
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: true,
@@ -1260,6 +1267,7 @@ impl Default for FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
+            synth_lfo_pitch_unipolar: true,
             synth_fw_lfo_gen: true,
             synth_lfo_clock: false,
             synth_filter_drive: true,
@@ -1373,6 +1381,7 @@ impl FirmwareOptions {
             synth_fw_env_law_ladder: false,
             synth_fw_lfo_law: false,
             synth_lfo_unipolar: false,
+            synth_lfo_pitch_unipolar: false,
             synth_fw_lfo_gen: false,
             synth_lfo_clock: false,
             synth_filter_drive: false,
@@ -1408,6 +1417,7 @@ impl FirmwareOptions {
             synth_layer_law: false,
             measured_tick: false,
             synth_sustain_pedal: false,
+            legacy_organ_sustain_pedal: true,
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: false,
@@ -1540,6 +1550,7 @@ impl FirmwareOptions {
             synth_layer_law: true,
             measured_tick: true,
             synth_sustain_pedal: true,
+            legacy_organ_sustain_pedal: false,
             zone_transposed_key: false,
             program_fx_global: false,
             program_performance: true,
@@ -1602,6 +1613,7 @@ impl FirmwareOptions {
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
             synth_lfo_unipolar: true,
+            synth_lfo_pitch_unipolar: true,
             synth_fw_lfo_gen: true,
             synth_lfo_clock: false,
             synth_filter_drive: true,
@@ -2006,6 +2018,9 @@ impl FirmwareOptions {
         }
         o.control_laws.swell |= has("--firmware-swell-law");
         o.control_laws.volume |= has("--firmware-volume-law");
+        if has("--legacy-organ-sustain-pedal") {
+            o.legacy_organ_sustain_pedal = true;
+        }
         if has("--legacy-volume-law") {
             o.control_laws.volume = false;
         }
@@ -2157,6 +2172,7 @@ impl FirmwareOptions {
         }
         o.synth_fw_lfo_law |= has("--synth-fw-lfo-law");
         o.synth_lfo_unipolar |= has("--synth-lfo-unipolar");
+        o.synth_lfo_pitch_unipolar |= has("--synth-lfo-pitch-unipolar");
         o.synth_fw_lfo_gen |= has("--synth-fw-lfo-gen");
         o.synth_lfo_clock |= has("--synth-lfo-clock");
         o.synth_filter_drive |= has("--synth-filter-drive");
@@ -2542,6 +2558,7 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.set_organ_sustain_program(!self.legacy_organ_sustain_pedal);
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
@@ -2763,6 +2780,7 @@ impl FirmwareOptions {
         engine.synth_layer_law = self.synth_layer_law;
         crate::render_opts_tick::apply_measured_tick(engine, self.measured_tick);
         apply_synth_sustain(engine, self.synth_sustain_pedal);
+        engine.set_organ_sustain_program(!self.legacy_organ_sustain_pedal);
         engine.zone_transposed_key = self.zone_transposed_key;
         engine.set_program_fx_global(self.program_fx_global);
         engine.set_program_performance(self.program_performance);
@@ -3004,10 +3022,13 @@ impl FirmwareOptions {
         engine.synth_b.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_c.fw_lfo_law = self.synth_fw_lfo_law;
         engine.synth_a.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_a.fw_lfo_pitch_unipolar = self.synth_lfo_pitch_unipolar;
         engine.synth_a.fw_filter_drive = self.synth_filter_drive;
         engine.synth_b.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_b.fw_lfo_pitch_unipolar = self.synth_lfo_pitch_unipolar;
         engine.synth_b.fw_filter_drive = self.synth_filter_drive;
         engine.synth_c.fw_lfo_unipolar = self.synth_lfo_unipolar;
+        engine.synth_c.fw_lfo_pitch_unipolar = self.synth_lfo_pitch_unipolar;
         engine.synth_a.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_b.set_fw_lfo_gen(self.synth_fw_lfo_gen);
         engine.synth_c.set_fw_lfo_gen(self.synth_fw_lfo_gen);
@@ -3180,6 +3201,9 @@ impl FirmwareOptions {
     /// Short human-readable summary of the active paths (`"defaults"` when none is on).
     pub fn summary(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
+        if self.legacy_organ_sustain_pedal {
+            parts.push("legacy-organ-sustain-pedal".into());
+        }
         if let Some(t) = self.tone_source {
             parts.push(format!("tone={t:?}"));
         }

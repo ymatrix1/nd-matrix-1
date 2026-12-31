@@ -17,16 +17,18 @@
 //! | 67 | 2 | dynamic compressor |
 //! | 70 | 3 | EQ / timbre |
 //!
-//! VERIFIED (touch bits 63 / 64 only, against `data/piano-touch-recall.json` in
-//! `tests/real_bank_cbin.rs`). EMPIRICAL, the other positions: one recorded run of the firmware
-//! program recall (`tools/arm_program_load.py` boot of Felt Upright with
-//! single bits flipped, hooks on the store setter `0xC00D051C`, `docs/research/piano-touch-curves.md`
-//! s4 and s7): flipping rel 60 sets `kAcoustic` 1 to 3, rel 61 sets it to 0, rel 62 clears
-//! `kPedalNoise`, rel 63 and 64 are the touch value (0, 1, 2 reach `kKbdTouch` 0, 1, 2 for layer A,
-//! the same bits `+96` for layer B), rel 65 sets `kUnison` to 2. The positions equal the `ns4decode`
-//! map (`249-5` to `250-5`). Which bit of `kAcoustic` is soft release is EMPIRICAL: the default
-//! value 1 is string resonance on, and over the 384 factory programs rel 60 is set 4 times (soft
-//! release is rare) and rel 61 241 times.
+//! VERIFIED (`tools/arm_program_piano_fields.py` on OS v1.66 ARM recall, 9/9 matched in
+//! `docs/research/data/piano-file-fields-recall.csv`, checked by
+//! `piano_file_fields_match_os_v166_arm_recall`; `kKbdTouch` also checked against
+//! `data/piano-touch-recall.json` in `tests/real_bank_cbin.rs`): every field position in the
+//! table except `name hash` (`rel 28`, 32 bits). Each probe value differed from the original
+//! `Program/Bank A/Felt Upright.ns4p` Layer A value (`kBank` 1→3, `kEntry` 1→7, `kVariation` 0→2,
+//! `kAcoustic` 1→2, `kPedalNoise` 1→0, `kKbdTouch` 1→2, `kUnison` 0→2, `kDynComp` 0→3, `kEq` 0→5)
+//! and recalled to the exact probe value in the `Edt_Pno_*` store cell. Field widths are
+//! EMPIRICAL (not every probe sets the field's top bit, e.g. `kEntry` probes 7 in 5 bits). Which
+//! bit of `kAcoustic` is soft release also remains EMPIRICAL: the default value 1 is string
+//! resonance on, and over the 384 factory programs rel 60 is set 4 times (soft release is rare)
+//! and rel 61 241 times.
 
 use super::piano_preset::{PianoLayerDecoded, PianoPresetDecoded};
 use crate::cbin::bitstream::BitWriter;
@@ -263,5 +265,62 @@ fn factory_program_blocks_decode_with_the_verified_layout() {
         assert_eq!(again.touch, a.touch, "{name} round trip");
         assert_eq!(again.acoustic_level, a.acoustic_level, "{name} round trip");
         assert_eq!(again.variation, a.variation, "{name} round trip");
+    }
+}
+
+#[test]
+fn piano_file_fields_match_os_v166_arm_recall() {
+    let csv = include_str!("../../../../docs/research/data/piano-file-fields-recall.csv");
+    let rows: Vec<&str> = csv.lines().skip(1).collect();
+    assert_eq!(rows.len(), 9);
+    let mut fields = Vec::with_capacity(rows.len());
+    for row in rows {
+        let cols: Vec<&str> = row.split(',').collect();
+        assert_eq!(cols.len(), 7, "unexpected CSV row: {row}");
+        let name = cols[0];
+        let bit: usize = cols[2].parse().unwrap();
+        let width: usize = cols[3].parse().unwrap();
+        let written: u32 = cols[4].parse().unwrap();
+        let recalled = cols[5];
+        let matched = cols[6];
+        assert_eq!(matched, "1", "mismatch in piano recall CSV: {row}");
+        assert!(
+            recalled.split(';').any(|v| v == cols[4]),
+            "written value {written} missing from recalled values {recalled}"
+        );
+        fields.push((name, bit, width, written));
+    }
+
+    for base in [LAYER_A, LAYER_B] {
+        let writes: Vec<(usize, usize, u32)> = fields
+            .iter()
+            .map(|&(_, bit, width, written)| (base + bit, width, written))
+            .collect();
+        let bytes = payload(&writes);
+        let dec = PianoPresetDecoded::unpack(&bytes).expect("unpack 0x0B probe block");
+        let layer = if base == LAYER_A {
+            &dec.layer_a
+        } else {
+            &dec.layer_b
+        };
+        for &(name, _, _, written) in &fields {
+            let got = match name {
+                "kBank" => layer.category as u32,
+                "kEntry" => u32::from(layer.model_id),
+                "kVariation" => u32::from(layer.variation),
+                "kAcoustic" => u32::from(layer.acoustic_level),
+                "kPedalNoise" => u32::from(layer.pedal_noise),
+                "kKbdTouch" => match layer.touch {
+                    VelocityTouch::Heavy => 0,
+                    VelocityTouch::Medium => 1,
+                    VelocityTouch::Light => 2,
+                },
+                "kUnison" => u32::from(layer.unison),
+                "kDynComp" => u32::from(layer.dyn_comp),
+                "kEq" => u32::from(layer.timbre_raw.expect("timbre_raw present")),
+                other => panic!("unexpected CSV field {other}"),
+            };
+            assert_eq!(got, written, "base {base} field {name}");
+        }
     }
 }

@@ -22,6 +22,8 @@ use crate::cbin::ProgramDecoded;
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(super) struct PanelValues {
     pub sustain: [bool; 3],
+    /// SUSTPED of organ layers A, B.
+    pub organ_sustain: [bool; 2],
     /// PSTICK of the seven layers in `LayerId` order.
     pub pstick: [bool; 7],
     pub synth_range: [i8; 3],
@@ -81,6 +83,7 @@ pub(super) fn curve_code(c: AuxVelocityCurve) -> u8 {
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 struct Stored {
     sustain: [bool; 3],
+    organ_sustain: [bool; 2],
     performance: PerformanceFlags,
     global: GlobalFxFlags,
     extern_layers: Option<[ExternProgram; 3]>,
@@ -110,6 +113,7 @@ impl Stage4Engine {
         let sharing = self.fx_sharing;
         PanelValues {
             sustain: std::array::from_fn(|i| self.pedals.sustped[4 + i]),
+            organ_sustain: std::array::from_fn(|i| self.pedals.sustped[i]),
             pstick: self.pedals.pstick,
             synth_range: std::array::from_fn(|i| self.pedals.pstick_range[4 + i]),
             kb_hold: synth.map(|s| s.perf.kb_hold),
@@ -147,6 +151,7 @@ impl Stage4Engine {
         self.panel_baseline = PanelBaseline {
             stored: Some(Stored {
                 sustain: g.synth_sustain,
+                organ_sustain: [prog.organ.sustain_enable_a, prog.organ.sustain_enable_b],
                 performance: g.performance,
                 global: g.global_fx,
                 extern_layers: g.extern_layers,
@@ -168,6 +173,20 @@ impl PanelBaseline {
                 loaded.map(|s| s.sustain[i]),
                 was.sustain[i],
                 now.sustain[i],
+            );
+        }
+        for (i, bit) in [
+            &mut prog.organ.sustain_enable_a,
+            &mut prog.organ.sustain_enable_b,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            *bit = pick(
+                *bit,
+                loaded.map(|s| s.organ_sustain[i]),
+                was.organ_sustain[i],
+                now.organ_sustain[i],
             );
         }
         self.export_performance(now, &mut g.performance);

@@ -197,3 +197,21 @@ Port: part of `--firmware-piano-timbre` (`piano/soft_stroke.rs`), on the firmwar
 2. Port the three-mode Electric family if a `.npno` of major version 5 or older turns up (s4.1).
 3. Model the voice retarget (`0xC00C07D8`), the flag branch and the octave shift.
 4. Hardware clip of Soft / Mid / Bright to decide a default.
+
+## 11. The default under D2026: not made (2026-12-30)
+
+`--firmware-piano-timbre` against the LLE on the 36 piano-only factory programs with a Timbre other than Off: note 60, velocity 100, first 0.5 s, every effect off, the renders of [piano-release-lle-2026-12](piano-release-lle-2026-12.md)'s method with a longer hold. Colour: mean absolute third-octave gap after removing its median. Level: absolute gap after removing the median of the 69 piano-only programs. EMPIRICAL (one-off script over the renders, not committed).
+
+| Group | n | Colour, default to timbre (median dB) | Level, default to timbre (median dB) |
+|---|---:|---|---|
+| All | 36 | 1.57 to 1.40; 13 closer, 4 further | 1.04 to 0.43; 19 closer, 1 further |
+| Clav Bright | 2 | 5.4 to 4.1 | 11.4 to 2.9 |
+| Electric Dyno1 and Dyno2 | 3 | 4.9 to 5.4 down to 1.9 | about equal |
+| Upright Bright | 6 | 0.65 to 1.59; 4 further | 1.08 to 0.12; 5 closer, 1 further |
+
+| D2026 condition | State |
+|---|---|
+| 1. Algorithm and mapping VERIFIED | **Not met.** The per note gain is VERIFIED (108 of 108); the filter's word order, descriptors and placement are ASSUMED (s7.2), and the LLE runs the same model of the accelerator, so it does not check them |
+| 5. No program worse without a fix | **Not met.** `Glowing Amber`, `Fan Club Piano`, `Powerful Upright` and `Bright Bambino` colour 0.6 to 1.3 to 1.6 dB; `Slightly Detuned` level 1.9 to 2.9 dB. Not traced |
+
+The switch stays opt-in. OS v1.68 `Soft+Treble` (OQ44, bean `ns4-sftr`) is taken by pull request 2046.

@@ -1,0 +1,11 @@
+field,edit_id,section,block_bit,field_bit,bit,width,written,recalled_values,match
+organ_a_kb_zone,0x161,45,144,8,512,4,1,1,1
+organ_b_kb_zone,0x161,45,392,8,760,4,2,2,1
+piano_a_kb_zone,0x14d,180,104,8,1552,4,3,3,1
+piano_b_kb_zone,0x14d,180,200,8,1648,4,4,4,1
+synth_a_kb_zone,0xf4,327,248,58,2922,4,6,6,1
+synth_b_kb_zone,0xf4,327,656,58,3330,4,7,7,1
+synth_c_kb_zone,0xf4,327,1064,58,3738,4,8,8,1
+cmp_global,0x1a9,0,0,47,47,1,1,,0
+dly_global,0x1ad,0,0,48,48,1,1,,0
+rvb_global,0x1b9,0,0,49,49,1,1,1,1

@@ -46,3 +46,17 @@ All three are at the highest corners. The cause is not traced. ASSUMED candidate
 - Negative amounts, keyboard tracking, harmonics above 5 kHz.
 - Waves other than the PURE square. The cutoff per wave is in [synth-cutoff-factors-vs-lle](synth-cutoff-factors-vs-lle.md) section 2, one wave per analog category; the other waves of a category are not compared.
 - The committed hardware clips.
+
+## Over the factory bank (2026-12-30)
+
+`main` at `ce3f48a8c`, OS v1.66, `NS4_WAVE_TABLES` set, oracle `NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1`, note 60, velocity 100. Set: the 199 programs that `--synth-fw-cutoff` changes (it contains the law, so every program the law can change is in it). `--synth-fw-env-law` alone changes 147. EMPIRICAL, one run each. Data: [synth-env-law-bank-1230.csv](data/synth-env-law-bank-1230.csv).
+
+| | Default | `--synth-fw-env-law` |
+|---|---:|---:|
+| Median score (147 changed) | 1.43 | 1.37 |
+| Score 1 or under | 42 | 51 |
+| Score 3 or over | 11 | 10 |
+
+25 closer and 17 further by the rule of [synth-fw-cutoff](synth-fw-cutoff.md) s6 (effects-on columns of the CSV, summed excess over the census limits in limit units, a change of more than 0.1). The worst, `ScissorSplit Whl` (colour 11.6 to 15.6 dB), is closer with `--synth-fw-cutoff` ([synth-fw-cutoff](synth-fw-cutoff.md) s5): the fitted cutoff factors stay on top of the longer sweep ([synth-env-law-census](synth-env-law-census.md) s4).
+
+So the law is ported, and it does not become the default alone: [D2026](../decisions/D2026-standing-approval-for-firmware-proven-sound-changes.md) keeps a change that makes programs worse opt-in, and it fails the clip guard (D223). Its way in is `--synth-fw-cutoff`.

@@ -73,6 +73,7 @@ impl SynthLayer {
         self.settled_rates = old.settled_rates;
         self.fw_lfo_law = old.fw_lfo_law;
         self.fw_lfo_unipolar = old.fw_lfo_unipolar;
+        self.fw_lfo_pitch_unipolar = old.fw_lfo_pitch_unipolar;
         self.fw_vibrato_law = old.fw_vibrato_law;
         // ASSUMED: a layer that only now gets the switch (Layer Init, Sound Init, a restored
         // layer) starts where a program load does

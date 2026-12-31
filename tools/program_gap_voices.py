@@ -12,7 +12,6 @@ from program_gap_rule import UNMODELLED as N
 from program_gap_rule import Rule, morphed
 
 CHECKED_CLASSES = {1, 2, 3, 4, 5, 6, 7, 14, 15, 16}
-EXTRA_VOICE_CLASSES = {1, 2, 3, 5, 6}
 
 
 def _b3(c: dict) -> bool:
@@ -118,12 +117,6 @@ PIANO_RULES = (
     Rule(
         "piano.pedal_noise", A, "Pedal Noise: modelled noise, by ear (heard on pedal edges)",
         "docs/decisions/D1726a", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
-    ),
-    Rule(
-        "piano.extra_voice", A,
-        "Extra first voice on classes 1, 2, 3, 5, 6: played, the SMP mutes it",
-        "piano/extra_voice.rs",
-        lambda c: c["loaded"] and c["cls"] in EXTRA_VOICE_CLASSES, "piano_extra_mute",
     ),
     Rule(
         "piano.harpsichord_touch", A, "Harpsichord touch: engine velocity rule",

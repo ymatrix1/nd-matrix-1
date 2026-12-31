@@ -183,7 +183,7 @@ impl Stage4Engine {
                 // the swapped-in layers carry the bend of their own capture
                 self.apply_bend();
             }
-            self.swap_program_switches(&mut s.sustain, &mut s.panel_baseline);
+            self.swap_program_switches(&mut s.sustain, &mut s.organ_sustain, &mut s.panel_baseline);
         }
         let bpm = self.master_clock.bpm;
         for (i, fx) in self.fx_chains.iter_mut().enumerate() {

@@ -38,9 +38,9 @@ pub use table::{load, TimbreFilterTable};
 pub const CLAV_CLASS: u8 = 4;
 /// Firmware timbre mode of each `kEq` value `0..=7` on a class 4 sound.
 ///
-/// ASSUMED: read from the disassembly of the handler `0xC011EC2C` / `0xC00B281C`; no run or test compares
-/// these values with the image (the harness does not show the handler the file class). An ARM run of
-/// the handler on a Clav that shows the stored mode per `kEq` would confirm them.
+/// VERIFIED: decoded directly from the ARM `kEq % 8` jump table (`cmp r5, #1` family guard,
+/// `mov r1, #mode; bl retarget`) in both OS v1.66 (`0xC011F930`, callee `0xC00C07D8`) and
+/// OS v1.68 (`0xC011FA30`), matching 8/8 entries; `tools/verify_piano_timbre_modes.py`.
 pub const CLAV_MODES: [u8; 8] = [0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF];
 /// The Clav TIMBRE rocker of each `kEq` bit: a value is the sum of the rockers that are down, so
 /// `0` is none and `1..=7` are the seven combinations (manual p.26). Index [`CLAV_MODES`] with it.
