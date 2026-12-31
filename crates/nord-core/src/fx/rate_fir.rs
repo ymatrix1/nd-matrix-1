@@ -62,7 +62,7 @@ fn run(acc: &mut [f32; 2], lo: &[f32], hi: &[f32], w: f32, xs: &[[f32; 2]]) {
     // shortest of the three lengths; `acc` is 8 bytes. All loads and stores are unaligned ones.
     unsafe {
         let wv = _mm_set1_ps(w);
-        let mut sum = _mm_castpd_ps(_mm_load_sd(acc.as_ptr().cast()));
+        let mut sum = _mm_castsi128_ps(_mm_loadl_epi64(acc.as_ptr().cast()));
         for i in (0..quads).step_by(4) {
             let l = _mm_loadu_ps(lo.as_ptr().add(i));
             let h = _mm_loadu_ps(hi.as_ptr().add(i));
@@ -80,7 +80,7 @@ fn run(acc: &mut [f32; 2], lo: &[f32], hi: &[f32], w: f32, xs: &[[f32; 2]]) {
             sum = _mm_add_ps(sum, p23);
             sum = _mm_add_ps(sum, _mm_movehl_ps(p23, p23));
         }
-        _mm_store_sd(acc.as_mut_ptr().cast(), _mm_castps_pd(sum));
+        _mm_storel_epi64(acc.as_mut_ptr().cast(), _mm_castps_si128(sum));
     }
     run_scalar(acc, &lo[quads..n], &hi[quads..n], w, &xs[quads..n]);
 }
