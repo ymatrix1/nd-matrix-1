@@ -34,8 +34,9 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.delay_swing = d.fx.delay_swing;
         // and its corners at the delay unit's rate since D1314
         o.fx.delay_fb_unit_rate = d.fx.delay_fb_unit_rate;
-        // the two loop frames since flip batch 2
+        // the two loop frames since flip batch 2 (piano) and D2028 (synth and organ)
         o.fx.delay_loop_latency = d.fx.delay_loop_latency;
+        o.fx.delay_loop_latency_units = d.fx.delay_loop_latency_units;
         // the four feedback effects of the firmware since D1592
         o.fx.delay_fb_chorus = d.fx.delay_fb_chorus;
         o.fx.delay_fb_vibe = d.fx.delay_fb_vibe;
