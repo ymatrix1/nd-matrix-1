@@ -8,7 +8,10 @@
 //! (`docs/research/synth-p-fit.md`, `tools/synth_p_fit.py`) instead of being guessed.
 //!
 //! The mix is the simplified firmware form with the own-lane weights only (partner-lane weights
-//! `P[-14]`, `P[-10]` stay 0, ASSUMED: the lead notes are mono, both lanes carry the same signal):
+//! `P[-14]`, `P[-10]` stay 0, ASSUMED for the legacy `--synth-p fitted` model only: in
+//! `docs/research/data/synth-p-words.csv`, `P[-14] != 0` in 291/370 configs and 74/74 at `a = 0`,
+//! `P[-10] != 0` in 111/370 and 11/74 at `a = 0`; checked by `tools/verify_synth_pblock_strip.py`;
+//! the real per-wave table lives in `p_words.rs`):
 //! `out = gain (osc(f) + weight2 osc(f ratio2))`, the second oscillator on its own phase.
 //!
 //! Spec: `docs/specs/synth-engine.md` section 4.2.
