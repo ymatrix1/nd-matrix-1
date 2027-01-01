@@ -43,32 +43,37 @@ pub struct OrganPresetDecoded {
     pub rotary_enabled: bool,
     pub rotary_speed: RotarySpeed,
     pub rotary_drive: f32,
-    /// Rotary rotor stop angle (`Edt_OrgCom_kLeslieRotorAngle`, organ bits `99..105`, 7 bits,
-    /// `0..=127`). ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 216
-    /// field order; not yet verified on the firmware image.
+    /// Rotary rotor angle (`Edt_OrgCom_kLeslieRotorAngle`, organ bits `99..105`, 7 bits,
+    /// `0..=127`). ASSUMED: the offset is the field order of `docs/research/arm-edit-params.csv`;
+    /// the meaning is not traced and the engine does not read it
+    /// (`docs/research/leslie-program-fields.md`).
     #[serde(default)]
     pub rotary_rotor_angle: u8,
-    /// Rotary horn stop angle (`Edt_OrgCom_kLeslieHornAngle`, organ bits `106..112`, 7 bits,
-    /// `0..=127`). ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 217
-    /// field order; not yet verified on the firmware image.
+    /// Rotary horn angle (`Edt_OrgCom_kLeslieHornAngle`, organ bits `106..112`, 7 bits,
+    /// `0..=127`). ASSUMED: as the rotor angle.
     #[serde(default)]
     pub rotary_horn_angle: u8,
     /// Rotary stop preset (`Edt_OrgCom_kLeslieStopPreset`, organ bits `115..118`, 4 bits, raw
-    /// `0..=15`; hardware range `0..=7`). ASSUMED: bit offset derived from
-    /// `docs/research/arm-edit-params.csv` row 219 field order; not yet verified on the firmware
-    /// image.
+    /// `0..=15`; menu range `0..=7`). VERIFIED: in stop mode a value above 0 changes the words the
+    /// ARM sends at a recall (no rotor or horn word), `tools/arm_leslie_fields.py`; the angle of
+    /// each value is `organ/rotor_stop.rs`.
     #[serde(default)]
     pub rotary_stop_preset: u8,
-    /// Rotary mic distance (`Edt_OrgCom_kLeslieMicDistance_revB`, organ bit `119`). ASSUMED: bit
-    /// offset derived from `docs/research/arm-edit-params.csv` row 220 field order; not yet
-    /// verified on the firmware image.
+    /// Rotary mic distance Close (`Edt_OrgCom_kLeslieMicDistance_revB`, organ bit `119`).
+    /// EMPIRICAL: ARM field order; a recall in the harness sends no word for it
+    /// (`docs/research/leslie-program-fields.md`).
     #[serde(default)]
     pub rotary_mic_distance: bool,
-    /// Rotary stop mode (`Edt_OrgCom_kEffectsLeslieStopMode`, organ bit `122`). ASSUMED: bit
-    /// offset derived from `docs/research/arm-edit-params.csv` row 223 field order; not yet
-    /// verified on the firmware image.
+    /// Rotary stop mode (`Edt_OrgCom_kEffectsLeslieStopMode`, organ bit `122`): the speed switch
+    /// toggles between stop and fast. VERIFIED: patched programs recalled by the ARM, rotor and
+    /// horn words per bit, `tools/arm_leslie_fields.py`.
     #[serde(default)]
     pub rotary_stop_mode: bool,
+    /// Rotary speed fast (`Edt_OrgCom_kEffectsLeslieSpeed`, organ bit `123`). The ARM takes the
+    /// speed from this bit and the stop mode, not from the obsolete field at `81..82`
+    /// (`rotary_speed`). VERIFIED: `tools/arm_leslie_fields.py`.
+    #[serde(default)]
+    pub rotary_fast: bool,
     /// Layer A sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer A bit `+16` = `160`).
     /// ASSUMED: bit offset derived from `docs/research/arm-edit-params.csv` row 231 field order;
     /// not yet verified on the firmware image.
@@ -123,6 +128,7 @@ impl Default for OrganPresetDecoded {
             rotary_stop_preset: 0,
             rotary_mic_distance: false,
             rotary_stop_mode: false,
+            rotary_fast: false,
             sustain_enable_a: false,
             sustain_enable_b: false,
             layer_a_enabled: true,
@@ -169,6 +175,7 @@ impl PartialEq for OrganPresetDecoded {
             && self.rotary_stop_preset == other.rotary_stop_preset
             && self.rotary_mic_distance == other.rotary_mic_distance
             && self.rotary_stop_mode == other.rotary_stop_mode
+            && self.rotary_fast == other.rotary_fast
             && self.sustain_enable_a == other.sustain_enable_a
             && self.sustain_enable_b == other.sustain_enable_b
             && self.layer_a_enabled == other.layer_a_enabled
@@ -347,6 +354,7 @@ impl OrganPresetDecoded {
         let rotary_mic_distance = r.read_bool()?;
         r.set_bit_pos(122)?;
         let rotary_stop_mode = r.read_bool()?;
+        let rotary_fast = r.read_bool()?;
         r.set_bit_pos(130)?;
         let vibrato_type = (r.read_bits(3)? as u8).min(5);
 
@@ -378,6 +386,7 @@ impl OrganPresetDecoded {
             rotary_stop_preset,
             rotary_mic_distance,
             rotary_stop_mode,
+            rotary_fast,
             sustain_enable_a: lay_a.sustain_enable,
             sustain_enable_b: lay_b.sustain_enable,
             layer_a_enabled: (enable_i & 0x01) != 0,
@@ -445,6 +454,7 @@ impl OrganPresetDecoded {
         w.write_bool(self.rotary_mic_distance)?;
         w.set_bit_pos(122)?;
         w.write_bool(self.rotary_stop_mode)?;
+        w.write_bool(self.rotary_fast)?;
         w.set_bit_pos(130)?;
         w.write_bits(u32::from(self.vibrato_type.min(5)), 3)?;
 
@@ -617,6 +627,7 @@ mod tests {
             rotary_stop_preset: 5,
             rotary_mic_distance: true,
             rotary_stop_mode: true,
+            rotary_fast: false,
             vibrato_type: 2,
             ..Default::default()
         };
