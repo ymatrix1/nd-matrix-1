@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -45,23 +46,48 @@ class ProbeField(NamedTuple):
         return self.section * 8 + self.block_bit + self.field_bit
 
 
+KB_ZONE_RS = Path(__file__).resolve().parents[1] / "crates/nord-core/src/cbin/kb_zone.rs"
+
+
+def rust_layer_offsets(path: Path = KB_ZONE_RS) -> list[tuple[int, int, int]]:
+    """The `FIELDS` table of the Rust decoder: section byte, block bit, field bit per layer."""
+    table = re.search(r"const FIELDS:[^=]*= \[(.*?)\];", path.read_text(encoding="utf-8"), re.S)
+    rows = re.findall(r"\((\d+),\s*(\d+),\s*(\d+)\)", table[1]) if table else []
+    if len(rows) != 7:
+        raise ValueError(f"expected 7 FIELDS tuples in {path}, got {len(rows)}")
+    return [(int(a), int(b), int(c)) for a, b, c in rows]
+
+
+def default_fields(path: Path = KB_ZONE_RS) -> tuple[ProbeField, ...]:
+    """The probe fields; the seven layer offsets are those of the Rust table."""
+    layers = (
+        ("organ_a_kb_zone", 0x161, "organ", 0, 1),
+        ("organ_b_kb_zone", 0x161, "organ", 1, 2),
+        ("piano_a_kb_zone", 0x14D, "piano", 0, 3),
+        ("piano_b_kb_zone", 0x14D, "piano", 1, 4),
+        ("synth_a_kb_zone", 0xF4, "synth", 0, 6),
+        ("synth_b_kb_zone", 0xF4, "synth", 1, 7),
+        ("synth_c_kb_zone", 0xF4, "synth", 2, 8),
+    )
+    kb = tuple(
+        ProbeField(name, edit_id, kind, index, *offsets, 4, value)
+        for (name, edit_id, kind, index, value), offsets in zip(
+            layers, rust_layer_offsets(path), strict=True
+        )
+    )
+    return kb + (
+        ProbeField("cmp_global", 0x1A9, "any", None, 0, 0, 47, 1, 1),
+        ProbeField("dly_global", 0x1AD, "any", None, 0, 0, 48, 1, 1),
+        ProbeField("rvb_global", 0x1B9, "any", None, 0, 0, 49, 1, 1),
+    )
+
+
 # VERIFIED: edit ids and ranges (`kKbZone` is 0..=11, default 5; `kEffects{Cmp,Dly,Rvb}Global`
 # are 0..=1, default 0) = `docs/research/arm-edit-params.csv`, checked by
 # `tools/tests/test_arm_program_kb_zone.py::test_edit_ids_match_firmware_table`.
-# The seven layer offsets are pinned to `crates/nord-core/src/cbin/kb_zone.rs` by
-# `test_layer_offsets_match_the_rust_table`. Flag bits 47..49 follow `cbin/program_flags.rs`.
-DEFAULT_FIELDS: tuple[ProbeField, ...] = (
-    ProbeField("organ_a_kb_zone", 0x161, "organ", 0, 45, 144, 8, 4, 1),
-    ProbeField("organ_b_kb_zone", 0x161, "organ", 1, 45, 392, 8, 4, 2),
-    ProbeField("piano_a_kb_zone", 0x14D, "piano", 0, 180, 104, 8, 4, 3),
-    ProbeField("piano_b_kb_zone", 0x14D, "piano", 1, 180, 200, 8, 4, 4),
-    ProbeField("synth_a_kb_zone", 0xF4, "synth", 0, 327, 248, 58, 4, 6),
-    ProbeField("synth_b_kb_zone", 0xF4, "synth", 1, 327, 656, 58, 4, 7),
-    ProbeField("synth_c_kb_zone", 0xF4, "synth", 2, 327, 1064, 58, 4, 8),
-    ProbeField("cmp_global", 0x1A9, "any", None, 0, 0, 47, 1, 1),
-    ProbeField("dly_global", 0x1AD, "any", None, 0, 0, 48, 1, 1),
-    ProbeField("rvb_global", 0x1B9, "any", None, 0, 0, 49, 1, 1),
-)
+# The seven layer offsets are read from `crates/nord-core/src/cbin/kb_zone.rs`.
+# Flag bits 47..49 follow `cbin/program_flags.rs`.
+DEFAULT_FIELDS: tuple[ProbeField, ...] = default_fields()
 
 
 def read_bits(payload: bytes, pos: int, width: int) -> int:
