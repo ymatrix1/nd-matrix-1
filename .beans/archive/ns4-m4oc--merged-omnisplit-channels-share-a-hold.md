@@ -25,3 +25,5 @@ Firmware behaviour with two channels (not tested). Merged pedals and controllers
 
 ## Summary of Changes
 `handle_merged_midi` takes the source channel; the engine keeps a fixed `[[u16; 128]; 16]` of sources per held key. The plugin's `OmniSplit` passes the host channel. Siblings: sustain, sostenuto, soft pedal, pitch bend, aftertouch, mod wheel, All Notes Off and All Sound Off are unchanged (ns4-w8pd); Choke already skips a held key (`damp_top_key`); `MultitimbralPerLayer` and the standalone app merge no channel; the LLE bridge gets the raw channel.
+
+Review fix: a wildcard-channel (255) Note Off or Choke releases every source, also in `MultitimbralPerLayer`, where a Choke on channels 7 to 16 now clears the engine hold too.

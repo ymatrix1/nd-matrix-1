@@ -56,6 +56,13 @@ impl Stage4Engine {
             | MidiEvent::ProgramChange { channel, .. }
             | MidiEvent::PitchBend { channel, .. } => channel,
         };
+        // A release may carry a wildcard channel (CLAP `-1`, 255 here): it ends the key for
+        // every channel and source, or the key would stay down.
+        if let MidiEvent::NoteOff { note, .. } = event {
+            if source >= 16 && note < 128 {
+                return self.release_every_source(note);
+            }
+        }
         if channel >= 16 || source >= 16 || !data_bytes_in_range(event) {
             return;
         }
@@ -278,6 +285,14 @@ impl Stage4Engine {
             if *sources == 0 {
                 self.handle_note_off(held_on, note);
             }
+        }
+    }
+
+    /// The key release of `note` on every channel, whoever holds it.
+    fn release_every_source(&mut self, note: u8) {
+        for channel in 0..16u8 {
+            self.key_sources[usize::from(channel)][usize::from(note)] = 0;
+            self.handle_note_off(channel, note);
         }
     }
 
