@@ -110,12 +110,15 @@ pub const CMP_ATTACK: [f32; 2] = [f32::from_bits(CMP_RESPONSE_ATTACK_WORDS[0]), 
 /// `kCmpResponse` (0, 1) written to the left attack word `c[-0x20]` (`DM(0xB0148)`): `f32` bit
 /// patterns of the Q16.16 capture. VERIFIED words: `docs/research/data/fx-small-id-laws.csv` rows
 /// `0x1ab ... 0xb0148 ... q16` (made by `tools/arm_edit_knobs.py capture --small`; checked against the
-/// committed CSV by `fx::fw_params` test `the_response_constants_equal_the_committed_csv_rows`); the right word `c[-0x1F]`
+/// committed CSV by `fx::fw_params` test `the_response_constants_equal_the_committed_csv_rows`,
+/// and unique hits in OS v1.66 `bank0_CODE.bin` at `0x012788` / `0x10D8C0`, verified by
+/// `tools/verify_core_fx_w18_provenance.py`); the right word `c[-0x1F]`
 /// stays `1.0`. EMPIRICAL role. VERIFIED that the program's Fast bit gives value 1 (ARM recall of 5
 /// factory programs, `docs/research/fx-compressor-validate.md` s3; oracle null -110 to -120 dB, s4).
 pub const CMP_RESPONSE_ATTACK_WORDS: [u32; 2] = [0x3DD1_0AC8, 0x3CBA_9680];
 /// `kCmpResponse` (0, 1) written to the left release word `c[-0x1E]` (`DM(0xB014A)`); same source as
-/// [`CMP_RESPONSE_ATTACK_WORDS`], the right word `c[-0x1D]` stays `0.04`.
+/// [`CMP_RESPONSE_ATTACK_WORDS`] (unique hits in OS v1.66 `bank0_CODE.bin` at `0x01278C` /
+/// `0x10D8B8`), the right word `c[-0x1D]` stays `0.04`.
 pub const CMP_RESPONSE_RELEASE_WORDS: [u32; 2] = [0x39F1_8800, 0x3B16_D300];
 
 /// Release pair of the compressor (`c[-0x1E]`, `c[-0x1D]`). VERIFIED words (same check as
