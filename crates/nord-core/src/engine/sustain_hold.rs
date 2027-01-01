@@ -167,7 +167,7 @@ impl Stage4Engine {
         let mut mask = 0;
         for channel in 0..16 {
             for note in 0..128u8 {
-                if self.note_hold_counts[channel][usize::from(note)][layer as usize] > 0 {
+                if self.keys_held[channel][usize::from(note)][layer as usize] {
                     mask |= bit(self.sounding_note(channel, note));
                 }
             }
