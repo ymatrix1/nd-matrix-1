@@ -27,7 +27,8 @@ The engine drops a Note On (velocity above 0) for a key the channel already hold
 
 ## Not covered
 
-- Not run on the LLE, on hardware, on the Extern section, or with the same key on two channels (the engine keeps those separate, as before).
+- Not run on the LLE, on hardware, on the Extern section, or with the same key on two channels. The engine keeps two channels apart, but the plugin's default `OmniSplit` mode merges every channel nothing listens to into the Global channel first, so there the first Note Off releases the key (D2143).
 - A lost sustain or sostenuto release needs no change: the pedals are positions, not counts, so the next pedal message corrects them.
 - Running status: the app gets whole messages from the MIDI driver (`midir`); `MidiEvent::from_bytes` ignores bytes without a status byte. The firmware parser's running status was not tested.
+- If the route of a held key changes (plugin MIDI mode, channel setup, Local Control off), its Note Off can miss the hold: the next press is then silent and its release clears it.
 - A lost Note Off with no second press still sustains until the key is pressed and released again, or PANIC.
