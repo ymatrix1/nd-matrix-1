@@ -50,7 +50,7 @@ The LLE cannot judge it end to end:
 - Fitting `g * dry + s * routine(dry)` to the LLE wet output, the 4-frame routine leaves -19 dB of residual and the 2-frame one -12 to -17 dB (types 2, 4, 8, 10). Which FX row the harness feeds the piano to is not traced, so this decides nothing either way.
 - `kRvbType` 6 delivered to the piano renders the dry signal.
 
-So the switch `--fx-reverb-piano-routine` stays off.
+So the switch `--fx-reverb-piano-routine` stays off. **Superseded 2026-12-31:** judged on the same input, it is the default ([fx-reverb-piano-lle](fx-reverb-piano-lle.md)).
 
 ## 5. Sweep
 
