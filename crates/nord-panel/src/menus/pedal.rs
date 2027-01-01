@@ -80,8 +80,10 @@ const FS_FUNC: &[&str] = &[
 
 // VERIFIED (`docs/research/arm-edit-params.csv`, `tools/verify_gui_panel_provenance.py`):
 // `Edt_Sys_kPedalExpressionGain` (`0x85`) and `Edt_Sys_kPedalSwellGain` (`0x89`) span `0..=9`
-// with `default = 0` (10 integer steps `1..10`, default = 1, `err = 0`); `FS_FUNC` count matches
+// with `default = 0` (ten integer steps, as many as `GAIN`'s `1..10`); `FS_FUNC` count matches
 // `Edt_Sys_kPedalFootSwitch1/2Func` (`0..=9`, 10 entries).
+// The row default 1.0 stays ASSUMED (`GAIN_NOTE`): the tool only checks that it is the lower bound
+// of `GAIN` plus the firmware default index 0; that index 0 is shown as 1 is not verified.
 // DIVERGENCE: the UI step `0.1` here is finer than the firmware's 10 integer steps (step `1`).
 const GAIN: (f32, f32, f32) = (1.0, 10.0, 0.1);
 const GAIN_NOTE: &str =

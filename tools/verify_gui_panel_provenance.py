@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
 """Verify nord-gui and nord-panel provenance constants against firmware and data.
 
-Checks Rust constants parsed directly from:
-  - crates/nord-gui/src/panel/bay_program/store.rs (BANKS, PAGES, PER_BANK, TOTAL)
-  - crates/nord-gui/src/panel/bay_program/host_requests.rs (PC_PER_LSB)
+Reads the values from the Rust sources (constants, menu rows and the numbers their doc comments
+state):
+  - crates/nord-gui/src/panel/bay_program/store.rs (BANKS, PAGES, PER_BANK, factory bank counts)
+  - crates/nord-gui/src/panel/bay_program/host_requests.rs (location total, PC_PER_LSB layout)
   - crates/nord-gui/src/panel/bay_program/split.rs (SplitUi::default)
-  - crates/nord-gui/src/panel/bay_program/name.rs (MAX_NAME)
-  - crates/nord-panel/src/menus/pedal.rs (GAIN, FS_FUNC, triple pedal lengths)
-  - crates/nord-panel/src/menus/sound.rs (DB_NOTE range/step)
-  - crates/nord-panel/src/behaviour/firmware.rs (DEFAULT_HOLD_MS, DEFAULT_REPEAT_MS, POLL_STEP_MS)
-  - crates/nord-panel/src/behaviour/gesture.rs (HOLD_MS, HOLD_MS_MORPH, DOUBLE_TAP_MS)
+  - crates/nord-gui/src/panel/bay_program/name.rs (MAX_NAME, factory stem lengths)
+  - crates/nord-panel/src/menus/pedal.rs (GAIN, gain row defaults, FS_FUNC)
+  - crates/nord-panel/src/menus/sound.rs (pedal noise / string resonance rows)
+  - crates/nord-panel/src/behaviour/firmware.rs (default hold/repeat, POLL_STEP_MS, MORPH_KEYS)
+  - crates/nord-panel/src/behaviour/gesture.rs (HOLD_MS, HOLD_MS_MORPH, DOUBLE_TAP_MS, the
+    double-press scale its doc comment states)
 
 Against:
   - docs/research/arm-edit-params.csv (committed, always checked)
   - crates/nord-core/src/engine/zone_table.rs (SPLIT_NOTES, committed)
-  - optional --fw / NS4_FW_BIN: local v1.66 bank0_CODE.bin (no hardcoded default, D20/D128)
-  - optional --backup / NS4_FACTORY_BACKUP: local v1.66 factory .ns4b (no hardcoded default)
+  - v1.66 bank0_CODE.bin: --fw, else NS4_FW_BIN, else target/fw_unpacked/bank0_CODE.bin
+  - v1.66 factory .ns4b: --backup, else NS4_FACTORY_BACKUP, else .reference/
+
+Instructions are decoded into their fields; no firmware word is stored here.
 
 Exit codes:
   0: all executed checks passed (optional inputs absent -> SKIP)
-  1: one or more checks failed
+  1: one or more checks failed, or a check was skipped under NS4_REQUIRE_IMAGES=1
   2: an explicitly provided --csv / --fw / --backup path does not exist
 """
 
@@ -29,14 +33,22 @@ import argparse
 import csv
 import os
 import re
-import struct
 import sys
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import arm_key_timing as kt
+import arm_xref as ax
+
 ROOT = Path(__file__).resolve().parents[1]
-ARM_BASE = 0xC0000000
+DEFAULT_FW = "target/fw_unpacked/bank0_CODE.bin"
+DEFAULT_BACKUP = ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"
+
+# VERIFIED: v1.66 addresses, decoded by this tool (`verify_firmware_bin`): the `add` of the
+# double-press scale (the `lsl` follows it). The other addresses come from `arm_key_timing`.
+SCALE_ADD = 0xC0083314
+SETTER_WORDS = 12  # instructions of the setter that are searched
 
 STORE_RS = "crates/nord-gui/src/panel/bay_program/store.rs"
 HOST_REQ_RS = "crates/nord-gui/src/panel/bay_program/host_requests.rs"
@@ -136,15 +148,69 @@ def _load_arm_params(csv_path: Path) -> dict[str, dict[str, str]]:
         return {row["name"]: row for row in csv.DictReader(f)}
 
 
-def _read_u32(fw: bytes, arm_addr: int) -> int:
-    off = arm_addr - ARM_BASE
+def _doc_text(src: str) -> str:
+    """The comment lines of `src` joined, so a sentence may wrap."""
+    lines = re.findall(r"^\s*//[/!]?(.*)$", src, re.M)
+    return " ".join(" ".join(lines).split())
+
+
+def _doc_match(src: str, pattern: str) -> re.Match[str]:
+    m = re.search(pattern, _doc_text(src))
+    if not m:
+        raise ValueError(f"Could not find doc text {pattern!r}")
+    return m
+
+
+def _word(fw: bytes, addr: int) -> int:
+    off = addr - ax.LOAD_BASE
     if off < 0 or off + 4 > len(fw):
-        raise ValueError(f"Address {arm_addr:#x} out of bounds for bank0_CODE.bin")
-    return struct.unpack_from("<I", fw, off)[0]
+        raise ValueError(f"Address {addr:#x} out of bounds for bank0_CODE.bin")
+    return ax.word_at(fw, off)
+
+
+def _setter_divisors(fw: bytes) -> tuple[int, list[int]]:
+    """(multiplier, right shifts) of the setter: `umull` by a literal, then `lsr #n`."""
+    magic = 0
+    shifts: list[int] = []
+    for i in range(SETTER_WORDS):
+        addr = kt.SETTER + 4 * i
+        insn = _word(fw, addr)
+        lit = ax.decode_ldr_literal(insn, addr)
+        if lit is not None:
+            magic = ax.literal_value(fw, lit, ax.LOAD_BASE) or 0
+        elif insn & 0x0FEF0070 == 0x01A00020:  # MOV rd, rm, LSR #imm
+            shifts.append((insn >> 7) & 0x1F)
+    return magic, shifts
+
+
+def _press_scale(fw: bytes, addr: int) -> int:
+    """Factor of `add r, r, r, lsl #a` followed by `mov r, r, lsl #b`, or 0 for another pair."""
+    add, lsl = _word(fw, addr), _word(fw, addr + 4)
+    reg = (add >> 12) & 0xF
+    if add & 0x0FE00070 != 0x00800000 or {(add >> 16) & 0xF, add & 0xF} != {reg}:
+        return 0
+    if lsl & 0x0FEF0070 != 0x01A00000 or {(lsl >> 12) & 0xF, lsl & 0xF} != {reg}:
+        return 0
+    return (1 + (1 << ((add >> 7) & 0x1F))) << ((lsl >> 7) & 0x1F)
 
 
 def verify_arm_csv(root: Path, csv_path: Path, report: Report) -> None:
     params = _load_arm_params(csv_path)
+
+    # 0. every "`Edt_name` (`0xID`)" in the tagged sources is the CSV id
+    ids: list[str] = []
+    wrong: list[str] = []
+    for rel in (STORE_RS, PEDAL_MENU_RS, SOUND_MENU_RS):
+        doc = _doc_text((root / rel).read_text(encoding="utf-8"))
+        for name, ident in re.findall(r"`(Edt_\w+)` \(`(0x[0-9a-fA-F]+)`\)", doc):
+            ids.append(name)
+            if name not in params or int(ident, 16) != int(params[name]["id"], 16):
+                wrong.append(f"{name}={ident}")
+    report.add(
+        "csv.parameter_ids",
+        "FAIL" if wrong or not ids else "PASS",
+        f"{len(ids)} ids named in doc comments; wrong: {wrong}",
+    )
 
     # 1. Program store BANKS / PER_BANK / TOTAL
     store_src = (root / STORE_RS).read_text(encoding="utf-8")
@@ -168,6 +234,25 @@ def verify_arm_csv(root: Path, csv_path: Path, report: Report) -> None:
         f"BANKS={banks}, PAGES={pages}, PER_BANK={per_bank}, total={computed_total} "
         f"vs Edt_Program_kPos=[{p_pos['min']},{p_pos['max']}] ({fw_total}) "
         f"and Edt_Program_kImportFocus=[{p_imp['min']},{p_imp['max']}] ({imp_total})",
+    )
+
+    host_src = (root / HOST_REQ_RS).read_text(encoding="utf-8")
+    doc_total = int(_doc_match(host_src, r"Total of (\d+) locations")[1])
+    report.add(
+        "host_requests.location_total",
+        "PASS" if doc_total == fw_total else "FAIL",
+        f"doc total={doc_total} vs Edt_Program_kPos ({fw_total})",
+    )
+    per_lsb = _extract_int_const(host_src, "PC_PER_LSB")
+    m_lsb = re.search(r"bank_lsb\.min\((\d+)\)", host_src)
+    if not m_lsb:
+        raise ValueError("Could not parse the Program bank LSB clamp")
+    lsbs = int(m_lsb.group(1)) + 1
+    report.add(
+        "host_requests.pc_layout",
+        "PASS" if lsbs * per_lsb == fw_total else "FAIL",
+        f"{lsbs} LSB values * PC_PER_LSB={per_lsb} vs {fw_total} locations "
+        "(consistency only; the arithmetic is ASSUMED)",
     )
 
     # 2. SplitUi::default() vs Edt_Com_kSplit* + SPLIT_NOTES
@@ -200,6 +285,13 @@ def verify_arm_csv(root: Path, csv_path: Path, report: Report) -> None:
         "PASS" if ok_split else "FAIL",
         f"on={split_def['on']} (fw {fw_on}), enabled={split_def['enabled']} (fw {fw_en}), "
         f"point={split_def['point']} (fw {fw_pt}), xfade={split_def['xfade']} (fw {fw_xf})",
+    )
+
+    cited = re.findall(r"`SPLIT_NOTES\[(\d+)\]` = (\d+)", _doc_text(split_src))
+    report.add(
+        "split.cited_notes",
+        "PASS" if cited and all(split_notes[int(i)] == int(v) for i, v in cited) else "FAIL",
+        f"doc cites {cited}",
     )
 
     fw_pos_mid = int(params["Edt_Com_kSplitPosMid"]["default"])
@@ -268,6 +360,18 @@ def verify_arm_csv(root: Path, csv_path: Path, report: Report) -> None:
     else:
         report.add("pedal.gain_step", "PASS", "GAIN step=1.0 matches firmware")
 
+    rows = re.findall(r'"(pedal\.\d\.\w+_gain)",\s*"Gain",\s*GAIN,\s*([0-9.]+)\s*,', pedal_src)
+    want = {
+        "pedal.1.ctrl_gain": gain_lo + int(expr_gain["default"]),
+        "pedal.2.swell_gain": gain_lo + int(swell_gain["default"]),
+    }
+    got = {name: float(value) for name, value in rows}
+    report.add(
+        "pedal.gain_row_default",
+        "PASS" if got == want else "FAIL",
+        f"row defaults {got} vs GAIN lower bound + firmware default index {want}",
+    )
+
     ok_fs = fs_len == fw_fs1_count == fw_fs2_count == 10
     report.add(
         "pedal.fs_func_count",
@@ -327,54 +431,65 @@ def verify_firmware_bin(root: Path, fw_path: Path, report: Report) -> None:
     def_hold = _extract_int_const(behav_src, "DEFAULT_HOLD_MS")
     def_rep = _extract_int_const(behav_src, "DEFAULT_REPEAT_MS")
     dbl_tap = _extract_int_const(gest_src, "DOUBLE_TAP_MS")
+    hold = _extract_int_const(gest_src, "HOLD_MS")
+    hold_morph = _extract_int_const(gest_src, "HOLD_MS_MORPH")
 
-    # 0xC0083408 literal = 0xAAAAAAAB (magic multiplier for /6 with lsr #2)
-    magic = _read_u32(fw, 0xC0083408)
-    lsr_hold = _read_u32(fw, 0xC008325C)  # mov r2, r2, lsr #2 -> 0xE1A02122
-    lsr_rep = _read_u32(fw, 0xC0083268)  # mov r3, r3, lsr #2 -> 0xE1A03123
-    # Verify integer division formula matches /poll_step for 0..10000
-    div_ok = magic == 0xAAAAAAAB and lsr_hold == 0xE1A02122 and lsr_rep == 0xE1A03123
-    if div_ok:
-        div_ok = all(
-            ((x * magic) >> 34) == (x // poll_step) for x in (0, 6, 80, 300, 350, 500, 1000)
-        )
+    magic, shifts = _setter_divisors(fw)
+    div_ok = len(shifts) == 2 and all(
+        (x * magic) >> (32 + n) == x // poll_step for n in shifts for x in range(0, 2001)
+    )
     report.add(
         "firmware.poll_step_divisor",
         "PASS" if div_ok else "FAIL",
-        f"POLL_STEP_MS={poll_step}, magic={magic:#x}, lsr_hold={lsr_hold:#x}, lsr_rep={lsr_rep:#x}",
+        f"POLL_STEP_MS={poll_step} vs the setter's multiply and shifts {shifts}",
     )
 
-    # 0xC0083410: mov r2, #0x12C (300); 0xC0083414: mov r1, #0x50 (80)
-    ins_hold = _read_u32(fw, 0xC0083410)
-    ins_rep = _read_u32(fw, 0xC0083414)
-    ins_dbl = _read_u32(fw, 0xC008341C)  # str r2, [r0, #0]
-    ok_defs = (
-        ins_hold == 0xE3A02F4B
-        and ins_rep == 0xE3A01050
-        and ins_dbl == 0xE5802000
-        and def_hold == 300
-        and def_rep == 80
-        and dbl_tap == 300
-    )
+    try:
+        defs = kt.decode_defaults(fw)
+    except (KeyError, IndexError):
+        defs = {}
+    ok_defs = defs == {"hold_ms": def_hold, "repeat_ms": def_rep, "double_tap_word": dbl_tap}
     report.add(
         "firmware.key_object_defaults",
         "PASS" if ok_defs else "FAIL",
         f"DEFAULT_HOLD_MS={def_hold}, DEFAULT_REPEAT_MS={def_rep}, DOUBLE_TAP_MS={dbl_tap} "
-        f"vs insns ({ins_hold:#x}, {ins_rep:#x}, {ins_dbl:#x})",
+        f"vs decoded {defs}",
     )
 
-    # 0xC0083314: add r3, r3, r3, lsl #1 (*3); 0xC0083318: lsl r3, r3, #3 (*8 => *24)
-    ins_m3 = _read_u32(fw, 0xC0083314)
-    ins_s3 = _read_u32(fw, 0xC0083318)
-    ok_scale = ins_m3 == 0xE0833083 and ins_s3 == 0xE1A03183
+    try:
+        table = kt.decode_table(fw)
+    except (KeyError, IndexError):
+        table = []
+    m = _doc_match(gest_src, r"hold of (\d+) of the (\d+) keys")
+    count, total = int(m[1]), int(m[2])
+    got = sum(1 for t in table if t.hold_ms == hold)
     report.add(
-        "gesture.double_press_scale_24",
-        "PASS" if ok_scale else "FAIL",
-        f"0xC0083314={ins_m3:#x} (*3), 0xC0083318={ins_s3:#x} (<<3 => *24)",
+        "gesture.hold_ms",
+        "PASS" if (got, len(table)) == (count, total) else "FAIL",
+        f"HOLD_MS={hold}: {got} of {len(table)} keys, doc says {count} of {total}",
+    )
+    m_keys = re.search(r"const MORPH_KEYS: \[u8; 3\] = \[([^\]]+)\];", behav_src)
+    if not m_keys:
+        raise ValueError("Could not parse MORPH_KEYS")
+    morph = sorted(int(x) for x in m_keys.group(1).split(",") if x.strip())
+    got_keys = sorted(t.key for t in table if t.hold_ms == hold_morph)
+    report.add(
+        "gesture.hold_ms_morph",
+        "PASS" if got_keys == morph else "FAIL",
+        f"HOLD_MS_MORPH={hold_morph}: keys {got_keys} vs MORPH_KEYS {morph}",
+    )
+
+    doc_scale = int(_doc_match(gest_src, r"scales it by (\d+)")[1])
+    scale = _press_scale(fw, SCALE_ADD)
+    report.add(
+        "gesture.double_press_scale",
+        "PASS" if scale == doc_scale else "FAIL",
+        f"doc says {doc_scale}, decoded {scale}",
     )
 
 
 def verify_factory_backup(root: Path, backup_path: Path, report: Report) -> None:
+    store_src = (root / STORE_RS).read_text(encoding="utf-8")
     name_src = (root / NAME_RS).read_text(encoding="utf-8")
     max_name = _extract_int_const(name_src, "MAX_NAME")
 
@@ -386,35 +501,43 @@ def verify_factory_backup(root: Path, backup_path: Path, report: Report) -> None
         synths = [n for n in names if n.endswith(".ns4y")]
 
     banks_seen = sorted({p.split("/")[1] for p in progs if len(p.split("/")) >= 3})
+    m = _doc_match(
+        store_src,
+        r"populates (\d+) banks \(`(Bank \w)`\.\.`(Bank \w)`, (\d+) programs each = (\d+)",
+    )
+    n_banks, first, last, each, total = int(m[1]), m[2], m[3], int(m[4]), int(m[5])
+    per_bank = [sum(1 for p in progs if p.split("/")[1] == b) for b in banks_seen]
     ok_banks = (
-        len(progs) <= 512
-        and len(banks_seen) <= 8
-        and all(sum(1 for p in progs if p.split("/")[1] == b) <= 64 for b in banks_seen)
+        len(banks_seen) == n_banks
+        and banks_seen[:1] == [first]
+        and banks_seen[-1:] == [last]
+        and per_bank == [each] * n_banks
+        and len(progs) == total
+        and n_banks <= _extract_int_const(store_src, "BANKS")
+        and each <= _extract_int_const(store_src, "PER_BANK")
     )
     report.add(
         "backup.program_banks",
         "PASS" if ok_banks else "FAIL",
-        f"{len(progs)} .ns4p across {len(banks_seen)} populated banks "
-        f"({banks_seen[0]}..{banks_seen[-1]})",
+        f"{len(progs)} .ns4p in banks {banks_seen} ({per_bank}); doc says "
+        f"{n_banks} banks {first}..{last}, {each} each, {total}",
     )
 
-    max_p = max((len(Path(n).stem) for n in progs), default=0)
-    max_o = max((len(Path(n).stem) for n in organs), default=0)
-    max_n = max((len(Path(n).stem) for n in pianos), default=0)
-    max_y = max((len(Path(n).stem) for n in synths), default=0)
-    if max(max_p, max_o, max_n, max_y) > max_name:
+    lens = {
+        ext: max((len(Path(n).stem) for n in found), default=0)
+        for ext, found in (("ns4p", progs), ("ns4n", pianos), ("ns4y", synths), ("ns4o", organs))
+    }
+    cited = {e: int(v) for e, v in re.findall(r"`\.(ns4\w)` = (\d+)", _doc_text(name_src))}
+    if cited != lens:
+        report.add("backup.max_name_len", "FAIL", f"doc says {cited}, factory stems are {lens}")
+    elif max(lens.values()) > max_name:
         report.add(
             "backup.max_name_len",
             "DIVERGENCE",
-            f"MAX_NAME={max_name} vs factory stem max lens: "
-            f".ns4p={max_p}, .ns4o={max_o}, .ns4n={max_n}, .ns4y={max_y}",
+            f"MAX_NAME={max_name} vs factory stem max lengths {lens}",
         )
     else:
-        report.add(
-            "backup.max_name_len",
-            "PASS",
-            f"MAX_NAME={max_name} covers all factory stems ({max_p}/{max_o}/{max_n}/{max_y})",
-        )
+        report.add("backup.max_name_len", "PASS", f"MAX_NAME={max_name} covers {lens}")
 
 
 def run_verification(
@@ -428,11 +551,13 @@ def run_verification(
     if fw_path is not None:
         verify_firmware_bin(root, fw_path, report)
     else:
-        report.add("firmware.bank0_CODE", "SKIP", "no --fw or NS4_FW_BIN supplied")
+        report.add("firmware.bank0_CODE", "SKIP", f"no --fw, NS4_FW_BIN or {DEFAULT_FW}")
     if backup_path is not None:
         verify_factory_backup(root, backup_path, report)
     else:
-        report.add("backup.factory_ns4b", "SKIP", "no --backup or NS4_FACTORY_BACKUP supplied")
+        report.add(
+            "backup.factory_ns4b", "SKIP", "no --backup, NS4_FACTORY_BACKUP or .reference backup"
+        )
     return report
 
 
@@ -449,25 +574,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: CSV file not found: {csv_path}", file=sys.stderr)
         return 2
 
-    fw_path = args.fw
-    if fw_path is not None:
-        if not fw_path.is_file():
-            print(f"ERROR: firmware file not found: {fw_path}", file=sys.stderr)
-            return 2
-    else:
-        env_fw = os.environ.get("NS4_FW_BIN")
-        if env_fw and Path(env_fw).is_file():
-            fw_path = Path(env_fw)
-
-    backup_path = args.backup
-    if backup_path is not None:
-        if not backup_path.is_file():
-            print(f"ERROR: backup file not found: {backup_path}", file=sys.stderr)
-            return 2
-    else:
-        env_bk = os.environ.get("NS4_FACTORY_BACKUP")
-        if env_bk and Path(env_bk).is_file():
-            backup_path = Path(env_bk)
+    paths: list[Path | None] = []
+    for label, explicit, env, default in (
+        ("firmware", args.fw, "NS4_FW_BIN", DEFAULT_FW),
+        ("backup", args.backup, "NS4_FACTORY_BACKUP", DEFAULT_BACKUP),
+    ):
+        if explicit is not None:
+            if not explicit.is_file():
+                print(f"ERROR: {label} file not found: {explicit}", file=sys.stderr)
+                return 2
+            paths.append(explicit)
+            continue
+        path = Path(os.environ.get(env) or args.root / default)
+        paths.append(path if path.is_file() else None)
+    fw_path, backup_path = paths
 
     report = run_verification(args.root, csv_path, fw_path, backup_path)
     for r in report.results:
@@ -476,6 +596,9 @@ def main(argv: list[str] | None = None) -> int:
         f"Summary: {report.passed()} PASS, {report.divergences()} DIVERGENCE, "
         f"{report.skipped()} SKIP, {report.failed()} FAIL"
     )
+    if report.skipped() and os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1":
+        print("ERROR: NS4_REQUIRE_IMAGES=1 and a check was skipped", file=sys.stderr)
+        return 1
     return 1 if report.failed() > 0 else 0
 
 

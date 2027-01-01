@@ -4,8 +4,7 @@
 ///
 /// ASSUMED: 16 characters, the usual Clavia name length; the manual shows no limit.
 /// DIVERGENCE (factory `.ns4b` RevK v1.66, checked by `tools/verify_gui_panel_provenance.py`):
-/// max file stem lengths are `.ns4p` = 17 (`The Long Dark Whl`), `.ns4n` = 17 (`Room Felt
-/// Upright`), `.ns4y` = 18 (`Encoded Signals Ld`, `Cinematic Sine Pad`), `.ns4o` = 16.
+/// max file stem lengths are `.ns4p` = 17, `.ns4n` = 17, `.ns4y` = 18, `.ns4o` = 16.
 pub const MAX_NAME: usize = 16;
 
 /// Program categories offered by the Cat soft button, full names in firmware order.
