@@ -1,5 +1,7 @@
 # Ablation of the firmware WAVE bank (D127) against the PNO core 2 voice window of the LLE
 
+**Later result:** on the full machine the bank is much closer in colour than the placeholder ([section below](#full-machine-2027-01-01)); sections 1 to 6 are the window comparison of 2026-12-17.
+
 - **Checked:** 2026-12-17 (base `main` @ `b44122530`, OS v1.66, includes D317 P-block words).
 - **Sources (local, never committed):** `Update Nord Stage 4 OS v1.66.exe` (the `NS4_WAVE_TABLES` image), `target/fw_unpacked/bank0_{CODE,SRAM}.bin`, `target/oled/eeprom.bin`, `target/PNO/core2_sram.bin`, `Nord Stage 4 Factory Restore RevK v1.66.ns4b`, the 10 factory programs under `factory_programs/Program`, `ns4` and `sharc-live` built from this checkout. Tools: `tools/arm_dsp_live.py --capture-tap`, `tools/lle_band_compare.py`, new `tools/wave_bank_ablation.py` (tests: `tools/tests/test_wave_bank_ablation.py`). Background: D127, D303, D317, [treble-and-wavetable-lle](treble-and-wavetable-lle.md), [wave-lle-p-words](wave-lle-p-words.md), [wavetable-window-scale](wavetable-window-scale.md), [firmware-flag-audit](firmware-flag-audit.md) row `synth_wave_bank`. Method and format follow the `--synth-osc-env-morph` ablation (PR 926, `docs/research/synth-osc-env-morph-ablation.md` once merged).
 - **Question:** against the LLE, is the native render with the firmware WAVE bank (the flip candidate) closer than with the 64-table placeholder (today's default when `NS4_WAVE_TABLES` is unset), per program and in total, and does the evidence support flipping? Nothing was flipped.
@@ -106,23 +108,24 @@ What would change the recommendation: the wave id to table map confirmed against
 
 ## Full machine, 2027-01-01
 
-The comparison above read one oscillator window of PNO core 2 with assumed P words. Here the 13 factory programs with a WAVE layer are compared at the output of the full-machine LLE, the native engine with the firmware bank (`NS4_WAVE_TABLES`) and with `--no-synth-wave-bank`, against the same LLE renders (note 60, velocity 100, `main`; [data/wave-bank-full-machine.csv](data/wave-bank-full-machine.csv), `EMPIRICAL`, one run). Gaps in dB.
+The comparison above read one oscillator window of PNO core 2 with assumed P words. Here the 14 factory programs that play a WAVE layer are compared (13 store one; `70s CP Strings` plays it through the loader rule `default_layer_a`, [silent-programs](silent-programs.md)) at the output of the full-machine LLE, the native engine with the firmware bank (`NS4_WAVE_TABLES`) and with `--no-synth-wave-bank`, against the same LLE renders (note 60, velocity 100, `main`; [data/wave-bank-full-machine.csv](data/wave-bank-full-machine.csv), `EMPIRICAL`, one run). Gaps in dB.
 
 | Metric | Median, placeholder / bank | Mean, placeholder / bank | Closer / further by over 0.5 dB |
 |---|---|---|---|
-| Colour, effects off | 5.2 / 4.5 | 8.1 / 4.9 | 6 / 1 |
-| Colour, effects on | 3.9 / 3.7 | 6.8 / 3.7 | 6 / 0 |
-| Mid band | 2.5 / 1.9 | 4.7 / 2.9 | 5 / 1 |
-| High band | 2.7 / 2.7 | 4.9 / 3.7 | 1 / 5 |
-| Width | 2.4 / 3.0 | 3.7 / 5.0 | 0 / 4 |
+| Colour, effects off | 5.6 / 4.5 | 8.1 / 5.4 | 6 / 2 |
+| Colour, effects on | 4.3 / 3.8 | 7.1 / 4.4 | 6 / 1 |
+| Mid band | 2.6 / 2.5 | 4.5 / 3.0 | 5 / 2 |
+| High band | 2.7 / 2.8 | 5.5 / 4.9 | 1 / 6 |
+| Width | 2.1 / 3.0 | 3.6 / 4.9 | 0 / 5 |
 
-So the bank, the default whenever the OS update file is there (D127, D1259a), is the right default: `Dreamy Syn Tines` goes from 22.4 to 4.7 dB of colour, `90s Organ` from 19.4 to 7.5, `Broken Chip` from 15.4 to 7.9. Not matched: the high band and the stereo width get further on 5 and 4 programs, not traced.
+Four programs (`B3 Praise Split`, `Clav LFO Wah Whl`, `Calling Whl`, `Marimba Pad Whl`) read the same in both arms apart from 0.1 dB of width at most, so 10 programs test the bank.
+
+So the bank, the default whenever the OS update file is there (D127, D1259a), is the right default: `Dreamy Syn Tines` goes from 22.4 to 4.7 dB of colour, `90s Organ` from 19.4 to 7.5, `Broken Chip` from 15.4 to 7.9. Not matched, not traced: `70s CP Strings` is further with the bank (colour 8.8 to 12.7 dB, effects off), and the high band and the stereo width get further on 6 and 5 programs.
 
 ```bash
 export NS4_WAVE_TABLES=OS-UPDATE-FILE
-uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --only-file 13.txt
+uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --only-file 14.txt   # the programs of data/wave-bank-full-machine.csv
 target/release/lle_census_native BK.ns4b W2 --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 \
-  --only-file 13.txt --no-synth-wave-bank   # then copy W/lle and W/oracle.stamp into W2
+  --only-file 14.txt --no-synth-wave-bank   # then copy W/lle and W/oracle.stamp into W2
 uv run python tools/lle_census_metrics.py measure --work W2 --out X.csv
 ```
-
