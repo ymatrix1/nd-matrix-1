@@ -51,8 +51,8 @@ const B_KEY_UP: usize = 0x2B8;
 /// Record byte `0x05`: the largest note position a key-up record serves (`key_up.rs`).
 const LIMIT_FIELD: usize = 0x05;
 const COUNTS: usize = 0x648;
-const RECORDS: usize = 0x75E;
-const RECORD_LEN: usize = 0x76;
+pub(super) const RECORDS: usize = 0x75E;
+pub(super) const RECORD_LEN: usize = 0x76;
 const LEVEL_FIELD: usize = super::velocity_curve::RECORD_LEVEL_OFFSET;
 const THRESHOLD_FIELD: usize = 0x74;
 const POSITION_MAX: u16 = 249;

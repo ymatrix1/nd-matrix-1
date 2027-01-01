@@ -35,7 +35,10 @@ pub(super) fn decay_per_sample(f17: f32, sample_rate: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::npno_level::{test_image, RECORDS, RECORD_LEN};
+    use super::super::{NpnoSound, PianoSampleZone, PianoVoice};
     use super::*;
+    use std::sync::Arc;
 
     /// `d = (1 - F17) * 2^24` the ARM wrote: `(sound, [(note, velocity, d)])`.
     type Runs = &'static [(u8, u8, u32)];
@@ -145,6 +148,118 @@ mod tests {
         assert_eq!(piano.key_up_f17(None, 0, 60), legacy);
         piano.firmware_key_up_rate = true;
         assert_eq!(piano.key_up_f17(None, 0, 60), legacy);
+    }
+
+    /// Key-up stroke decay words of the synthetic sound, by entry: all unlike the constant's.
+    fn entry_word(entry: u32) -> u32 {
+        0x80_0000 - 100 * (entry + 1)
+    }
+
+    /// Note 60 on root 60 with a note stroke and a key-up stroke whose table holds
+    /// [`entry_word`]; no vendor data.
+    fn sound_with_key_up_rates() -> NpnoSound {
+        let mut image = test_image(60, &[(0, 0, 0), (2, -5, 0)], 0);
+        for record in 0..2 {
+            for entry in 0..14 {
+                let at = RECORDS + RECORD_LEN * record + 0x36 + 4 * entry;
+                image[at..at + 4].copy_from_slice(&entry_word(entry as u32).to_be_bytes());
+            }
+        }
+        let model = NpnoLevel::parse(&image).expect("level model");
+        let mut sound = NpnoSound::new_synthetic("s", 60, &[0.2; 4800], 48_000.0);
+        sound.strokes = vec![sound.strokes[0].clone(); 2];
+        // a release zone, so that the engine starts a key-up voice at all
+        sound.zones.push(PianoSampleZone {
+            key_low: 0,
+            key_high: 127,
+            vel_low: 1,
+            vel_high: 127,
+            root_key: 60,
+            tune_cents: 0,
+            trigger_release: true,
+            damper_down: false,
+            stroke_idx: 1,
+        });
+        sound.firmware_level = Some(Arc::new(model));
+        sound
+    }
+
+    /// The key-up voice after a note of `sound_with_key_up_rates`.
+    fn key_up_voice(sound: &Arc<NpnoSound>, switch: bool, slew: bool) -> PianoVoice {
+        let mut piano = PianoLayer::new(48_000.0);
+        piano.set_sound(Some(sound.clone()));
+        piano.firmware_key_up_rate = switch;
+        piano.firmware_slew = slew;
+        piano.note_on(60, 100);
+        piano.note_off(60);
+        *piano
+            .voices
+            .iter()
+            .find(|v| v.active && v.is_release_sample)
+            .expect("key-up voice")
+    }
+
+    /// Note 60 on root 60 reads entry 1.
+    fn stroke_f17() -> f32 {
+        entry_word(1) as f32 / Q23
+    }
+
+    #[test]
+    fn the_switch_gives_the_word_of_the_stroke() {
+        let sound = sound_with_key_up_rates();
+        let model = sound.firmware_level.as_deref();
+        let mut piano = PianoLayer::new(48_000.0);
+        assert_eq!(
+            piano.key_up_f17(model, 1, 60),
+            slew_voice::legacy_key_up_f17()
+        );
+        piano.firmware_key_up_rate = true;
+        assert_eq!(piano.key_up_f17(model, 1, 60), stroke_f17());
+        assert_ne!(stroke_f17(), slew_voice::legacy_key_up_f17());
+    }
+
+    #[test]
+    fn the_engine_key_up_voice_decays_by_the_stroke_word_under_the_switch() {
+        let sound = Arc::new(sound_with_key_up_rates());
+        for (switch, f17) in [
+            (false, slew_voice::legacy_key_up_f17()),
+            (true, stroke_f17()),
+        ] {
+            let voice = key_up_voice(&sound, switch, false);
+            assert!(!voice.slew.is_active());
+            assert_eq!(
+                voice.record_key_up,
+                decay_per_sample(f17, 48_000.0),
+                "{switch}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_slewed_key_up_voice_runs_the_stroke_word_under_the_switch() {
+        let sound = Arc::new(sound_with_key_up_rates());
+        let fall = |switch| {
+            let mut slew = key_up_voice(&sound, switch, true).slew;
+            assert!(slew.is_active());
+            let first = slew.tick().0;
+            let mut last = first;
+            for _ in 0..4_800 {
+                last = slew.tick().0;
+            }
+            last / first
+        };
+        // 0.1 s: exp(-0.1 / tau), tau 1.9 s for the stroke's word and 0.24 s for the constant
+        for (switch, f17) in [
+            (false, slew_voice::legacy_key_up_f17()),
+            (true, stroke_f17()),
+        ] {
+            let want = (-0.1 / slew_voice::key_up_tau_s(f17)).exp();
+            assert!(
+                (fall(switch) - want).abs() < 0.01,
+                "{switch}: {}",
+                fall(switch)
+            );
+        }
     }
 
     /// Returns early without the factory bank (D20).

@@ -42,6 +42,8 @@ Programs more than 1 dB further in at least one span: slew 41, release time 34, 
 | Release time | `24 Frames J3` 3.7 to 13.2, `Chamber Upright` 3.9 to 10.9, `Felt Soft Str` 4.1 to 8.9, `Unstable CP` 5.2 to 9.7, `Velvet Strings` 15.9 to 20.3, `Piano Room` 5.6 to 9.8, `Live CP Grand` 3.5 to 7.6 |
 | Shaped release | `Shiny Synth Keys` 11.2 to 15.3, `Simple Tune` 3.5 to 4.7, `Dark Matter Mk I` 13.3 to 14.3 |
 
+Per program gaps (derived numbers only): [data/piano-release-slew-lle.json](data/piano-release-slew-lle.json). Every count, median and program list of this note comes from it: `python tools/lle_piano_release_gaps.py docs/research/data/piano-release-slew-lle.json` (the per span figures, the paired comparisons of s3 and the programs further in at least one span).
+
 ## 3. The key-up rate word
 
 The default plays every key-up sample with `F17 = 0x3F7FF38E`, the word of one Velvet Grand capture (D226). The ARM writes the word of the **key-up stroke's own table**, indexed by the sounding key, as at note-on.
@@ -105,6 +107,7 @@ cargo build --release -p nord-core --bin ns4 -p nord-tools --bin lle_engine_run 
 # piano.txt: every `Program/<bank>/<name>.ns4p` whose engines include `piano` in the census index
 uv run python tools/lle_piano_release.py --bin target/release --lle-dir DIR --backup BK.ns4b \
     --entries piano.txt --work W --json release.json --jobs 3 --mixed --ablate pianosolo
+python tools/lle_piano_release_gaps.py release.json --write docs/research/data/piano-release-slew-lle.json
 uv run --with unicorn --with capstone python tools/arm_piano_keyup.py \
     target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --cache target/keydown.snap \
     --ns4b "<backup>.ns4b" --npno "Piano/Electric/EP1 Deep Timbre Lrg 6.1.npno" --scenario plain
