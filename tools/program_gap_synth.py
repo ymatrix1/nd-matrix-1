@@ -60,8 +60,9 @@ def _rule(key: str, status: str, label: str, ref: str, test, optin: str = "") ->
 SYNTH_RULES = (
     # Oscillator
     _rule(
-        "synth.osc.wavetable", N, "WAVE oscillator: synthetic table bank", "synth/render.rs",
-        lambda s: mode(s, "Wavetable"), "synth_wave_bank",
+        "synth.osc.wavetable", N, "WAVE oscillator without an OS update file: synthetic table bank",
+        "docs/research/wave-bank-ablation.md", lambda s: mode(s, "Wavetable"),
+        "synth_wave_bank (on with an OS file)",
     ),
     _rule(
         "synth.osc.fm", A, "FM oscillator: default firmware voice, level and x assumed",

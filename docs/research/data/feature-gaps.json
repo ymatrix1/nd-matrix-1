@@ -281,9 +281,9 @@
    "status": "unmodelled",
    "programs": 12,
    "uses": 14,
-   "label": "WAVE oscillator: synthetic table bank",
-   "optin": "synth_wave_bank",
-   "ref": "synth/render.rs"
+   "label": "WAVE oscillator without an OS update file: synthetic table bank",
+   "optin": "synth_wave_bank (on with an OS file)",
+   "ref": "docs/research/wave-bank-ablation.md"
   },
   {
    "key": "synth.sample.dynamics",
