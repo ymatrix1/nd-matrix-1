@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: deferred
 created_at: 2026-11-29T05:42:55Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-31T00:00:00Z
 parent: ns4-4f1r
 ---
 
@@ -32,3 +32,5 @@ parent: ns4-4f1r
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: hardware or recording. CLKIN, CCLK and peripheral timing.
+
+2026-12-31: `U4` `ADSP-21571 KSWZ-4` and `U3` `ADSP-21489 KSWZ-4B` markings read; no frequency readable ([mainboard-photo-analysis](../docs/research/mainboard-photo-analysis.md)). A speed grade is not a measured clock. Both boxes stay open.
