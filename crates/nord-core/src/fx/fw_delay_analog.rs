@@ -190,7 +190,7 @@ mod tests {
         let energy = |v: &[f32]| v[4800..].iter().map(|s| f64::from(s * s)).sum::<f64>();
         let digital = render(false, true);
         assert!(energy(&new) < 0.3 * energy(&digital));
-        assert!(!LayerFxChain::new(48_000.0).firmware_fx.delay_analog_fw);
+        assert!(LayerFxChain::new(48_000.0).firmware_fx.delay_analog_fw);
     }
 
     #[test]

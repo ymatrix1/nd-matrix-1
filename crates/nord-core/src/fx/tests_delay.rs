@@ -11,6 +11,8 @@ fn test_delay_ping_pong_and_analog_pitch_slew() {
     for (firmware, leak) in [(true, 0.05f32), (false, 1e-4)] {
         let mut fx = LayerFxChain::new(48_000.0);
         fx.firmware_fx.delay_fb_filter = firmware;
+        // the line stage runs the firmware all-passes too, so the engine filter case is without it
+        fx.firmware_fx.delay_line = firmware;
         // the tap windows are in samples, without the EQ rate converter's latency
         fx.firmware_fx.eq_comp_rate = false;
         fx.reverb_model = ReverbModel::Off;
@@ -51,6 +53,8 @@ fn test_delay_ping_pong_and_analog_pitch_slew() {
     analog.reverb_model = ReverbModel::Off;
     analog.delay_enabled = true;
     analog.delay_analog = true;
+    // the engine slew of `--legacy-delay-analog`
+    analog.firmware_fx.delay_analog_fw = false;
     analog.delay_time_ms = 50.0;
     analog.snap_delay_time(120.0);
     analog.delay_mix = 0.8;

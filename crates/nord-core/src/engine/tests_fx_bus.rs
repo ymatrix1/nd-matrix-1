@@ -71,6 +71,9 @@ fn a_still_organ_fader_is_applied_once() {
         let mut e = organ(scaled);
         e.layer_levels[0] = MorphParameter::new(0.5);
         e.fx_chains[0].bypass = bypass;
+        // the delay line stage has a floor and 16 bit storage in absolute level, so with it the
+        // bus scale is not a pure gain
+        e.fx_chains[0].firmware_fx.delay_line = false;
         (0..8_000)
             .map(|_| e.render_frame_multi()[0])
             .collect::<Vec<_>>()

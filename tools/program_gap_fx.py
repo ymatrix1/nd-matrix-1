@@ -64,14 +64,6 @@ FX_RULES = (
     ),
     # Compressor
     # Delay
-    _rule(
-        "fx.delay.line", A, "Delay line (every delay): engine storage and level", "fx/delay.rs",
-        _delay, "delay_line",
-    ),
-    _rule(
-        "fx.delay.analog", A, "Delay Analog: engine tanh and slew", "docs/decisions/D1177",
-        lambda f: _delay(f) and f["delay_mode"] & 2 != 0, "delay_analog_fw",
-    ),
     # Reverb
     Rule(
         "fx.piano_fx1_place", A, "Piano insert effects hear about 9 dB under the firmware level",
@@ -80,10 +72,9 @@ FX_RULES = (
         "piano_fx1_front",
     ),
     Rule(
-        "fx.delay.ping_pong", A, "Ping pong on organ units and Analog delay: engine matrix",
+        "fx.delay.ping_pong", A, "Ping pong on organ units: engine matrix",
         "fx/delay.rs",
-        lambda c: _delay(c["f"]) and c["f"]["delay_mode"] & 1 != 0
-        and (c["f"]["delay_mode"] & 2 != 0 or c["kind"] == "organ"),
+        lambda c: _delay(c["f"]) and c["f"]["delay_mode"] & 1 != 0 and c["kind"] == "organ",
         "delay_ping_pong_analog",
     ),
     Rule(

@@ -1,6 +1,6 @@
 ### D2119. The firmware Analog delay stays opt-in; its ping-pong takes the firmware matrix
 
-- **Status:** accepted
+- **Status:** superseded by [D2150](D2150-delay-line-and-analog-mode-defaults.md) (the default); the ping-pong part stands
 - **Decided by:** agent, applying the conditions of [D2026](D2026-standing-approval-for-firmware-proven-sound-changes.md) after the review of pull request 2119.
 - **Context:** [D1177](D1177-delay-analog-mode-from-firmware-words.md) kept `--fx-delay-analog` opt-in. [D1314a](D1314a-every-verified-switch-is-the-default.md) kept the ping-pong matrix off the Analog delay, because the engine's `tanh` drive had no known place in the crossed loop.
 - **Decision:** `FirmwareFx::delay_analog_fw` stays off by default. With it, an Analog ping-pong delay takes the firmware send matrix (organ units do not). The default render does not change.

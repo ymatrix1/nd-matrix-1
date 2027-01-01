@@ -15,7 +15,7 @@ struct Flip {
 const PING_PONG_OPT_IN: &str = "--fx-delay-ping-pong";
 
 /// ASSUMED: project-defined spellings, see `PING_PONG_OPT_IN`.
-const FLIPS: [Flip; 8] = [
+const FLIPS: [Flip; 10] = [
     Flip {
         opt_in: "--fx-delay-fb-filter",
         opt_out: "--legacy-delay-fb-filter",
@@ -55,6 +55,17 @@ const FLIPS: [Flip; 8] = [
         opt_in: "--fx-spring-color",
         opt_out: "--legacy-spring-color",
         field: |f| &mut f.spring_color,
+    },
+    // D2150: the delay line stage and the firmware Analog mode.
+    Flip {
+        opt_in: "--fx-delay-line",
+        opt_out: "--legacy-delay-line",
+        field: |f| &mut f.delay_line,
+    },
+    Flip {
+        opt_in: "--fx-delay-analog",
+        opt_out: "--legacy-delay-analog",
+        field: |f| &mut f.delay_analog_fw,
     },
 ];
 

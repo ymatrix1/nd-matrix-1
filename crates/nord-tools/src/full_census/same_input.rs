@@ -25,7 +25,7 @@ pub const FX_SWITCHES: [&str; 34] = [
     "no_chorus_ext40",
     "no_delay_fb_filter",
     "no_reverb_ring_words",
-    "delay_line",
+    "no_delay_line",
     "delay_fb_type_words",
     "no_delay_ping_pong",
     "no_delay_loop_latency",
@@ -39,7 +39,7 @@ pub const FX_SWITCHES: [&str; 34] = [
     "no_eq_word_laws",
     "eq_synth_words",
     "no_compressor_call_rate",
-    "delay_analog_fw",
+    "no_delay_analog_fw",
     "no_spring_color",
     "no_mod1_clock",
     "no_mod_call_rate",
@@ -81,6 +81,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             }
             "delay_fb_space" => continue,
             "delay_fb_ens" => continue,
+            "delay_line" | "delay_analog_fw" => continue,
 
             "mod1_unit_calls" => &mut fx.mod1_unit_calls,
             "compressor_first" => &mut fx.compressor_first,
@@ -101,7 +102,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 fx.delay_fb_filter = false;
                 continue;
             }
-            "delay_line" => &mut fx.delay_line,
+            "no_delay_line" => {
+                fx.delay_line = false;
+                continue;
+            }
             "delay_fb_type_words" => &mut fx.delay_fb_type_words,
             "delay_bus_scale" => &mut fx.delay_bus_scale,
             "delay_ping_pong_analog" => &mut fx.delay_ping_pong_analog,
@@ -178,7 +182,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 continue;
             }
             "eq_synth_words" => &mut fx.eq_synth_words,
-            "delay_analog_fw" => &mut fx.delay_analog_fw,
+            "no_delay_analog_fw" => {
+                fx.delay_analog_fw = false;
+                continue;
+            }
             "no_spring_color" => {
                 fx.spring_color = false;
                 continue;
@@ -256,6 +263,8 @@ mod tests {
     fn a_switch_that_needs_a_key_press_is_refused() {
         assert!(fx_with("pump_clock_kbd_restart").is_err());
         assert!(fx_with("pump_clock_law").is_ok());
+        let off = fx_with("no_delay_line,no_delay_analog_fw").unwrap();
+        assert!(!off.delay_line && !off.delay_analog_fw);
         assert!(
             fx_with("reverb_piano_routine")
                 .unwrap()
@@ -332,7 +341,7 @@ mod tests {
 
     #[test]
     fn the_names_of_switches_that_are_now_on_by_default_still_parse() {
-        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color,mod1_clock,delay_loop_latency,delay_loop_latency_units,mod2_fw_rate";
+        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color,mod1_clock,delay_loop_latency,delay_loop_latency_units,mod2_fw_rate,delay_line,delay_analog_fw";
         assert_eq!(fx_with(old).unwrap(), FirmwareFx::DEFAULT);
     }
 

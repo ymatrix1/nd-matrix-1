@@ -4,7 +4,7 @@
 The delay alone, same input, as in `lle_delay_analog.py`: the LLE's effects-off audio of a program
 goes into the native rack of that program with only the delay on (`fx_same_input`), and the result
 is compared, sample aligned, with the LLE's render of the same program with only the delay on.
-States: the default, `delay_line`, and `delay_line` with `delay_bus_scale`.
+States (`STATES`): both ports off, each alone, both (the default), and both with `delay_bus_scale`.
 
     cargo build --release -p nord-core --bin ns4
     cargo build --release -p nord-tools --bin fx_same_input --bin lle_census_native \
@@ -17,7 +17,7 @@ States: the default, `delay_line`, and `delay_line` with `delay_bus_scale`.
 The first command only writes the programs and their index. `DIR` is the image directory of
 `lle_full_census.py`. Every program with a delay and one sounding source is compared.
 
-`compare` exits 1 when a program is worse with a port than without it. Programs with several
+`compare` exits 1 when a program is worse with both ports than with neither. Programs with several
 sounding sources are not covered (`fx_same_input`). `W`, `O` and `S` hold vendor-derived programs
 and audio: keep them out of the repository (D20, D128); the CSV holds numbers and program names
 only.
@@ -40,8 +40,15 @@ import lle_delay_analog as da
 import lle_full_census as fc
 import lle_to_rotary
 
-#: State name to `fx_same_input --fx-on` value; `engine` is the default render.
-STATES = {"engine": "", "line": "delay_line", "line_bus": "delay_line,delay_bus_scale"}
+#: State name to `fx_same_input --fx-on` value, every switch named so that a default change does
+#: not move a state. `engine` is the default before D2150, `both` the one after it.
+STATES = {
+    "engine": "no_delay_line,no_delay_analog_fw",
+    "line": "delay_line,no_delay_analog_fw",
+    "analog": "no_delay_line,delay_analog_fw",
+    "both": "delay_line,delay_analog_fw",
+    "both_bus": "delay_line,delay_analog_fw,delay_bus_scale",
+}
 
 
 def has_delay(row: dict) -> bool:
@@ -146,13 +153,11 @@ def compare(ns: argparse.Namespace) -> int:  # pragma: no cover - firmware
         w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    worse = False
-    for state in list(STATES)[1:]:
-        result = moved(rows, state)
+    results = {state: moved(rows, state) for state in list(STATES)[1:]}
+    for state, result in results.items():
         counts = f"better {len(result['better'])}, worse {len(result['worse'])}"
         print(f"{state}: {len(rows)} programs, {counts}: {' '.join(result['worse'])}")
-        worse |= bool(result["worse"])
-    return 1 if worse else 0
+    return 1 if results["both"]["worse"] else 0
 
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - firmware

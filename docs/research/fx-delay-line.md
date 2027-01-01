@@ -64,38 +64,41 @@ Added 2026-12-23. `python tools/fx_delay_level.py synth|organ <core 1 image>` ca
 
 ## 6. Against the LLE, the delay alone on the same input
 
-Added 2026-12-31, OS v1.66. `tools/lle_delay_line.py`: the method of [fx-delay-analog](fx-delay-analog.md) s5 on every factory program with a delay and one sounding source (54). Numbers: [fx-delay-line-lle.csv](data/fx-delay-line-lle.csv). Every number is **EMPIRICAL**.
+Added 2026-12-31, OS v1.66; states renamed and rerun 2027-01-01. `tools/lle_delay_line.py`: the method of [fx-delay-analog](fx-delay-analog.md) s5 on every factory program with a delay and one sounding source (54). Numbers: [fx-delay-line-lle.csv](data/fx-delay-line-lle.csv). Every number is **EMPIRICAL**.
 
-| State | Residual, median dB | Closer / farther than the engine (0.5 dB) | Tail gap, median abs dB |
+| State | Residual, median dB | Closer / farther than neither port (0.5 dB) | Tail gap, median abs dB |
 |---|---:|---|---:|
-| Default | -21.3 | | 0.3 |
-| `delay_line` | -22.2 | 14 / 1 | 0.2 |
-| `delay_line` with `delay_bus_scale` | -22.15 | 13 / 1 | 0.2 |
+| `engine` (neither, the old default) | -21.7 | | 0.3 |
+| `line` | -22.45 | 14 / 1 | 0.2 |
+| `analog` | -24.75 | 10 / 0 | 0.25 |
+| `both` (the default, [D2150](../decisions/D2150-delay-line-and-analog-mode-defaults.md)) | -25.0 | 23 / 0 | 0.1 |
+| `both_bus` (`both` with `delay_bus_scale`) | -25.0 | 23 / 0 | 0.1 |
 
-- Largest gains: `Concert Grand` -18.8 to -28.7 dB, `Chamber Upright` -17.9 to -24.7, `Live CP Grand` -13.8 to -19.0.
-- The bus scale moves no residual by more than 0.2 dB.
-- `Flammable AT`, the one farther program (-31.5 to -30.8 dB), has an Analog delay. The stage sits there on the engine's `tanh` model. With the firmware Analog model (`delay_analog_fw`) it is -34.3 dB, and -34.7 dB with `delay_line` too (one-off run of the same files).
-- `Widthh` has one gap larger: tail 2.4 to 3.6 dB, with a better residual (-0.8 to -0.3 dB is within 0.5 dB). Its native rack differs from the LLE with the delay off ([fx-delay-analog](fx-delay-analog.md) s5).
-- The same run reproduces the Analog residuals of [fx-delay-analog-lle.csv](data/fx-delay-analog-lle.csv) within 0.3 dB on 19 of 20 programs. `Rotor Clav` (To Rotary) reads -28.1 dB on the firmware routing against the CSV's rotary routing.
+- Largest gains of the line stage: `Concert Grand` -18.8 to -28.7 dB, `Chamber Upright` -17.9 to -24.7, `Live CP Grand` -13.8 to -19.0. Of the Analog model: `Resonant Peaks` -8.3 to -27.6.
+- The bus scale moves no residual of `both` by more than 0.2 dB.
+- The line stage alone is farther on `Flammable AT` (-31.5 to -30.8 dB, an Analog delay) and, at the threshold, on `Widthh` (-0.8 to -0.3 dB, tail gap 2.4 to 3.6 dB). With both ports they read -34.7 and -1.7 dB.
+- Still a little farther under `both`, inside 0.5 dB: `Clean Marimba AT` (2.0 to 2.4 dB, a delay feedback effect, [fx-delay-analog](fx-delay-analog.md) s5). Two other gaps grow by 0.5 dB or more: `Vintage Vox J3` tail -14.0 to -15.1 dB (its feedback effect, same note) and `Short Chords` tail 0.2 to 0.7 dB with a better residual (-31.4 to -34.0 dB).
+- `compare` exits 1 only when `both` is farther than `engine` on a program.
+- `Rotor Clav` is a To Rotary program, rendered here on the firmware routing (both programs have the amp off): its Analog reading is -28.1 dB, against -21.9 dB on the rotary routing of [fx-delay-analog-lle.csv](data/fx-delay-analog-lle.csv). The other 19 Analog programs read within 0.3 dB of that CSV.
 
 ### D2026
 
-The switch stays opt-in ([D2150](../decisions/D2150-delay-line-and-organ-ping-pong-stay-opt-in.md)):
-
 | Condition | State |
 |---|---|
-| Algorithm and mapping `VERIFIED` | yes (s2, s5) |
-| No `ASSUMED` part | **no**: the engine sample is taken as the FX bus sample, or scaled by factors that assume the native voice level is the firmware's ([fx-delay-bus-and-colour](fx-delay-bus-and-colour.md) s2). The stage's ratio has a floor and a cap in absolute level. A measured small effect is not that proof ([D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md)) |
-| Nothing worse | `Flammable AT` is farther while the Analog model is opt-in |
-| `render_hash`, sweep, guard | not run: no default change |
+| Algorithm and mapping `VERIFIED` | yes (s2, s5; [fx-delay-analog](fx-delay-analog.md)) |
+| `ASSUMED` part | the engine sample as the FX bus sample: **approved by the owner** (D2150) |
+| LLE proof, committed | `tools/lle_delay_line.py` |
+| Opt-out | `--legacy-delay-line`, `--legacy-delay-analog` |
+| Nothing worse | no program farther by more than 0.5 dB with both |
+| `render_hash`, sweep, guard | `render_hash` unchanged; 144 of 384 renders change, none by 1 dB RMS (largest +0.84 dB, `Lush 12db Pad`), no NaN, silence or new clipping; 17 clip guard **not run** |
 
-The owner can approve the assumed scale; the flip then goes with the Analog model or after it.
+Programs with several sounding sources are not compared.
 
-**Ping-pong on organ units** (`delay_ping_pong_analog`) also stays opt-in. No factory program has a ping-pong delay on a sounding organ layer, and the ARM capture leaves the organ unit's send matrix straight ([fx-delay-feedback-words](fx-delay-feedback-words.md) s3), so there is nothing to prove the crossed matrix against. On Analog delays the matrix comes with `delay_analog_fw` ([D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md)).
+**Ping-pong on organ units** (`delay_ping_pong_analog`) stays opt-in. No factory program has a ping-pong delay on a sounding organ layer, and the ARM capture leaves the organ unit's send matrix straight ([fx-delay-feedback-words](fx-delay-feedback-words.md) s3). On Analog delays the crossed matrix now comes with the default.
 
 ## Implications
 
-- `FirmwareFx::delay_line` (`--fx-delay-line`, off by default) adds the stage. It applies to every program with the delay on (148 in the factory bank); it changes the sound most where the filter is not Off.
+- `FirmwareFx::delay_line` (on by default since D2150) adds the stage. It applies to every program with the delay on (148 in the factory bank); it changes the sound most where the filter is not Off.
 
 ## Follow-ups
 

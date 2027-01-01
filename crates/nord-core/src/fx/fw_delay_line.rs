@@ -208,7 +208,7 @@ mod tests {
     }
 
     #[test]
-    fn the_chain_keeps_the_repeats_up_and_leaves_the_default_alone() {
+    fn the_chain_keeps_the_repeats_up_and_is_on_by_default() {
         use super::super::{DelayFilterMode, FirmwareFx, LayerFxChain};
         let echo = |line: bool| {
             let mut fx = LayerFxChain::new(48_000.0);
@@ -244,7 +244,7 @@ mod tests {
             off[3]
         );
         let defaults = LayerFxChain::new(48_000.0).firmware_fx;
-        assert!(!defaults.delay_line);
+        assert!(defaults.delay_line);
     }
 
     #[test]

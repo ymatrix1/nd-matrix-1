@@ -31,6 +31,9 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         // the swing divisions since D1314a
         o.fx.delay_fb_filter = d.fx.delay_fb_filter;
         o.fx.delay_ping_pong = d.fx.delay_ping_pong;
+        // the line stage and the Analog mode since D2150
+        o.fx.delay_line = d.fx.delay_line;
+        o.fx.delay_analog_fw = d.fx.delay_analog_fw;
         o.fx.delay_swing = d.fx.delay_swing;
         // and its corners at the delay unit's rate since D1314
         o.fx.delay_fb_unit_rate = d.fx.delay_fb_unit_rate;

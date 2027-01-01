@@ -1,6 +1,6 @@
 ### D1177. Delay Analog mode gets what the firmware turns on, opt-in (`--fx-delay-analog`)
 
-- **Status:** proposed 2026-12-22
+- **Status:** superseded by [D2150](D2150-delay-line-and-analog-mode-defaults.md) (the default); proposed 2026-12-22
 - **Decided by:** task of the coordinating session (port by program count, always opt-in); the repo owner reviews, no default flip.
 - **Context:** the engine used `tanh(1.15 x)` and an 80 ms slew for Analog mode, both ASSUMED. The ARM turns on the routine's waveshaper and a damping low-pass, and writes a time glide on the organ unit. 46 factory programs use the mode.
 - **Decision:** `FirmwareFx::delay_analog_fw` (default off, not in `ALL`) replaces the engine model with those pieces. The 1025 entry shaper table is carried as a degree 7 fitted law.
