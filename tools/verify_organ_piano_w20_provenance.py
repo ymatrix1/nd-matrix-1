@@ -25,8 +25,8 @@ Checks:
    at ``DM(0xE2512 - 512..=0xE2512 + 512)`` in ``lle166/PNO/core1_sram.bin`` (reports RMS/max
    error; kept ``EMPIRICAL``).
 4. Reports (without failing) the known divergence between ``farfisa_wheels.rs``
-   ``DSP_FRAME_RATE`` and ``lane_mix.rs`` ``FIRMWARE_FRAME_RATE_HZ`` / ARM literal
-   ``0x47298A58`` in ``bank0_CODE.bin``.
+   ``DSP_FRAME_RATE`` and ``lane_mix.rs`` ``FIRMWARE_FRAME_RATE_HZ``, and where that rate
+   occurs as an ``f32`` in ``bank0_CODE.bin``.
 """
 
 from __future__ import annotations
@@ -54,7 +54,6 @@ VOX_LP_BASE = 0x95D26
 VOX_SHAPER_CENTER = 0xE2512
 FARFISA_TABLE_BASE = 0xC2950
 FARFISA_COUNTS_BASE = 0xC2C1A
-ARM_FS_LITERAL = 0x47298A58
 
 
 def _clean_num(raw: str) -> str:
@@ -260,7 +259,7 @@ def report_frame_rate_divergence(
     diff_cents = 1200.0 * math.log2(farfisa_fs / fw_fs)
     lit_note = ""
     if arm_code is not None:
-        lit = struct.pack("<I", ARM_FS_LITERAL)
+        lit = struct.pack("<f", fw_fs)
         offs = []
         pos = 0
         while True:
@@ -269,7 +268,7 @@ def report_frame_rate_divergence(
                 break
             offs.append(hex(idx))
             pos = idx + 1
-        lit_note = f", ARM 0x{ARM_FS_LITERAL:08X} at {offs}"
+        lit_note = f", that f32 in the ARM image at {offs}"
     return (
         f"INFO divergence: farfisa_wheels.DSP_FRAME_RATE={farfisa_fs} vs "
         f"lane_mix.FIRMWARE_FRAME_RATE_HZ={fw_fs} "
