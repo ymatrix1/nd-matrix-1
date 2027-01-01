@@ -328,7 +328,6 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "piano_stream_edges",
         "program_performance",
         "pump_clock_law",
-        "settled_rates",
         "spring_color",
         "synth_arp_accent_law",
         "synth_arp_range_law",

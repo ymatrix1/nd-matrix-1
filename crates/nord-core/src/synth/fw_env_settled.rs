@@ -158,13 +158,12 @@ mod tests {
         (0..frames).fold(0.0, |_, f| v.advance(&p, f < off).0)
     }
 
-    /// The default engine's amp chain against the amp chain word of a full-machine run (ARM and
+    /// The settled-table amp chain (`--synth-settled-rates`, not the default) against the amp chain word of a full-machine run (ARM and
     /// SHARC images, `tools/synth_amp_env_lle.py`): the linear attack at 18 rate indexes and two
     /// velocities, the decay at 4 and the release at 3 on ANALOG layers, and on FM layers (layer A)
     /// 4 attack (one of them also in the first set), 2 decay and 3 release indexes.
     #[test]
-    fn default_amp_chain_equals_the_full_machine_reading() {
-        assert!(crate::render_opts::FirmwareOptions::default().synth_settled_rates);
+    fn settled_amp_chain_equals_the_full_machine_reading() {
         // Chain passes per ARM tick: one pass is 2 frames of the 43,402 Hz unit, a tick 1/24000 s.
         let per_tick = f64::from(SY_FRAME_RATE_HZ) / 2.0 / 24_000.0;
         // The attack rows are read 70 passes after the chain starts (tick 1580, key at 1500).

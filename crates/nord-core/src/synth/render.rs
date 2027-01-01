@@ -385,14 +385,15 @@ impl SynthLayer {
                 } else if self.osc_env_decay_sec < 44.0 {
                     // VERIFIED (D1525): on the firmware chain the displayed Decay is the 40 dB time
                     // (tau = Decay / ln 100: per-pass `a` 0.999799 at 1050 ms and 0.999264 at
-                    // 288 ms on the full machine), the settled rate table of the other chains.
-                    // Check: `fw_pitch_decay_time_is_the_40_db_time_with_settled_rates`.
+                    // 288 ms on the full machine). It does not depend on `settled_rates`, which
+                    // only picks the amp and filter rate tables.
+                    // Check: `fw_pitch_decay_time_is_the_40_db_time_with_either_rate_table`.
                     let fw_chain = if self.osc_env_to_pitch {
                         self.osc_env_fw_pitch
                     } else {
                         fw_ctrl
                     };
-                    let frac = if fw_chain && self.settled_rates {
+                    let frac = if fw_chain {
                         ENV_DECAY_TAU_FRACTION_MEASURED
                     } else {
                         tau_frac

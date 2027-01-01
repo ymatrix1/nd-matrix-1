@@ -4,6 +4,9 @@
 
 use crate::render_opts::FirmwareOptions;
 
+/// ASSUMED: project-defined spelling (no hardware counterpart).
+const SETTLED_RATES_OPT_OUT: &str = "--legacy-synth-settled-rates";
+
 struct Flip {
     name: &'static str,
     field: fn(&mut FirmwareOptions) -> &mut bool,
@@ -11,7 +14,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 19] = [
+const FLIPS: [Flip; 18] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -20,10 +23,6 @@ const FLIPS: [Flip; 19] = [
     Flip {
         name: "synth-unison-weights",
         field: |o| &mut o.synth_unison_weights,
-    },
-    Flip {
-        name: "synth-settled-rates",
-        field: |o| &mut o.synth_settled_rates,
     },
     Flip {
         name: "synth-knob-words",
@@ -109,11 +108,18 @@ impl FirmwareOptions {
                 *(flip.field)(self) = false;
             }
         }
+        // Opt-in again; the older opt-out spelling still wins over `--firmware-all`.
+        if args.iter().any(|a| a == SETTLED_RATES_OPT_OUT) {
+            self.synth_settled_rates = false;
+        }
     }
 }
 
 /// Names each switch that is off.
 pub(crate) fn summarize(opts: &FirmwareOptions, parts: &mut Vec<String>) {
+    if opts.synth_settled_rates {
+        parts.push("synth-settled-rates".into());
+    }
     let mut opts = *opts;
     for flip in &FLIPS {
         if !*(flip.field)(&mut opts) {
@@ -157,7 +163,6 @@ mod tests {
         for s in [&e.synth_a, &e.synth_b, &e.synth_c] {
             assert!(
                 s.unison_fw_weights
-                    && s.settled_rates
                     && s.knob_words
                     && s.arp_range_law
                     && s.fw_voice_pool

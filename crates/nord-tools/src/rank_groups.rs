@@ -260,6 +260,7 @@ mod tests {
         o.fx.mod2_fw_rate = true; // flip batch 2: as above
         o.fx.mod2_unit_words = true;
         o.fx.chorus_ext40 = true; // D1913: outside the Mod 2 group, as above
+        o.synth_settled_rates = true; // opt-in again, in `--firmware-all`; in no group
         o
     }
 
@@ -334,6 +335,7 @@ mod tests {
             flipped_set(&firmware, &base, &all),
             {
                 let mut f = firmware;
+                f.synth_settled_rates = false;
                 f.fx.compressor_row = false;
                 f.fx.mod1_unit_calls = false;
                 f.fx.lp24 = false;

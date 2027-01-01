@@ -16,7 +16,7 @@
 //! **The full machine does not do the velocity scaling.** With the ARM and SHARC images running
 //! together, the amp chain of a played factory program is identical at key velocity 20 and 127 and
 //! follows the unscaled settled table, which is what the engine does with this switch off
-//! (`fw_env_settled.rs` test `default_amp_chain_equals_the_full_machine_reading`,
+//! (`fw_env_settled.rs` test `settled_amp_chain_equals_the_full_machine_reading`,
 //! `docs/research/synth-amp-env-lle.md`). The oracle result below holds for the key word injected
 //! into ORG core 2; it is not evidence for the played sound.
 //!

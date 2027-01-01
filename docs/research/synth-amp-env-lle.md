@@ -12,7 +12,7 @@
 python tools/synth_amp_env_lle.py --runner target/release/lle_engine_run \
     --lle-dir LLE_DIR --programs FACTORY/Program --work target/amp_env \
     --out docs/research/data/synth-amp-env-lle.csv
-cargo test -p nord-core --lib default_amp_chain_equals_the_full_machine_reading
+cargo test -p nord-core --lib settled_amp_chain_equals_the_full_machine_reading
 ```
 
 ## Results
