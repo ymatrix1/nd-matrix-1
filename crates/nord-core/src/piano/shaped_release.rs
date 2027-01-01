@@ -1,6 +1,7 @@
 //! The release of a shaped-type sound (electric pianos, Wurlitzers, Clavinet) as the firmware
-//! drives it (`--firmware-piano-shaped-release`, opt-in). Research:
-//! `docs/research/piano-shaped-release.md`.
+//! drives it. On by default where an OS update file is named: Clavinet sounds since D1862
+//! (`--legacy-piano-clav-release` turns it off), the others since D2162
+//! (`--legacy-piano-shaped-release`). Research: `docs/research/piano-shaped-release.md`.
 //!
 //! At key-up the ARM writes `F14 = A[code] / 2^23`, `F12 = -B[code] / 2^23` and `F16 = 1` to the
 //! note's SMP records, `code` being the per-key release code of the sound and `A`, `B` two tables

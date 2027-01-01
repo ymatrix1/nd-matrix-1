@@ -74,7 +74,7 @@ PIANO_RULES = (
         lambda c: not c["loaded"],
     ),
     Rule(
-        "piano.release", A, "Key release of the main voice (unshaped piano sounds): engine time",
+        "piano.release", A, "Key release of the main voice: engine time on unshaped sounds (counts every piano layer)",
         "docs/decisions/D1912",
         lambda c: True, "piano_release_time",
     ),

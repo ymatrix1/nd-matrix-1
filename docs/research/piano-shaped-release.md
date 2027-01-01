@@ -17,7 +17,7 @@
 
 ## Port
 
-`--firmware-piano-shaped-release` (`PianoLayer::firmware_shaped_release`, default off; Clavinet sounds take it by default, `firmware_clav_release`, D1862), with the tables read at setup from the OS update file named by `NS4_WAVE_TABLES` (D128). A released voice of a shaped sound falls by the recursion, with Soft Release off or on (the ARM sends the same words). A half pedal release keeps the engine's time while the pedal stays half down. Codes from 50 on, sounds without a level model and the `--piano-slew-fw` envelope keep the engine's release.
+`PianoLayer::firmware_shaped_release` (on by default since [D2162](../decisions/D2162-the-shaped-piano-release-is-the-default.md), `--legacy-piano-shaped-release` turns it off; Clavinet sounds follow `firmware_clav_release`, D1862), with the tables read at setup from the OS update file named by `NS4_WAVE_TABLES` (D128). A released voice of a shaped sound falls by the recursion, with Soft Release off or on (the ARM sends the same words). A half pedal release keeps the engine's time while the pedal stays half down. Codes from 50 on, sounds without a level model and the `--piano-slew-fw` envelope keep the engine's release.
 
 On `Classic Wurly`, note 60, the first 100 ms to 200 ms after the key release is 14 dB quieter than the engine's 80 ms fall (one render).
 
