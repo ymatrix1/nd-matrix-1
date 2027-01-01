@@ -117,6 +117,9 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     if has("--synth-layer-pan") {
         o.synth_layer_pan = true;
     }
+    if has("--legacy-synth-layer-pan") {
+        o.synth_layer_pan = false;
+    }
     if has("--synth-fw-shape") {
         o.synth_fw_shape = true;
     }
@@ -236,8 +239,8 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.apply_fx_flip_args(args);
     o.apply_flip_args(args);
     // the switches that opt out with a value; `check_args` has already refused a bad one
-    let [gain, envelope, vox, weights, sample_eq, sample_vel] = crate::sweep_args::ON_OFF_FLAGS
-        .map(|name| {
+    let [gain, envelope, vox, pipe_click, leslie, weights, sample_eq, sample_vel] =
+        crate::sweep_args::ON_OFF_FLAGS.map(|name| {
             args.windows(2)
                 .find(|w| w[0] == name)
                 .and_then(|w| nord_core::render_opts::parse_on_off(name, &w[1]).ok())
@@ -245,6 +248,8 @@ pub fn apply_legacy_flags(o: &mut FirmwareOptions, args: &[String]) {
     o.b3_percussion_gain = gain.or(o.b3_percussion_gain);
     o.b3_percussion_envelope = envelope.or(o.b3_percussion_envelope);
     o.vox_vibrato_program = vox.or(o.vox_vibrato_program);
+    o.pipe_key_click = pipe_click.or(o.pipe_key_click);
+    o.leslie_program_fields = leslie.or(o.leslie_program_fields);
     o.b3_percussion_weights = weights.or(o.b3_percussion_weights);
     o.sample_voice_eq = sample_eq.or(o.sample_voice_eq);
     o.sample_vel_filter = sample_vel.or(o.sample_vel_filter);
@@ -627,9 +632,11 @@ mod tests {
     }
 
     #[test]
-    fn the_layer_pan_flag_is_opt_in() {
+    fn the_layer_pan_has_an_opt_out() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
+        assert!(o.synth_layer_pan);
+        apply_legacy_flags(&mut o, &["--legacy-synth-layer-pan".to_string()]);
         assert!(!o.synth_layer_pan);
         apply_legacy_flags(&mut o, &["--synth-layer-pan".to_string()]);
         assert!(o.synth_layer_pan);
@@ -682,7 +689,6 @@ mod tests {
                 o.fx.eq_unit_calls,
                 o.fx.reverb_ring_words,
                 o.fx.reverb_call_rate,
-                o.fx.reverb_piano_routine,
                 o.fx.compressor_response,
                 o.synth_glide_law,
                 o.synth_arp_accent_law,
@@ -696,7 +702,6 @@ mod tests {
             "--legacy-eq-unit-calls",
             "--legacy-reverb-ring-words",
             "--legacy-reverb-call-rate",
-            "--legacy-reverb-piano-routine",
             "--legacy-compressor-response",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
@@ -707,9 +712,9 @@ mod tests {
             for (i, flag) in opt_outs.iter().enumerate() {
                 let mut o = mode;
                 apply_legacy_flags(&mut o, &[]);
-                assert_eq!(state(&o), [true; 11]);
+                assert_eq!(state(&o), [true; 10]);
                 apply_legacy_flags(&mut o, &args(&[flag]));
-                let mut want = [true; 11];
+                let mut want = [true; 10];
                 want[i] = false;
                 assert_eq!(state(&o), want, "{flag}");
             }

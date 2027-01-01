@@ -5,6 +5,13 @@ use crate::piano::PianoLayer;
 
 const FS: f32 = 48_000.0;
 
+/// The model all voicings share, as the classic voicing plays it.
+fn classic(seed: u32) -> PedalNoise {
+    let mut m = PedalNoise::new(FS, seed);
+    m.set_voicing(Voicing::Classic);
+    m
+}
+
 fn render(model: &mut PedalNoise, frames: usize) -> Vec<[f32; 3]> {
     (0..frames).map(|_| model.next_frame()).collect()
 }
@@ -15,7 +22,7 @@ fn energy(x: &[[f32; 3]]) -> f32 {
 
 #[test]
 fn a_press_is_stereo_bounded_and_dies_away() {
-    let mut m = PedalNoise::new(FS, 11);
+    let mut m = classic(11);
     m.observe_damper(127);
     m.damper(true);
     let out = render(&mut m, 48_000);
@@ -45,7 +52,7 @@ fn same_seed_same_audio_and_each_press_varies() {
 #[test]
 fn releasing_the_pedal_ends_the_rumble() {
     let rumble_after = |release: bool| {
-        let mut m = PedalNoise::new(FS, 2);
+        let mut m = classic(2);
         m.damper(true);
         render(&mut m, 48_000);
         if release {
@@ -90,6 +97,7 @@ fn a_slow_midi_ramp_reaches_the_speed_through_the_engine() {
     let rumble = |ramp: &[u8]| {
         let mut e = Box::new(Stage4Engine::new(FS));
         assert!(e.firmware_cc64);
+        e.piano_a.set_classic_pedal_noise(true);
         for &value in ramp {
             cc64(&mut e, value);
             (0..2400).for_each(|_| {
@@ -177,6 +185,8 @@ fn panic_and_switching_the_noise_off_end_the_rumble() {
 #[test]
 fn a_pedal_the_layer_does_not_use_leaves_its_speed_alone() {
     let mut e = Box::new(Stage4Engine::new(FS));
+    // The rumble level, which shows the speed, is the classic model's.
+    e.piano_a.set_classic_pedal_noise(true);
     for value in [10, 25, 40, 55, 70, 85, 100] {
         cc64(&mut e, value);
         // Aux KB is off, so its release reaches no layer.
@@ -196,7 +206,9 @@ fn a_recalled_layer_does_not_replay_the_old_rumble() {
     (0..4800).for_each(|_| {
         e.piano_a.render_frame();
     });
-    let quiet = |m: &PedalNoise| m.rumble == 0.0 && !m.events.iter().any(|ev| ev.active());
+    assert!(e.piano_a.pedal_model.sounding(), "something to silence");
+    let quiet =
+        |m: &PedalNoise| m.rumble == 0.0 && !m.events.iter().any(|ev| ev.active()) && !m.sounding();
     let state = e.capture_state();
     let mut swapped = e.capture_state();
     cc64(&mut e, 0);
@@ -226,13 +238,13 @@ fn level(voicing: Voicing, down: bool, from: usize, len: usize) -> f32 {
 fn the_salamander_voicing_has_the_recorded_balance() {
     for down in [true, false] {
         let drop =
-            level(Voicing::Default, down, 0, 14_400) - level(Voicing::Salamander, down, 0, 14_400);
+            level(Voicing::Classic, down, 0, 14_400) - level(Voicing::Salamander, down, 0, 14_400);
         assert!(drop > 10.0, "down {down}: {drop} dB quieter");
     }
     // Pedal down keeps ringing: the recordings lose only a few dB in the first two seconds.
     let fall = |v| level(v, true, 4800, 4800) - level(v, true, 96_000, 4800);
     assert!(fall(Voicing::Salamander) < 15.0);
-    assert!(fall(Voicing::Default) > 30.0);
+    assert!(fall(Voicing::Classic) > 30.0);
 }
 
 #[test]
@@ -243,4 +255,148 @@ fn changing_the_voicing_stops_the_sound_and_keeps_the_seed() {
     m.set_voicing(Voicing::Salamander);
     assert!(!m.sounding());
     assert_eq!((m.seed(), m.voicing()), (6, Voicing::Salamander));
+}
+
+#[test]
+fn the_video_voicing_takes_the_damper_and_switches_off_cleanly() {
+    let press = |m: &mut PedalNoise| {
+        m.observe_damper(127);
+        m.damper(true);
+        render(m, 48_000)
+    };
+    let mut m = PedalNoise::new(FS, 11);
+    assert_eq!(m.voicing(), Voicing::Video, "the default");
+    let video = press(&mut m);
+    let mut classic = PedalNoise::new(FS, 11);
+    classic.switch_voicing(Voicing::Classic, true);
+    let plain = press(&mut classic);
+    // The thud still rings after a second; the classic knock is long over.
+    assert!(energy(&video[36_000..]) > 100.0 * energy(&plain[36_000..]));
+    assert!(video.iter().all(|f| f[2] == 0.0), "no send to the strings");
+    // Turning another voicing off leaves this one; turning this one off restores the default.
+    classic.switch_voicing(Voicing::Salamander, false);
+    assert_eq!(classic.voicing(), Voicing::Classic);
+    classic.switch_voicing(Voicing::Classic, false);
+    assert_eq!(classic.voicing(), Voicing::Video);
+    assert!(!classic.sounding());
+    classic.observe_damper(0);
+    let mut fresh = PedalNoise::new(FS, 11);
+    assert_eq!(press(&mut fresh), video);
+}
+
+#[test]
+fn a_cc_ramp_through_the_engine_is_a_foot_and_a_jump_is_the_thud() {
+    let run = |ramp: bool| {
+        let mut e = Stage4Engine::new(FS);
+        if ramp {
+            for value in [15u8, 30, 50, 70, 90, 110] {
+                e.set_sustain_cc(PedalSource::Global, value);
+                for _ in 0..1440 {
+                    e.piano_a.render_frame();
+                }
+            }
+        }
+        e.set_sustain_cc(PedalSource::Global, 127);
+        (0..9600)
+            .flat_map(|_| e.piano_a.render_frame())
+            .fold(0.0f32, |m, y| m.max(y.abs()))
+    };
+    assert!(run(false) > 10.0 * run(true));
+}
+
+#[test]
+fn a_reseeded_model_is_a_new_one() {
+    let mut used = PedalNoise::new(FS, 11);
+    used.set_voicing(Voicing::Video);
+    used.observe_damper(127);
+    used.damper(true);
+    render(&mut used, 4800);
+    used.reseed(SECOND_LAYER_SEED);
+    let fresh = PedalNoise::new(FS, SECOND_LAYER_SEED);
+    assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
+}
+
+#[test]
+fn a_reseeded_model_keeps_its_voicing() {
+    for voicing in [Voicing::Classic, Voicing::Salamander] {
+        let mut used = PedalNoise::new(FS, 11);
+        used.set_voicing(voicing);
+        used.reseed(SECOND_LAYER_SEED);
+        let mut fresh = PedalNoise::new(FS, SECOND_LAYER_SEED);
+        fresh.set_voicing(voicing);
+        assert_eq!(format!("{used:?}"), format!("{fresh:?}"));
+    }
+}
+
+/// The opt-out is the noise the program played before D1763: the energy of each quarter second of
+/// a press and a release (left, right, send), recorded from `main` before the change.
+#[test]
+fn the_classic_voicing_is_the_previous_pedal_noise() {
+    /// EMPIRICAL: our own render, not hardware: this press and release run on `main` before D1763.
+    const MAIN: [[f64; 3]; 4] = [
+        [
+            5.167981163419577e-1,
+            4.2747647739913497e-1,
+            7.87854866321907e-3,
+        ],
+        [
+            2.295815262668422e-3,
+            1.6798928216276087e-3,
+            3.740389740510756e-5,
+        ],
+        [
+            2.181236717732464e-1,
+            1.875120518379778e-1,
+            9.963441281869578e-8,
+        ],
+        [
+            2.9585176875930933e-4,
+            2.1644302842973036e-4,
+            1.7538737952963231e-10,
+        ],
+    ];
+    let mut m = classic(11);
+    m.observe_damper(127);
+    m.damper(true);
+    let mut out = render(&mut m, 24_000);
+    m.observe_damper(0);
+    m.damper(false);
+    out.extend(render(&mut m, 24_000));
+    for (part, want) in out.chunks(12_000).zip(MAIN) {
+        for (channel, want) in want.into_iter().enumerate() {
+            let got: f64 = part.iter().map(|f| f64::from(f[channel]).powi(2)).sum();
+            // Platform maths libraries differ in the last bits.
+            assert!((got / want - 1.0).abs() < 1e-3, "{channel}: {got} {want}");
+        }
+    }
+}
+
+/// A program without the piano layer makes no pedal thud, as no piano is there to make it.
+#[test]
+fn a_piano_layer_outside_the_scene_plays_no_video_noise() {
+    let level = |scene: u8| {
+        let mut e = Stage4Engine::new(FS);
+        e.scene.scene_1_mask = scene;
+        e.set_sustain_cc(PedalSource::Global, 127);
+        e.set_sustain_cc(PedalSource::Global, 0);
+        (0..4800)
+            .flat_map(|_| e.piano_a.render_frame())
+            .fold(0.0f32, |m, y| m.max(y.abs()))
+    };
+    assert!(level(1 << crate::morph::LayerId::PianoA as u8) > 0.01);
+    assert_eq!(level(1 << crate::morph::LayerId::OrganA as u8), 0.0);
+}
+
+/// The video sounds set their own noise level at the running rate: the model adds no scaling.
+#[test]
+fn the_video_sounds_are_not_rescaled_with_the_sample_rate() {
+    let mut model = PedalNoise::new(96_000.0, 11);
+    let mut alone = model.clone_video_for_test();
+    model.observe_damper(127);
+    model.damper(true);
+    alone.press(0.0);
+    for _ in 0..4800 {
+        let [l, r, _] = model.next_frame();
+        assert_eq!([l, r], alone.next_frame());
+    }
 }

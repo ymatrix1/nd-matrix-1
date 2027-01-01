@@ -378,6 +378,7 @@ mod tests {
             style: None,
             unison: None,
             fine_tune: 0,
+            key_levels: None,
         });
         loaded.apply(
             LoadJob::Sample {

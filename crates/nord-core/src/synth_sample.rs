@@ -38,6 +38,9 @@ pub struct LoadedSynthSample {
     /// Frame the firmware starts at under Fast Atk (`0`: the sample keeps its start), `None` for a
     /// zone without the field. Played with `sample_pitch_fw` (`synth/sample_dyn.rs`).
     pub fast_start: Option<usize>,
+    /// The stroke gain `pcm` was scaled by at decode, taken out again where the map gains rule
+    /// (`synth/sample_level.rs`); 1.0 for synthetic zones.
+    pub stroke_gain: f32,
 }
 
 /// Left and optional right PCM of a zone after the SY tail filter.
@@ -57,6 +60,8 @@ pub struct SynthSampleSound {
     /// Fine tune of the sample in 1/3072 octave ([`crate::cbin::Nsmp4Instrument::fine_tune`]);
     /// read with `sample_pitch_fw`.
     pub fine_tune: i32,
+    /// Level per sounding key from the map gains (`synth/sample_level.rs`), `None` without them.
+    pub key_levels: Option<Arc<[f32; 128]>>,
 }
 
 impl SynthSampleSound {
@@ -90,10 +95,12 @@ impl SynthSampleSound {
                 deemphasis: None,
                 decay_loop: None,
                 fast_start: None,
+                stroke_gain: 1.0,
             }],
             style: None,
             unison: None,
             fine_tune: 0,
+            key_levels: None,
         }
     }
 
@@ -105,6 +112,7 @@ impl SynthSampleSound {
             style: None,
             unison: None,
             fine_tune: 0,
+            key_levels: None,
         }
     }
 
@@ -174,6 +182,7 @@ impl SynthSampleSound {
                     deemphasis: entry.deemphasis.clone(),
                     decay_loop: entry.meta.decay_loop,
                     fast_start: fast_start(entry.meta.fast_start),
+                    stroke_gain: entry.meta.gain_linear(),
                 });
             }
         }
@@ -195,6 +204,7 @@ impl SynthSampleSound {
                     deemphasis: entry.deemphasis.clone(),
                     decay_loop: entry.meta.decay_loop,
                     fast_start: fast_start(entry.meta.fast_start),
+                    stroke_gain: entry.meta.gain_linear(),
                 });
             }
         }
@@ -205,6 +215,7 @@ impl SynthSampleSound {
             style: inst.style,
             unison: inst.unison,
             fine_tune: inst.fine_tune,
+            key_levels: inst.map_gains.as_ref().map(crate::synth::sample_key_levels),
         })
     }
 
@@ -300,6 +311,7 @@ mod tests {
             deemphasis: None,
             decay_loop: None,
             fast_start: None,
+            stroke_gain: 1.0,
         };
         let sound = SynthSampleSound::from_zones("two", vec![zone(48, 0, 59), zone(72, 60, 127)]);
         assert_eq!(sound.zone_for(40, Some(100)), Some(0));
@@ -326,6 +338,7 @@ mod tests {
             deemphasis: None,
             decay_loop: None,
             fast_start: None,
+            stroke_gain: 1.0,
         }
     }
 

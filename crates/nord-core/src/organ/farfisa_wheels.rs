@@ -52,11 +52,17 @@ pub const EDGE_OFFSET: f32 = -0.666_666_45;
 pub const SLOPE0: f64 = -1_327.166_9;
 /// Release constant: `a_r = exp(-DECAY_C0 2^r 2^(n/12))` for rows 0..=6.
 ///
-/// EMPIRICAL: least squares over 84 rows, spread 1e-5 relative, max `a` error 1.7e-6.
+/// VERIFIED: checked against OS v1.66 `lle166/PNO/core1_sram.bin` `DM(0xC2950)` / `DM(0xC2C1A)`
+/// over all 84 rows (rows 0..=6, 12 oscillators): max `|a - model|` = 1.04e-6, max relative
+/// error on `a` = 1.85e-6, max `|a + b - 1.0|` = 5.96e-8; row 8 has `a = 0.0, b = 1.0`.
+/// Check: `python tools/verify_organ_piano_w20_provenance.py`.
 pub const DECAY_C0: f64 = 0.004_734_3;
 /// Row 7 uses the exponent of row 11 (`a_7 = a_6^32`), row 8 has `a = 0`.
 ///
-/// EMPIRICAL: rows 7 of all 12 oscillators agree to 1e-5 relative in the exponent.
+/// VERIFIED: checked against OS v1.66 `lle166/PNO/core1_sram.bin` `DM(0xC2950)` / `DM(0xC2C1A)`
+/// over all 12 oscillators at row 7: max `|a - model|` = 5.41e-9, implied `log2(exp)` in
+/// `10.9986..11.0092` (nearest integer 11 for all 12 oscillators).
+/// Check: `python tools/verify_organ_piano_w20_provenance.py`.
 const LAST_ROW_EXPONENT: i32 = 11;
 /// Frame rate of the DSP that puts oscillator 0 on C0 = 16.3516 Hz (12-TET, A = 440 Hz).
 ///

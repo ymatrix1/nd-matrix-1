@@ -5,6 +5,7 @@
 Technical specifications and component-level verification for the Clavia Nord Stage 3, Nord Piano 4, and Nord Stage 4 hardware architectures.
 
 **Primary Evidence Sources:**
+- **Stage 4 markings read 2026-12-31** (third-party photos, not committed): [mainboard-photo-analysis](mainboard-photo-analysis.md). They replace the earlier DAC and sample flash rows below.
 - **Nord Piano 4 (NP4) Mainboard Reference Photo:** [`.reference/mainboard/c0840e60-74b3-11eb-baf8-a528ac652aed.jpg`](../../.reference/mainboard/c0840e60-74b3-11eb-baf8-a528ac652aed.jpg) (`NP4 Main v 0.72` / `DN12646`, showing TI `AM1705DPTP4` paired with Analog Devices `ADSP-21489 KSWZ-4B` `#1823` SHARC® DSPs).
 - **ADSP-21489 Silicon Documentation:** [`.reference/sharc/`](../../.reference/sharc/) (`adsp-21483_21486_21487_21488_21489.pdf`, `ADSP-214xx_hwr_rev1.1.pdf`, `ADSP-2148x-fbl.png`) and [Analog Devices ADSP-21489 Product Resources](https://www.analog.com/en/products/adsp-21489.html#software-resources).
 - **Nord Stage 3 (NS3) Mainboard Teardown Photo:** [`.reference/mainboard/others/nord-stage-3.jpeg`](../../.reference/mainboard/others/nord-stage-3.jpeg) (2268x4032 ultra-high resolution image of the full PCB).
@@ -18,11 +19,12 @@ Technical specifications and component-level verification for the Clavia Nord St
 | Subsystem | Component | Manufacturer | Package / Pinout | Specification & Role |
 |---|---|---|---|---|
 | **Host MPU** | **AM1705DPTP4** | Texas Instruments | 176-pin HLQFP (PowerPad) | Sitara ARM926EJ-S (ARMv5TEJ), 375/456 MHz. Handles UI, OLEDs, Fatar triple-sensor keybed scanning, USB/MIDI, and parameter dispatch. |
-| **Audio DSP** | **SHARC ADSP-21489 KSWZ-4B** | Analog Devices | 176-lead LQFP_EP (`SW-176-2`, 24×24 mm body) | 4th-gen 32/40-bit SIMD floating-point SHARC® DSP (`-4` = 400 MHz core clock, 5 Mbit SRAM, no user/decoder ROM; NP4 marking confirmed `#1823`). Executes the Stage 4 firmware partitions: `DSPO` (Organ), `DSPS` (Synth), `DSPF` (Piano/FX). |
-| **Audio DACs** | **PCM1791ADB** (`U44`, `U45`) | Burr-Brown / TI | 28-pin SSOP | 24-bit 192 kHz Advanced Segment Stereo DAC with 113 dB dynamic range, 8x oversampling digital filter, differential current outputs. Drives Outputs 1..4. |
-| **Output Buffers** | **NJM4580M** | JRC / Nisshinbo | 8-pin DMP/SOIC | Ultra-low noise (0.8 µVrms), low distortion (0.0005%), high gain-bandwidth (15 MHz) dual op-amps. Configured as I/V converter + Sallen-Key 2nd-order reconstruction LP. |
+| **Audio DSP** | **ADSP-21571 KSWZ-4** (`U4`) | Analog Devices | not read | SHARC+ dual core, grade `-4`. One package photographed (NS4 marking, 2026-12-31). Images: [sharc-chip-identity](sharc-chip-identity.md). |
+| **Audio DSP** | **ADSP-21489 KSWZ-4B** (`U3`) | Analog Devices | 176-lead LQFP_EP (`SW-176-2`, 24×24 mm body) | SHARC, `-4` = 400 MHz grade, 5 Mbit SRAM. NS4 marking `#2232` (2026-12-31), NP4 `#1823`. Images: [sharc-chip-identity](sharc-chip-identity.md). |
+| **Audio DACs** | **CS4392-KZZ** (`U81`, `U82`; two seen) | Cirrus Logic | 20-pin TSSOP | 24-bit, 192 kHz stereo delta-sigma DAC, 114 dB, differential voltage outputs ([DS459F1](https://cirrus.com/docs/ds/cs4392-datasheet.pdf)). Which jacks each drives is not traced. |
+| **Output Buffers** | NJM4580M (ASSUMED, not read on an NS4 board) | JRC / Nisshinbo | 8-pin DMP/SOIC | Dual op-amp. The role given for it in 3.2 is not traced. |
 | **Master Clock** | **24.576 MHz Crystal** (not supported by the firmware, see 3.3) | Citizen / TXC | Metal Can / SMD | The DSP images run at 43,402.34 Hz, not at $24.576\text{ MHz} / 512$ ([audio-clock](audio-clock.md)). |
-| **Sample Flash** | **NAND Flash Array** | Micron / Macronix | TSOP-48 / BGA | Non-volatile sample storage partitioned into dedicated 2 GB Piano Library and 1 GB Sample/Synth memory pools. |
+| **Flash** | **S70GL02GS** (`GL02GS11FHI01`; `U7`-`U9`, `U11`, `U66`-`U68`, `U71`, at least one more) | Spansion | 64-ball fortified BGA | 2 Gbit (256 MiB) x16 parallel NOR ([001-98296](https://www.farnell.com/datasheets/2785311.pdf)). Total count and partitioning not established. |
 | **Working SDRAM** | **Mobile SDRAM / DDR** | ISSI / Winbond | TSOP-54 / BGA | High-speed working memory for real-time sample playback buffers, delay/reverb delay lines, and system OS execution. |
 | **Power Regulators** | **U43 / U46** | Texas Instruments | DFN / TO-252 | `U43`: Clean +5V analog rail for DACs and op-amps. `U46`: +1.8V switching/LDO core rail for AM1705 MPU and SHARC DSP cores. |
 
@@ -40,14 +42,11 @@ Technical specifications and component-level verification for the Clavia Nord St
   - Cache/TLB Initialization: Firmware reset stub uses `mcr p15, 0, r0, c7, c7, 0` and `mcr p15, 0, r0, c8, c7, 0`, confirming ARM926EJ-S coprocessor 15 register layout.
 
 ### 3.2 Digital-to-Analog Conversion (DAC) & Analog Output Stage
-- **DAC Chips (`U44`, `U45`):** Burr-Brown / TI **PCM1791A**.
-  - The bus format seen from the ARM is TDM with 20 slots of 32 bits at the frame rate of 43,402.34 Hz, not 48 kHz ([audio-clock](audio-clock.md) s8).
-  - Internal 8x oversampling filter with sharp roll-off characteristics:
-    - Passband: $0 \text{ to } 0.454 \cdot f_s$ ($0 \text{ to } 21.8\text{ kHz}$) with $\pm 0.002\text{ dB}$ ripple.
-    - Stopband: $0.546 \cdot f_s$ ($26.2\text{ kHz}$) with $-82\text{ dB}$ attenuation.
-- **Analog Filtering & Buffering:**
-  - Two dual op-amps **NJM4580M** per stereo pair implement differential current-to-voltage conversion followed by a 2nd-order Sallen-Key low-pass filter ($f_c \approx 32\text{ kHz}$, Butterworth $Q = 0.707$) to eliminate out-of-band delta-sigma quantization noise.
-  - Provides a dynamic range of 113 dB and total harmonic distortion (THD+N) of 0.001%.
+- **DAC chips:** Cirrus Logic **CS4392-KZZ**, `U81` and `U82`, read from the package marking (2026-12-31). The earlier `PCM1791ADB` `U44`/`U45` entry had no board marking behind it and is withdrawn.
+  - The bus format seen from the ARM is TDM with 20 slots of 32 bits at the frame rate of 43,402.34 Hz, not 48 kHz ([audio-clock](audio-clock.md) s8). The CS4392 datasheet lists no TDM format; the DSP to DAC wiring is not traced.
+  - Outputs are differential voltages, so no current-to-voltage stage is implied.
+- **Analog filtering and buffering (ASSUMED, not traced on an NS4 board):** earlier text gave two NJM4580M per stereo pair and a 2nd-order Sallen-Key low-pass at about 32 kHz. It was written for a current-output DAC. [hardware-and-dac-analysis](hardware-and-dac-analysis.md) section 3 reads `LM833` / `LF353` from an original Nord Stage schematic.
+- **Level:** dBu per DAC fraction is not measured (OQ45 e).
 
 ### 3.3 Master Audio Clock & Sampling Rate
 - The master crystal oscillator runs at **$24.576\text{ MHz}$**.
@@ -101,6 +100,6 @@ Legible chip markings photographed on Clavia's sibling **`NP4 Main v 0.72`** boa
 
 The findings directly validate our implementation choices:
 1. **Engine Sample Rate:** `Stage4Engine::new(sample_rate)` defaults to `48000.0`, matching the native $24.576\text{ MHz} / 512$ clock.
-2. **Master Bus Reconstruction:** `MasterBus::process_frame` in `crates/nord-core/src/fx.rs` models the ultrasonic low-pass response of the PCM1791A + NJM4580M analog stage.
+2. **Master Bus Reconstruction:** `MasterBus::process_frame` in `crates/nord-core/src/fx.rs` models the ultrasonic low-pass response of an assumed analog stage (its comment still names PCM1791A + NJM4580M; the DAC read on the board is CS4392).
 3. **Key Touch Response:** `VelocityTouch` in `crates/nord-core/src/piano.rs` accurately models the power-law transit curve derived from triple-sensor microsecond contact intervals.
 4. **Firmware Extractor:** `crates/nord-core/src/firmware.rs` extracts payloads directly targeting AM1705 SRAM (`0x80000000`) and SDRAM (`0xC0000000`).

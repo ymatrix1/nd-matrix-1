@@ -372,11 +372,18 @@ impl SynthLayer {
             sample_unison,
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
+            sample_level: 1.0,
+            sample_map_law: false,
             sample_eq: self.sample_voice_eq(i32::from(note) + 12 * i32::from(octave), key_velocity),
             sample_vel: self
                 .sample_voice_vel_filter(i32::from(note) + 12 * i32::from(octave), key_velocity),
             fw_fm,
         };
+        self.voices[idx].latch_sample_level(
+            self.sample_sound.as_deref(),
+            i32::from(note) + 12 * i32::from(octave),
+            self.sample_map_gain,
+        );
     }
 
     /// Releases a held note across the polyphonic voices.

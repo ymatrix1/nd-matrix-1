@@ -221,6 +221,7 @@ impl Stage4App {
                 ports.select(nord_gui::modern_ui::menu_persist::midi_choice(choice));
             }
         }
+        modern.system_dark = nord_gui::modern_ui::system_theme::detect();
         modern.ui_style_override.clone_from(&cli.ui_style);
         if let Some(path) = nord_gui::modern_ui::persist::default_prefs_path() {
             modern.styles.load(&path);

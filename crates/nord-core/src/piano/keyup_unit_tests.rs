@@ -64,7 +64,10 @@ fn the_key_up_amplitude_is_the_record_level_word() {
             note.amp
         );
         assert_eq!(up.gain, note.gain, "no other factor on the key-up");
-        assert!(up.record_key_up, "the 0.24 s decay goes with the record");
+        assert!(
+            up.record_key_up > 0.0,
+            "the decay of the record goes with it"
+        );
     }
 }
 
@@ -90,7 +93,7 @@ fn the_engine_key_up_stays_below_the_note() {
             .iter()
             .find(|v| v.active && v.is_release_sample)
             .expect("key-up voice");
-        assert!(!up.record_key_up, "velocity {velocity}");
+        assert!(up.record_key_up == 0.0, "velocity {velocity}");
         assert!(
             (up.amp - 0.30 * note.amp).abs() < 1e-6,
             "velocity {velocity}: key-up {} against note {}",
@@ -120,7 +123,8 @@ fn the_record_key_up_follows_the_faded_note() {
         }
         piano.note_off(60);
         let up = piano.voices.iter().find(|v| v.is_release_sample);
-        up.map(|v| (v.amp, v.record_key_up)).expect("key-up voice")
+        up.map(|v| (v.amp, v.record_key_up > 0.0))
+            .expect("key-up voice")
     };
     let (early, record) = key_up_after(4_800);
     let (late, _) = key_up_after(48_000 * 2 + 4_800);

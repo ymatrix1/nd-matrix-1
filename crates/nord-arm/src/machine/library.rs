@@ -24,6 +24,29 @@ pub const DEVICE_HEADER: usize = 0xB0;
 /// EMPIRICAL: same source and check as [`DEVICE_HEADER`].
 pub const TYPE_OFFSET: usize = 0xA4;
 pub const PIANO_TYPE_WORD: u32 = 0x6E70_6E6F;
+/// Offset of the piano's flash directory index in the device header: the ARM copies the `u16`
+/// there into `rec[-11]` of the SMP stroke descriptor. VERIFIED: the descriptor follows the
+/// header bytes (`lle-smp-second-piano.md` s1), and two files at two indices are read without a
+/// wrong word, checked by `the_smp_pages_in_a_second_piano_from_its_own_file`.
+pub const DIR_INDEX_OFFSET: usize = TYPE_OFFSET;
+/// Directory groups between two served pianos. ASSUMED layout choice: 0x1000 groups of 65,408
+/// words hold 512 MB, the largest file `live_flash` accepts.
+pub const DIR_INDEX_STEP: u16 = 0x1000;
+/// Pianos whose index fits below the first one.
+pub const DIR_SLOTS: usize = 7;
+
+/// Directory index of the piano served in `slot` (0 = the first). Slot 0 keeps the low half of
+/// [`PIANO_TYPE_WORD`], the index every single piano run had before.
+pub const fn dir_index(slot: usize) -> u16 {
+    (PIANO_TYPE_WORD as u16).wrapping_sub((slot as u16).wrapping_mul(DIR_INDEX_STEP))
+}
+
+/// [`device_image`] of the piano served in `slot`, with [`dir_index`] in the header.
+pub fn device_image_in_slot(npno: &[u8], name: &str, slot: usize) -> Vec<u8> {
+    let mut image = device_image(npno, name);
+    image[DIR_INDEX_OFFSET..DIR_INDEX_OFFSET + 2].copy_from_slice(&dir_index(slot).to_le_bytes());
+    image
+}
 /// The backup file carries `CNSP` at `0x2C`; the loader reads it at [`DEVICE_HEADER`].
 pub const BACKUP_CNSP_OFFSET: usize = 0x2C;
 /// Calls kept in [`Library::calls`]; later ones only increment the counters.
@@ -58,6 +81,8 @@ pub struct Library {
     /// `0xC + 0x68` from it; the piano loader ignores it). EMPIRICAL: `tools/arm_sample_probe.py`
     /// `sample_descriptor`, the real loader returned 0 ("Sample is ok") with it.
     pub sample_descriptor: bool,
+    /// Entries of the served pianos in the order of their first load; the position is the slot.
+    pub pianos: Vec<u32>,
     pub calls: Vec<LibCall>,
     pub reads: u64,
     pub lookups: u64,
@@ -79,6 +104,22 @@ pub fn device_image(npno: &[u8], name: &str) -> Vec<u8> {
 }
 
 impl Library {
+    /// Serves the piano `npno` as entry `entry`, in the slot it already has or the next one.
+    /// `Err` when all [`DIR_SLOTS`] are taken.
+    pub fn insert_piano(&mut self, entry: u32, npno: &[u8], name: &str) -> Result<usize, String> {
+        let slot = match self.pianos.iter().position(|e| *e == entry) {
+            Some(slot) => slot,
+            None if self.pianos.len() < DIR_SLOTS => {
+                self.pianos.push(entry);
+                self.pianos.len() - 1
+            }
+            None => return Err(format!("more than {DIR_SLOTS} pianos in one library")),
+        };
+        self.files
+            .insert(entry, device_image_in_slot(npno, name, slot));
+        Ok(slot)
+    }
+
     fn record(&mut self, call: LibCall) {
         if self.calls.len() < CALL_CAP {
             self.calls.push(call);
@@ -200,6 +241,29 @@ mod tests {
         assert_eq!(&img[DEVICE_HEADER..DEVICE_HEADER + 4], b"CNSP");
         assert_eq!(img.len(), DEVICE_HEADER + 0x40 - 0x2C);
         assert_eq!(device_image(&[1, 2], "x").len(), DEVICE_HEADER);
+    }
+
+    #[test]
+    fn each_piano_gets_its_own_directory_index() {
+        let mut lib = Library::default();
+        assert_eq!(lib.insert_piano(1, &[0; 0x40], "a"), Ok(0));
+        assert_eq!(lib.insert_piano(9, &[0; 0x40], "b"), Ok(1));
+        assert_eq!(
+            lib.insert_piano(1, &[0; 0x40], "a"),
+            Ok(0),
+            "a reload keeps it"
+        );
+        let index = |e: u32| u16::from_le_bytes([lib.files[&e][0xA4], lib.files[&e][0xA5]]);
+        assert_eq!((index(1), index(9)), (0x6E6F, 0x5E6F));
+        assert_eq!(
+            lib.files[&1],
+            device_image(&[0; 0x40], "a"),
+            "slot 0 is unchanged"
+        );
+        for e in 2..7 {
+            lib.insert_piano(e, &[], "c").unwrap();
+        }
+        assert!(lib.insert_piano(99, &[], "d").is_err());
     }
 
     #[test]

@@ -276,26 +276,8 @@ pub fn render_settings_drawer(
                                                         row_divider(ui);
                                                         setting_row(
                                                             ui,
-                                                            "Theme (Dark Obsidian / Studio Light)",
-                                                            |ui| {
-                                                                let theme_button = PushButton {
-                                                                    label: if modern.light_mode {
-                                                                        "Light"
-                                                                    } else {
-                                                                        "Dark"
-                                                                    },
-                                                                    width: 72.0,
-                                                                    active: true,
-                                                                };
-                                                                if theme_button.show(ui).event.is_some() {
-                                                                    modern.light_mode =
-                                                                        !modern.light_mode;
-                                                                    crate::modern_ui::theme::apply_modern_visuals_mode(
-                                                                        ui.ctx(),
-                                                                        modern.light_mode,
-                                                                    );
-                                                                }
-                                                            },
+                                                            "Theme (System / Light / Dark)",
+                                                            |ui| theme_choice_buttons(ui, modern),
                                                         );
                                                     },
                                                 );
@@ -779,6 +761,25 @@ pub(super) fn setting_row(ui: &mut Ui, label: &str, right: impl FnOnce(&mut Ui))
         },
     )
     .inner
+}
+
+/// System, Light and Dark, laid out right to left.
+fn theme_choice_buttons(ui: &mut Ui, modern: &mut ModernUiState) {
+    for (label, choice) in [
+        ("Dark", Some(false)),
+        ("Light", Some(true)),
+        ("System", None),
+    ] {
+        let button = PushButton {
+            label,
+            width: 72.0,
+            active: modern.theme_choice() == choice,
+        };
+        if button.show(ui).event.is_some() {
+            // The next frame applies it (`render_modern_ui`).
+            modern.set_theme_choice(choice);
+        }
+    }
 }
 
 fn row_divider(ui: &mut Ui) {

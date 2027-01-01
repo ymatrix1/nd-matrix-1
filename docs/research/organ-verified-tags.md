@@ -39,7 +39,7 @@ Not mutated: tags backed only by a tool run, a fingerprint or a whole-table comp
 | Item | Now | Reason |
 |---|---|---|
 | `b3_bass_state` key-up, the `G` resync (19 %) | EMPIRICAL | one run, no committed check (the window words stay VERIFIED) |
-| `farfisa_fw` weight offset `+0x135` value | EMPIRICAL | one LLE run; the ARM key-down capture holds three offsets |
+| `farfisa_fw` weight offset `+0x135` value | EMPIRICAL at this check; VERIFIED since | `tools/arm_farfisa_keys.py` reads it ([organ-farfisa-key-count](organ-farfisa-key-count.md)) |
 | `rotor_arm::LIST_ENTRIES` = 21 | EMPIRICAL | one LLE memory peek; the Python harness lists 17 |
 | `vibrato_link::level_for_scanner`, `scanner::pipe_bank_vibrato` | ASSUMED | the argument was read from a listing; only the call sites repeat |
 
@@ -65,5 +65,5 @@ A named check is not a CI guarantee. Most organ evidence needs the user's OS upd
 
 ## Follow-ups
 
-- A committed check for the LLE list length and the `+0x135` write.
+- A committed check for the LLE list length.
 - A repeatable ARM check of the vibrato enable argument.

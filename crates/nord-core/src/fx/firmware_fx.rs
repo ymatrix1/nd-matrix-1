@@ -251,9 +251,10 @@ pub struct FirmwareFx {
     /// piano layers and the GLOBAL reverb are unchanged. Not in
     /// `FX_PORT_NAMES`; on in `ALL`.
     pub reverb_call_rate: bool,
-    /// On by default under D2026 (`--legacy-reverb-piano-routine`, `--legacy-fx-ports` and
-    /// `--legacy-all` turn it off): the piano layers' reverb runs the firmware's 2-frame routine
-    /// (`fx-reverb-piano-lle.md`: same input against the LLE). Not in `FX_PORT_NAMES`; on in `ALL`.
+    /// Opt-in (`--fx-reverb-piano-routine`): the piano layers' reverb runs the firmware's 2-frame
+    /// routine. Not in `FX_PORT_NAMES`, not in `ALL`: closer to the LLE on 61 of 64 programs and
+    /// farther on none in residual (`fx-reverb-piano-lle.md`), but four have a secondary gap over
+    /// 1 dB larger, so D2026 asks the owner (D2149).
     ///
     /// Check: `tools/lle_reverb_piano.py`.
     pub reverb_piano_routine: bool,
@@ -579,7 +580,7 @@ impl FirmwareFx {
         delay_time_fade: false,
         delay_fb_unit_rate: true,
         reverb_call_rate: true,
-        reverb_piano_routine: true,
+        reverb_piano_routine: false,
         delay_analog_fw: true,
         delay_ping_pong: true,
         delay_ping_pong_analog: false,

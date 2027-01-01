@@ -42,6 +42,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.farfisa_vibrato = src.farfisa_vibrato;
             dst.pipe_vibrato = src.pipe_vibrato;
             dst.organ_key_click = src.organ_key_click;
+            dst.b3_weight_step = src.b3_weight_step;
+            dst.pipe_key_click = src.pipe_key_click;
             dst.vox_key_queue = src.vox_key_queue;
             dst.b3_wheel_law = src.b3_wheel_law;
             dst.b3_key_weights = src.b3_key_weights;
@@ -60,6 +62,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_percussion_gain = src.b3_percussion_gain;
             dst.b3_percussion_envelope = src.b3_percussion_envelope;
             dst.vox_vibrato_program = src.vox_vibrato_program;
+            dst.leslie_program_fields = src.leslie_program_fields;
             dst.rotary_drive = src.rotary_drive;
             dst.organ_level = src.organ_level;
             dst.leslie_firmware = src.leslie_firmware;
@@ -94,6 +97,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_fx1 = src.piano_fx1;
             dst.piano_smp_ring = src.piano_smp_ring;
             dst.piano_layer_law = src.piano_layer_law;
+            dst.classic_pedal_noise = src.classic_pedal_noise;
+            dst.salamander_pedal_noise = src.salamander_pedal_noise;
         }
         Engine::Synth => {
             dst.synth_chain = src.synth_chain;
@@ -153,6 +158,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_fw_lfo_gen = src.synth_fw_lfo_gen;
             dst.synth_sample_silence = src.synth_sample_silence;
             dst.synth_unison_weights = src.synth_unison_weights;
+            dst.synth_layer_pan = src.synth_layer_pan;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_lfo_clock = src.synth_lfo_clock;
             dst.synth_vibrato_law = src.synth_vibrato_law;
@@ -279,6 +285,7 @@ mod tests {
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fw_voice_pool && firmware().synth_fw_voice_pool);
+        assert!(!c.synth_layer_pan && firmware().synth_layer_pan);
         assert!(!c.program_kb_hold && firmware().program_kb_hold);
         assert!(!c.program_performance && firmware().program_performance);
         assert!(!c.synth_pstick_law && firmware().synth_pstick_law);

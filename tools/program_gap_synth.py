@@ -143,12 +143,6 @@ SYNTH_RULES = (
         "synth_fw_env_law, synth_fw_cutoff",
     ),
     _rule(
-        "synth.envelope.attack", A,
-        "Amp envelope on a sample or FM layer: not compared with the full machine",
-        "docs/research/synth-amp-env-lle.md",
-        lambda s: mode(s, "Sample", "Fm"),
-    ),
-    _rule(
         "synth.osc_env.pitch_sample", N, "Osc envelope to pitch on a sample layer: no effect",
         "synth/render.rs",
         lambda s: s["osc_env_amount"] != 0 and s["osc_env_to_pitch"] and mode(s, "Sample"),
@@ -159,10 +153,6 @@ SYNTH_RULES = (
         "docs/decisions/D1678a", lfo,
     ),
     # Performance and pan
-    _rule(
-        "synth.layer_pan", N, "Synth layer pan: stored, ignored", "synth/layer_pan.rs",
-        lambda s: s["pan"] != 0, "synth_layer_pan",
-    ),
     _rule(
         "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
         lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",

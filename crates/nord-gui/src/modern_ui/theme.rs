@@ -270,6 +270,13 @@ pub fn apply_modern_visuals_mode(ctx: &egui::Context, light_mode: bool) {
 
     visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
 
+    // egui keeps one style per theme and picks by the system's: pin it to what is shown.
+    ctx.set_theme(if light_mode {
+        egui::Theme::Light
+    } else {
+        egui::Theme::Dark
+    });
+
     style.visuals = visuals;
     style.interaction.selectable_labels = false;
     style
@@ -481,6 +488,18 @@ mod tests {
         // A pixel on the "M" left stem (x=17, y=32) is obsidian black (9, 11, 16, 255).
         let idx = (32 * 64 + 17) * 4;
         assert_eq!(&icon.rgba[idx..idx + 4], &[9, 11, 16, 255]);
+    }
+
+    #[test]
+    fn a_change_of_the_system_theme_does_not_swap_the_styled_slot() {
+        let ctx = egui::Context::default();
+        apply_modern_visuals_mode(&ctx, false);
+        let input = egui::RawInput {
+            system_theme: Some(egui::Theme::Light),
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |_| {});
+        assert_eq!(ctx.style().visuals.panel_fill, BG_CHASSIS);
     }
 
     #[test]

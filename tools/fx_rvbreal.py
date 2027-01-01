@@ -59,12 +59,12 @@ def real_layout(image: str, rvb_type: int = 0, amount: int = 127) -> dict[int, i
     return mem
 
 
-def run_oracle(image: str, binary: Path, frames, mem0, trace: bool = False):
-    """Oracle text for the 4-frame wrapper `0x12417E` on `frames` (8 words per call); dumps the
-    output frames and `c[0x15]`."""
+def run_oracle(image: str, binary: Path, frames, mem0, trace: bool = False, pc: int = rm.PC4):
+    """Oracle text for the 4-frame wrapper `0x12417E` on `frames` (8 words per call), or with
+    `pc` the 2-frame one `0x12435C` (4 words per call); dumps the output frames and `c[0x15]`."""
     sets = {"I0": IN_ADDR, "I1": RCTX, "M0": 0, "M2": 2, "M9": 1}
-    rt = fo.Routine("rvbreal", rm.PC4, rm.END, sets, lambda *_: None, lambda *_: {}, mem0)
-    dumps = {IN_ADDR + k for k in range(8)} | {RCTX + 0x15}
+    rt = fo.Routine("rvbreal", pc, rm.END, sets, lambda *_: None, lambda *_: {}, mem0)
+    dumps = {IN_ADDR + k for k in range(len(frames[0]))} | {RCTX + 0x15}
     cases = [{IN_ADDR + k: w for k, w in enumerate(f)} for f in frames]
     return fo.run_oracle(image, binary, rt, cases, dumps, trace=trace)
 

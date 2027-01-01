@@ -234,7 +234,7 @@ jobs:
           for i in 1 2 3 4 5; do
             echo "Attempt $i: Updating apt and installing dependencies..."
             if sudo apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=20 && \
-               sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 libasound2-dev libudev-dev libjack-jackd2-dev libgl-dev libx11-dev libx11-xcb-dev libxcursor-dev libxrandr-dev libxi-dev libxext-dev libxfixes-dev libxrender-dev libxinerama-dev libxkbcommon0 libxkbcommon-x11-0 libxcb-xkb1 pkg-config desktop-file-utils; then
+               sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 libasound2-dev libudev-dev libjack-jackd2-dev libgl-dev libx11-dev libx11-xcb-dev libxcursor-dev libxrandr-dev libxi-dev libxext-dev libxfixes-dev libxrender-dev libxinerama-dev libxkbcommon0 libxkbcommon-x11-0 libxcb-xkb1 pkg-config desktop-file-utils zsync; then
               echo "Dependencies installed successfully."
               break
             fi
@@ -372,6 +372,7 @@ jobs:
             dist/*.exe
             dist/*.deb
             dist/*.AppImage
+            dist/*.zsync
             dist/*.dmg
             dist/*.pkg
             dist/*.sha256
@@ -447,6 +448,19 @@ jobs:
             artifacts/*.sha256
             artifacts/SHA256SUMS.txt
 
+      # Not in `files` above: that fails on no match, and a tag older than the update information
+      # has no .zsync to re-publish.
+      - name: Upload the AppImage update file
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(artifacts/*.AppImage.zsync)
+          [ ${#files[@]} -eq 0 ] || gh release upload "$TAG" "${files[@]}" --clobber
+
   verify-and-publish:
     name: Verify the release assets, then publish
     needs: [plan, publish]
@@ -477,6 +491,16 @@ jobs:
               ls $pat > /dev/null 2>&1 || { echo "::error::no asset matching $pat"; missing=1; }
             done
           fi
+          # An AppImage that carries update information needs the .zsync it names beside it.
+          for image in *.AppImage; do
+            [ -e "$image" ] || continue
+            chmod +x "$image"
+            info=$("./$image" --appimage-updateinformation)
+            if [ -n "$info" ] && [ ! -f "$image.zsync" ]; then
+              echo "::error::no asset $image.zsync"
+              missing=1
+            fi
+          done
           exit $missing
 
       - name: Publish the verified release

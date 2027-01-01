@@ -16,7 +16,7 @@
 
 use super::fw_ext40::Fp;
 use super::fw_reverb::{Frame, Reverb};
-use super::fw_rvb_wrap::mix2_as;
+use super::fw_rvb_wrap::mix2_regs;
 use super::fw_rvbm::ReverbMulti;
 use super::fw_rvbm_words::CTX;
 
@@ -167,9 +167,9 @@ impl<F: Fp> Reverb<F> {
     /// `out = in * c[0x15] + wet`.
     pub fn process_block2(&mut self, frames: &mut [Frame; 2]) {
         let core = self.core_mut();
-        let wet = core.call(frames[0], frames[1]);
+        let wet = core.run_regs(frames[0].map(f32::to_bits), frames[1].map(f32::to_bits));
         let gain = f32::from_bits(core.ctx(0x15));
-        mix2_as::<F>(frames, gain, wet);
+        mix2_regs(frames, gain, wet);
     }
 }
 

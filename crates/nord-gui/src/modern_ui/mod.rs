@@ -41,6 +41,7 @@ pub mod synth_filter;
 pub mod synth_tabs;
 pub mod synth_view;
 pub mod synth_voice;
+pub mod system_theme;
 pub mod theme;
 mod toast;
 pub mod widgets;
@@ -88,15 +89,18 @@ pub fn render_modern_ui(
         theme::skin::user::UserStyle::skin,
     );
     theme::skin::set_active(style);
-    let applied = egui::Id::new("ndm1_applied_skin");
-    // A context that has never been styled has the shipped look's visuals from the app.
-    let before = ctx.data(|d| d.get_temp::<theme::skin::Skin>(applied));
+    modern.resolve_theme(ctx.system_theme(), style);
+    let applied = egui::Id::new("ndm1_applied_look");
+    // What this context was styled with. One never styled by this function has the shipped dark
+    // look from the app. The light mode flag is shared by every context, so it is not enough.
+    let before = ctx.data(|d| d.get_temp::<(theme::skin::Skin, bool)>(applied));
+    let look = (style, modern.light_mode);
     if theme::light_mode_flag() != modern.light_mode
-        || before.unwrap_or(theme::skin::Skin::CURRENT) != style
+        || before.unwrap_or((theme::skin::Skin::CURRENT, false)) != look
     {
         theme::apply_modern_visuals_mode(ctx, modern.light_mode);
     }
-    ctx.data_mut(|d| d.insert_temp(applied, style));
+    ctx.data_mut(|d| d.insert_temp(applied, look));
 
     layer_solo::escape(ctx, state, modern);
     shortcuts::handle(ctx, state, modern, os_update.is_loaded());
@@ -375,6 +379,22 @@ mod tests {
     use super::*;
 
     /// Through the render function, as the app runs it.
+    #[test]
+    fn every_context_gets_the_light_look_not_only_the_first() {
+        for _ in 0..2 {
+            let ctx = egui::Context::default();
+            let (audio, _rx) = AudioHandle::new();
+            let mut state = Stage4PanelState::default();
+            let mut modern = ModernUiState::new(true);
+            let mut library = BackupLibraryState::new();
+            let mut os = OsUpdatePanel::with_args(None, None, &[]);
+            let _ = ctx.run(egui::RawInput::default(), |ctx| {
+                render_modern_ui(ctx, &mut state, &mut modern, &audio, &mut library, &mut os);
+            });
+            assert!(!ctx.style().visuals.dark_mode);
+        }
+    }
+
     #[test]
     fn a_requested_load_fills_the_slots_and_recalls_the_active_one() {
         use crate::audio::{AudioCommand, ProgramEdit};

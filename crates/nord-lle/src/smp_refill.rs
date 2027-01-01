@@ -88,25 +88,17 @@ pub fn stroke_page(s: &Stroke) -> Option<u32> {
     (v % unit == 0).then(|| (v / unit) as u32)
 }
 
-/// Descriptor watcher of one bound `.npno`.
+/// The stroke tables of one file.
 #[derive(Clone, Debug)]
-pub struct SmpRefill {
+struct Table {
     strokes: Vec<Stroke>,
     by_frames: BTreeMap<u32, Vec<usize>>,
-    /// The last value of each SMP word, with room taken up front ([`WORD_ROOM`]).
-    last: HashMap<u32, u32>,
     /// Ascending, with room for every stroke.
     announced: Vec<usize>,
-    /// Directory index of the file placed last; set by [`SmpRefill::confirm_placed`] only.
-    pub rec11: Option<u32>,
-    /// Descriptors seen, of which obeying the page law, of which placed (confirmed).
-    pub descriptors: u64,
-    pub law_ok: u64,
-    pub placed: u64,
 }
 
-impl SmpRefill {
-    pub fn new(npno: &[u8]) -> Result<Self, String> {
+impl Table {
+    fn new(npno: &[u8]) -> Result<Self, String> {
         let strokes = parse_strokes(npno)?;
         let mut by_frames: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
         for s in &strokes {
@@ -116,6 +108,31 @@ impl SmpRefill {
             announced: Vec::with_capacity(strokes.len()),
             strokes,
             by_frames,
+        })
+    }
+}
+
+/// Descriptor watcher of the bound `.npno` files.
+#[derive(Clone, Debug)]
+pub struct SmpRefill {
+    first: Table,
+    /// Further files, each with the directory index it was served at and whether it is placed.
+    more: Vec<(u32, bool, Table)>,
+    /// The last value of each SMP word, with room taken up front ([`WORD_ROOM`]).
+    last: HashMap<u32, u32>,
+    /// Directory index of the first file, placed last; set by [`SmpRefill::confirm_placed`] only.
+    pub rec11: Option<u32>,
+    /// Descriptors seen, of which obeying the page law, of which placed (confirmed).
+    pub descriptors: u64,
+    pub law_ok: u64,
+    pub placed: u64,
+}
+
+impl SmpRefill {
+    pub fn new(npno: &[u8]) -> Result<Self, String> {
+        Ok(Self {
+            first: Table::new(npno)?,
+            more: Vec::new(),
             last: HashMap::with_capacity(WORD_ROOM),
             rec11: None,
             descriptors: 0,
@@ -124,14 +141,51 @@ impl SmpRefill {
         })
     }
 
-    /// Strokes of the bound file.
-    pub fn strokes(&self) -> &[Stroke] {
-        &self.strokes
+    /// Watches a further file the ARM was served at directory index `index`. Returns its number.
+    pub fn add_file(&mut self, npno: &[u8], index: u32) -> Result<usize, String> {
+        self.more.push((index, false, Table::new(npno)?));
+        Ok(self.more.len())
     }
 
-    /// Indices of the strokes a descriptor that obeys the page law has named so far.
+    /// Files watched.
+    pub fn files(&self) -> usize {
+        1 + self.more.len()
+    }
+
+    /// The file a descriptor with `rec[-11] = rec11` belongs to: the further file served at that
+    /// index, else the first (whose index the ARM alone decides).
+    pub fn file_of(&self, rec11: u32) -> usize {
+        self.more
+            .iter()
+            .position(|f| f.0 == rec11)
+            .map_or(0, |n| n + 1)
+    }
+
+    fn table(&self, file: usize) -> &Table {
+        match file.checked_sub(1) {
+            None => &self.first,
+            Some(n) => &self.more[n].2,
+        }
+    }
+
+    /// Strokes of the first bound file.
+    pub fn strokes(&self) -> &[Stroke] {
+        &self.first.strokes
+    }
+
+    /// Strokes of file `file` (panics on a number [`SmpRefill::files`] does not cover).
+    pub fn strokes_of(&self, file: usize) -> &[Stroke] {
+        &self.table(file).strokes
+    }
+
+    /// Indices of the first file's strokes a descriptor that obeys the page law has named so far.
     pub fn announced(&self) -> &[usize] {
-        &self.announced
+        &self.first.announced
+    }
+
+    /// [`SmpRefill::announced`] of file `file`.
+    pub fn announced_of(&self, file: usize) -> &[usize] {
+        &self.table(file).announced
     }
 
     /// Feed one SMP message; returns the directory index to place when a descriptor that obeys
@@ -140,16 +194,21 @@ impl SmpRefill {
     /// failed `place` is not counted as placed and the same descriptor is offered again.
     pub fn observe(&mut self, word: u32, value: u32) -> Option<u32> {
         self.last.insert(word, value);
-        let cands = self.by_frames.get(&value)?;
         let rec11 = *self.last.get(&word.wrapping_sub(2))?;
+        let file = self.file_of(rec11);
+        let table = match file.checked_sub(1) {
+            None => &mut self.first,
+            Some(n) => &mut self.more[n].2,
+        };
+        let cands = table.by_frames.get(&value)?;
         let rec10 = *self.last.get(&word.wrapping_sub(1))?;
         self.descriptors += 1;
         let mut ok = false;
         for &i in cands {
-            if stroke_page(&self.strokes[i]) == Some(rec10) {
+            if stroke_page(&table.strokes[i]) == Some(rec10) {
                 ok = true;
-                if let Err(at) = self.announced.binary_search(&i) {
-                    self.announced.insert(at, i);
+                if let Err(at) = table.announced.binary_search(&i) {
+                    table.announced.insert(at, i);
                 }
             }
         }
@@ -157,7 +216,11 @@ impl SmpRefill {
             return None;
         }
         self.law_ok += 1;
-        if self.rec11 == Some(rec11) {
+        let placed = match file.checked_sub(1) {
+            None => self.rec11 == Some(rec11),
+            Some(n) => self.more[n].1,
+        };
+        if placed {
             return None;
         }
         Some(rec11)
@@ -165,7 +228,10 @@ impl SmpRefill {
 
     /// Records that `place(rec11)` succeeded.
     pub fn confirm_placed(&mut self, rec11: u32) {
-        self.rec11 = Some(rec11);
+        match self.file_of(rec11).checked_sub(1) {
+            None => self.rec11 = Some(rec11),
+            Some(n) => self.more[n].1 = true,
+        }
         self.placed += 1;
     }
 }
@@ -244,6 +310,28 @@ mod tests {
         r.observe(0x9_3001, 7);
         r.observe(0x9_3002, 4321);
         assert_eq!(r.announced().iter().collect::<Vec<_>>(), [&0]);
+    }
+
+    #[test]
+    fn a_descriptor_of_the_second_index_reads_the_second_table() {
+        let a = fake_npno(&[(off_for_page(7), 4321)], 2);
+        let b = fake_npno(&[(off_for_page(9), 1234)], 2);
+        let mut r = SmpRefill::new(&a).unwrap();
+        assert_eq!(r.add_file(&b, 40).unwrap(), 1);
+        for (w, rec11, rec10, frames) in [(0x10, 50, 7, 4321), (0x20, 40, 9, 1234)] {
+            r.observe(w, rec11);
+            r.observe(w + 1, rec10);
+            assert_eq!(r.observe(w + 2, frames), Some(rec11));
+            r.confirm_placed(rec11);
+        }
+        assert_eq!((r.files(), r.placed, r.rec11), (2, 2, Some(50)));
+        assert_eq!((r.announced(), r.announced_of(1)), (&[0][..], &[0][..]));
+        assert_eq!(r.observe(0x22, 1234), None, "both stay placed");
+        assert_eq!(r.observe(0x12, 4321), None);
+        // the second file's stroke under the first file's index is not in the first table
+        r.observe(0x30, 50);
+        r.observe(0x31, 9);
+        assert_eq!(r.observe(0x32, 1234), None);
     }
 
     #[test]

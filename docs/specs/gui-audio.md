@@ -160,6 +160,17 @@ The panel says the built-in engine (HLE) is the default and is built to play in 
 
 ## Visual style
 
+**Light or dark.** The default follows the system: dark only when it asks for dark, light when it asks for light or states nothing. Settings > System offers `System`, `Light`, `Dark`; the top bar's sun / moon button chooses the other of the two shown. A choice is the `light_mode` field of `modern_ui.json` (`true` light), shared by the app and the plugin editor. The field is absent while following the system; a file that has it (every file written by an earlier version) keeps its theme.
+
+| Source, first that states a preference | Where |
+|---|---|
+| The window (`winit`) | standalone on Windows and macOS, follows changes while running |
+| XDG desktop portal `org.freedesktop.appearance color-scheme` (`dbus-send`, else `gdbus`) | Linux, read at start |
+| `AppsUseLightTheme` (`reg query`) | Windows, read at start |
+| `AppleInterfaceStyle` (`defaults read`) | macOS, read at start |
+
+The start-up read runs in the app and when the plugin editor is first opened, never on the audio thread; each program is stopped after 500 ms. While following the system, picking a dark style other than `current` shows it dark. Checked: unit tests of the parsing and of the rules. Not checked: a real portal, registry or macOS answer, or a DAW host. Code: `modern_ui/system_theme.rs`.
+
 `modern_ui/theme/skin.rs` holds the design tokens of one style (palette, knob, LED and card finish, radius factor, button padding, label face). The active style is per UI thread; `current` is the default. `nd-matrix-1 --ui-style <current|graphite|aluminium|midnight|walnut>` selects one for that run and is not saved; an unknown name exits with code 2.
 
 Settings > Appearance picks a built-in or saved style and edits one (eight colours, knob, light and panel finish, rounding, label face) with a live preview; closing Settings drops an unsaved edit. The chosen name is the `ui_style` field of `modern_ui.json`, shared by the app and the plugin editor. Saved styles are in `ui_styles.json` beside it:

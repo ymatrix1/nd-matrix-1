@@ -83,6 +83,10 @@ pub struct SynthVoice {
     pub sample_lp_state_right: f32,
     /// The sample's peaking band (`sample_eq`), set at note-on.
     pub(super) sample_eq: Option<super::sample_eq::VoiceEq>,
+    /// Level of the note's sample (`sample_level.rs`), 1.0 without map gains.
+    pub(super) sample_level: f32,
+    /// The level above replaces the stroke gain baked into the zones' PCM.
+    pub(super) sample_map_law: bool,
     /// The sample's velocity low-pass (`sample_vel`), set at note-on.
     pub(super) sample_vel: Option<super::sample_vel::VoiceVelFilter>,
     /// `Fm` oscillator, opt-in `fw_fm_voice`: the firmware voice and its resampler
@@ -145,6 +149,8 @@ impl Default for SynthVoice {
             sample_lp_state: 0.0,
             sample_lp_state_right: 0.0,
             sample_eq: None,
+            sample_level: 1.0,
+            sample_map_law: false,
             sample_vel: None,
             fw_fm: None,
         }

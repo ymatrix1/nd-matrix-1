@@ -32,10 +32,8 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
     (
         "engine",
         480000,
-        0.861568,
-        0.153204,
-        // The piano layers' reverb runs the firmware's 2-frame routine
-        // (docs/research/fx-reverb-piano-lle.md; peak 0.783320 to 0.861568, rms 0.159092 to 0.153204).
+        0.783320,
+        0.159171,
         // D1725: the synth layer's reverb runs as often as the firmware calls it (peak 0.755850 to
         // 0.756225, rms 0.157078 to 0.156348).
         // D1314a and D1314 (the synth Amp EQ's 4-frame routine; the firmware reverb words are D1330): Linux
@@ -45,7 +43,9 @@ const GOLDEN: [(&str, usize, f64, f64, &str); 5] = [
         // D1595 on top of these: the four synth switches.
         // D1764: the organ firmware words (peak and rms unchanged).
         // D1775: the program reverb runs in f32 (peak 0.783316 to 0.783320, rms 0.159091 to 0.159092).
-        "27e0fafa0715d7ff87c8d18107b5a16e64b8b2c524423824eee098965053cb1a",
+        // D1763: the sustain pedal plays the noise fitted to a Stage 4 (rms 0.159092 to 0.159303),
+        // then its quiet noise bands rising as fitted (rms 0.159303 to 0.159171).
+        "b67bff5b386b8e8041f9406f0f1a7b385915a5299663d27f1500ab129e25ce5b",
     ),
     (
         "synth",
@@ -99,9 +99,9 @@ const FX_WITHOUT_FILE: (f64, f64, &str) = (
 );
 
 /// Whole-file SHA-256 of `render_hash` (the five segments joined). Re-recorded on Linux x86_64
-/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764, D1775, D1993 and the
-/// piano reverb routine.
-const WHOLE: &str = "c3b9e086e4c5ce538dbfe899fc1fceb4a53a4a63aa10d76e991e06009c7ae04b";
+/// release for the output limiter, then for D1595 (the four synth switches), D1769, D1764, D1775, D1993
+/// and D1763.
+const WHOLE: &str = "cf5f80e0d9c4561e14d5c4356413fad9e77b31438c639b5dec0b0f1e496b098e";
 
 /// Peak and RMS of little-endian f32 samples; `None` when one is not finite.
 fn stats(bytes: &[u8]) -> Option<(f64, f64)> {

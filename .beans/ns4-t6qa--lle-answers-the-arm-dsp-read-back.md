@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T15:30:00Z
-updated_at: 2026-12-29T20:00:00Z
+updated_at: 2026-12-31T23:59:00Z
 ---
 
 ## Context
@@ -35,3 +35,7 @@ State at main `48c07c6b`: partial. DSP read back only with --live-return; rotor 
 
 - `lle_engine_run` turns the layer on by default (`NS4_LLE_LIVE_RETURN=0` opts out) and FX reads resolve to their core ([lle-dsp-read-back-default](../docs/research/lle-dsp-read-back-default.md)).
 - Criterion 1 stays unticked: one tick late, a new word reads 0 once, the library default is off. Criterion 3 stays: rotor phase not triggered.
+
+## 2027-01-01: Leslie input level on a speed change
+
+The speed setter reads the Leslie input peak follower (`DM 0xB2F1C/1D`) to ask whether the input is silent. On slow and fast changes the answered and stubbed read give the same messages and audio ([lle-rotor-read-back](../docs/research/lle-rotor-read-back.md)). Criterion 3 stays unticked: a Stop mode and the findings of the unicorn harnesses are not rechecked.

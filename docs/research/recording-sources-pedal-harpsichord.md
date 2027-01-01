@@ -11,6 +11,11 @@ Links only: no usernames, post text or attachments. Never commit the files or an
 | File | Where to get it | Bytes | SHA-256 | Format |
 |---|---|---:|---|---|
 | `IMG_0158.mov` | Attachment `id=17768` of the forum thread <https://www.norduserforum.com/viewtopic.php?t=24421> ("Nord Stage 4 - Pedal Noise"), link `https://www.norduserforum.com/download/file.php?id=17768`, downloaded by the owner in a browser | 48,994,337 | `1bd136fc0860a461b4c4a107562d4bb59e9c20216e8299a9c29bfc7f45c79a3a` | 25.8 s, H.264 1080p, AAC mono 44.1 kHz |
+| `audio.m4a` (Triple Pedal 2 demo, audio) | <https://www.youtube.com/watch?v=NHSKScLaIco>, fetched on the owner's PC with the owner's approval | 7,530,145 | `7ba553b90dc9bdad6938cd08099021ec94494e10395b9ecd127adf89ecb19029` | AAC stereo 44.1 kHz, 465.5 s |
+| `video.webm` (same demo, picture) | The same link | 14,925,623 | `12701cede96e4b3e78b0874bbe7d3594174888a5ecca2d106112f274e8e56f17` | 640x360; only the pedal meter is read from it |
+| `audio.webm` (second Triple Pedal 2 video, audio; pedal noise from 2:04) | <https://www.youtube.com/watch?v=SJROyyBeUI0>, fetched on the owner's PC; link from the owner | 13,187,399 | `b9d2fc764f0b7c1005672e0bb892a6921d0a1c4a4e3541524a0d94f9783fca16` | Opus stereo 48 kHz, 822.3 s |
+| `triple_pedal_2_max.webm` (second video, picture) | <https://www.youtube.com/watch?v=SJROyyBeUI0>, fetched on the owner's PC | 808,876,170 | `1a0238bfd545616ec9dc20bd61f7b131002af095a9c65355a9f4bb65fffbf3aa` | AV1 3840x2160, Opus audio identical to `audio.webm`; pedals not in view |
+| Captions of that video (SubRip) | The same video | 22,007 | `9a6cb20ea827a5d403cc3e5a066a0d16813f6a6dcbe751a3904db9636f02ecf6` | Read for when the narrator demonstrates the pedal (116 to 147 s); no text is committed |
 | `French4.mp3` | Demo on <https://www.nordkeyboards.com/sounds/piano-library/french-harpsichord-1d/> | 1,341,566 | `cd1a235ae2e7be3ab55593c97aebf7d8f76aaa7e179770e39050c866bb395e44` | MP3, 33.4 s |
 | `Clav_Key_Off.mp3` | Attachment in <https://www.norduserforum.com/viewtopic.php?t=5278> (Nord Stage 2, Italian harpsichord key-off layered with Clavinet) | 728,361 | `ff9f0b80b42f0749dfd8544946fc2dc24ffebdc1126d3595cdc7c4052473857a` | MP3, 36.3 s |
 
@@ -30,7 +35,7 @@ Extract the audio with `ffmpeg -i IMG_0158.mov -vn -ac 1 -ar 44100 -f f32le a.ra
 | 7.1 to 8.1 | Foot press and release | -36.0 | -33 |
 | 16.75 to 17.8 | Foot press and release | -34.8 | -32 |
 | 20.6 to 23.1 | Pedal type toggled in the menu, no foot: thud | -3.7 | -1 |
-| 23.2 to 25.7 | The same: thud | -8.8 | -6 |
+| 23.05 to 25.7 | The same: thud (attack at 23.12 s; corrected 2026-12-26) | -3.7 | -1 |
 
 - Noise floor (0.1 to 1.4 s): -66 dB RMS.
 - Thud: strongest component 78 Hz; the 50 ms RMS window is 5 to 8 dB under its maximum after 0.5 s and 15 to 17 dB under after 1 s.
@@ -66,8 +71,6 @@ With an instant CC64 jump instead of the ramp the default press is -7 to -5 dB a
 
 | Link | Subject | State |
 |---|---|---|
-| <https://www.youtube.com/watch?v=NHSKScLaIco> | Stage 4 Triple Pedal 2, half damping and pedal noise examples | Download approved by the owner; blocked by YouTube from the cloud; requested from the owner's PC |
-| <https://www.youtube.com/watch?v=SJROyyBeUI0> | Stage 4 Triple Pedal 2 (title only) | Not opened |
 | <https://www.youtube.com/watch?v=G2PasWd3o-k> | Stage 2 EX string resonance and pedal noise | Not opened |
 | <https://www.norduserforum.com/viewtopic.php?t=24520> | Which pedals give pedal noise | Not opened |
 | <https://www.norduserforum.com/viewtopic.php?t=14012&start=30> | Sustain pedal with pedal noise | Not opened |
@@ -88,5 +91,5 @@ With an instant CC64 jump instead of the ramp the default press is -7 to -5 dB a
 
 ## Follow-ups
 
+- `tools/pedal_noise_fit.py` derives the video voicing from the demo ([piano-pedal-noise-compare](piano-pedal-noise-compare.md) s5).
 - A line-out or headphone recording of pedal presses and releases on a Stage 4, soft and hard, with no notes.
-- Add the Triple Pedal 2 video to section 1 once it is downloaded.

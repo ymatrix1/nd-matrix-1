@@ -56,6 +56,8 @@ fn screens() -> Vec<Screen> {
 fn harness(screen: Screen) -> Harness<'static, App> {
     let (audio, rx) = AudioHandle::new();
     let mut modern = ModernUiState::new(true);
+    // The dark theme, whose geometry the recorded quiet controls belong to.
+    modern.set_theme_choice(Some(false));
     screen.apply(&mut modern);
     let app = App {
         state: Stage4PanelState::default(),
@@ -204,6 +206,8 @@ const NATIVE_DIALOG: &[&str] = &[
 
 /// Presses that are right to change nothing, as `screen: label`.
 const QUIET: &[&str] = &[
+    // The theme already chosen.
+    "settings System: Dark",
     // Already the selected option.
     "main: Wheels",
     "main: Osc & Filter",

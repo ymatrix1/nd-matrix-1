@@ -44,9 +44,14 @@ impl Travel {
         self.changed_at = now;
     }
 
+    /// Seconds the latest movement has taken so far; 0 for a single jump from a stop.
+    pub(super) fn seconds(&self, sample_rate: f32) -> f32 {
+        self.changed_at.saturating_sub(self.started_at) as f32 / sample_rate
+    }
+
     /// Speed `0..=1` of the latest movement.
     pub(super) fn speed(&self, sample_rate: f32) -> f32 {
-        let travel_s = self.changed_at.saturating_sub(self.started_at) as f32 / sample_rate;
+        let travel_s = self.seconds(sample_rate);
         HALF_SPEED_TRAVEL_S / (HALF_SPEED_TRAVEL_S + travel_s)
     }
 }
@@ -70,6 +75,11 @@ mod tests {
         assert_eq!(moved(&[(127, 1000)]), 1.0);
         let ramp = [(10, 0), (25, 2400), (40, 4800), (55, 7200), (70, 9600)];
         assert!(moved(&ramp) < 0.5);
+        let mut t = Travel::default();
+        for (value, frame) in ramp {
+            t.observe(value, frame, FS);
+        }
+        assert_eq!(t.seconds(FS), 0.2);
     }
 
     #[test]

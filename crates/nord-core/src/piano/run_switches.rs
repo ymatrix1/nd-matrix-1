@@ -31,6 +31,7 @@ impl PianoLayer {
         self.shaped_tables = old.shaped_tables.clone();
         self.shaped_tables_tried = old.shaped_tables_tried;
         self.firmware_key_up = old.firmware_key_up;
+        self.firmware_key_up_rate = old.firmware_key_up_rate;
         self.firmware_hold_decay = old.firmware_hold_decay;
         self.firmware_top_undamped = old.firmware_top_undamped;
         self.firmware_stream_edges = old.firmware_stream_edges;
@@ -49,6 +50,7 @@ impl PianoLayer {
         self.smp_ring_scale = old.smp_ring_scale;
         self.set_pedal_noise_seed(old.pedal_model.seed());
         self.pedal_model.set_voicing(old.pedal_model.voicing());
+        self.pedal_model.set_in_scene(old.pedal_model.in_scene());
         // A stored layer may carry a knock or rumble from when it was captured.
         self.silence_pedal_noise();
     }
@@ -70,6 +72,10 @@ mod tests {
         fresh.keep_run_switches(&old);
         assert!(!fresh.firmware_touch && fresh.smp_ring_scale);
         assert!(fresh.salamander_pedal_noise());
+        old.set_classic_pedal_noise(true);
+        fresh.keep_run_switches(&old);
+        fresh.set_pedal_noise_seed(old.pedal_model.seed() + 1);
+        assert!(fresh.classic_pedal_noise(), "a new seed keeps the voicing");
         assert_eq!(fresh.unison, unison);
     }
 }
