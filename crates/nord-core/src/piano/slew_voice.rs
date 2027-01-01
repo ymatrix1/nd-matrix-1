@@ -65,13 +65,18 @@ pub(super) fn release_sample_level(velocity: u8) -> f32 {
     hi + (lo - hi) * t
 }
 
-/// Time constant of the key-up record's decay on the engine envelope path: `F17` per update, one
-/// update every second interrupt at the DSP frame rate (`2 / F / -ln F17` = 0.2426 s).
-/// VERIFIED: `F17 = 0x3F7FF38E` and the 1-update-per-pass trajectory = oracle F0 of voice 17
-/// (stroke 523), `tests::key_up_record_equals_the_oracle_trajectory`, exact.
-pub(super) fn key_up_decay_tau_s() -> f32 {
-    let f17 = f64::from(f32::from_bits(RELEASE_SAMPLE_RATE));
-    (2.0 / crate::organ::FIRMWARE_FRAME_RATE_HZ / -f17.ln()) as f32
+/// The key-up word of one capture, the law under `--legacy-piano-keyup-rate` and for a record
+/// without a rate table. VERIFIED: `F17 = 0x3F7FF38E` and the 1-update-per-pass trajectory =
+/// oracle F0 of voice 17 (stroke 523), `tests::key_up_record_equals_the_oracle_trajectory`, exact.
+pub(super) fn legacy_key_up_f17() -> f32 {
+    f32::from_bits(RELEASE_SAMPLE_RATE)
+}
+
+/// Time constant of a key-up rate word on the engine envelope path: one update every second
+/// interrupt at the DSP frame rate (`2 / F / -ln F17`; 0.2426 s for the legacy word).
+/// VERIFIED: the update cadence, `tests::key_up_record_equals_the_oracle_trajectory`.
+pub(super) fn key_up_tau_s(f17: f32) -> f32 {
+    (2.0 / crate::organ::FIRMWARE_FRAME_RATE_HZ / -f64::from(f17).ln()) as f32
 }
 
 /// The record the SMP voice-start handler leaves for a main voice (before update 1).
@@ -131,8 +136,8 @@ impl SlewVoice {
 
     /// Starts the slew of a key-up sample record (no note-off write follows; it fades by its
     /// own rate `F17`).
-    pub(super) fn start_release_sample(level: f32, sample_rate: f32) -> Self {
-        let mut v = Self::start(level, f32::from_bits(RELEASE_SAMPLE_RATE), sample_rate);
+    pub(super) fn start_release_sample(level: f32, rate: f32, sample_rate: f32) -> Self {
+        let mut v = Self::start(level, rate, sample_rate);
         v.finite = true;
         v
     }
@@ -377,9 +382,9 @@ mod tests {
     #[test]
     fn key_up_tau_is_0_2426_s() {
         assert!(
-            (key_up_decay_tau_s() - 0.2426).abs() < 1e-3,
+            (key_up_tau_s(legacy_key_up_f17()) - 0.2426).abs() < 1e-3,
             "{}",
-            key_up_decay_tau_s()
+            key_up_tau_s(legacy_key_up_f17())
         );
     }
 
@@ -400,7 +405,11 @@ mod tests {
 
     #[test]
     fn release_sample_slew_decays_by_its_rate_and_ignores_the_release_write() {
-        let mut v = SlewVoice::start_release_sample(release_sample_level(64), 48_000.0);
+        let mut v = SlewVoice::start_release_sample(
+            release_sample_level(64),
+            legacy_key_up_f17(),
+            48_000.0,
+        );
         let (g0, _) = v.tick();
         assert!((g0 - 0.21875).abs() < 1e-3, "{g0}");
         v.release(); // must not switch to the 44 ms note-off decay
@@ -452,7 +461,11 @@ mod tests {
         let before = v.rec.unwrap().x_rate;
         v.set_rate(0.5);
         assert_eq!(v.rec.unwrap().x_rate, before);
-        let mut k = SlewVoice::start_release_sample(release_sample_level(64), 48_000.0);
+        let mut k = SlewVoice::start_release_sample(
+            release_sample_level(64),
+            legacy_key_up_f17(),
+            48_000.0,
+        );
         let before = k.rec.unwrap().x_rate;
         k.set_rate(0.5);
         assert_eq!(k.rec.unwrap().x_rate, before);
