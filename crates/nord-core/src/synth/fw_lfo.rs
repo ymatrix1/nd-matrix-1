@@ -351,6 +351,12 @@ mod tests {
     }
 
     #[test]
+    fn the_smoother_runs_once_per_two_sy_frames() {
+        // the measured rate, `tools/lle_lfo_smoother_rate.py`
+        assert!((PASS_RATE_HZ - 21_701.17).abs() < 0.01, "{PASS_RATE_HZ}");
+    }
+
+    #[test]
     fn the_smoother_has_the_pass_time_constant() {
         let mut s = SynthLayer::new(48_000.0);
         s.lfo_shape = LfoShape::Square;

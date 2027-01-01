@@ -7,6 +7,11 @@ def report(count: int) -> str:
     return "\n".join(["rwatch org2:0xc1e34+12: 7 load sites", *lines])
 
 
+def test_the_watched_words_are_the_float_outputs_of_three_lfos():
+    assert rate.OUTPUTS == (0xC1E34, 0xC1E35, 0xC1E3E, 0xC1E3F, 0xC1E48, 0xC1E49)
+    assert rate.WINDOW == (0xC1E34, 22)
+
+
 def test_only_the_watched_words_are_counted():
     counts = rate.stores(report(5))
     assert set(counts) == set(rate.OUTPUTS)

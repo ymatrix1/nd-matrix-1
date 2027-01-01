@@ -8,7 +8,7 @@
 
 | Item | Finding | Tag |
 |---|---|---|
-| Rate | Each of the six smoothed outputs (`DM(0xC1E34..0xC1E37)`, `DM(0xC1E3E..0xC1E3F)`: two lanes of three layers) is stored 21,700 times per second, against 21,701.2 for half the SY frame rate of 43,402.34 Hz | VERIFIED (run) |
+| Rate | Each of the six smoothed float outputs (`DM(0xC1E34 + 10 k)` and the word after it for LFO `k` = 0, 1, 2: two lanes of three layers; the two words after each pair are fixed point copies, [org-dsp-map](org-dsp-map.md) s3) is stored 21,700 times per second, against 21,701.2 for half the SY frame rate of 43,402.34 Hz | VERIFIED (run) |
 | Engine | `synth/fw_lfo.rs` already uses that rate | VERIFIED (code), no change |
 
 `Dual Gates`, one note, runs of 3,000 and 9,000 ticks; the rate is the difference of the store counts over the difference of the lengths.

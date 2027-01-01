@@ -25,8 +25,10 @@ if __package__ in (None, ""):
 
 import lle_full_census as census
 
-#: VERIFIED (run): the smoothed LFO outputs of the three layers, two lanes each.
-OUTPUTS = (0xC1E34, 0xC1E35, 0xC1E36, 0xC1E37, 0xC1E3E, 0xC1E3F)
+#: VERIFIED: the float outputs of LFO k sit at `0xC1E34 + 10 k`, two lanes, followed by their
+#: fixed point copies (`docs/research/org-dsp-map.md` section 3). These are the floats of the three
+#: layers; `tools/tests/test_lle_lfo_smoother_rate.py` pins the layout.
+OUTPUTS = tuple(0xC1E34 + 10 * lfo + lane for lfo in range(3) for lane in range(2))
 WINDOW = (OUTPUTS[0], OUTPUTS[-1] - OUTPUTS[0] + 1)
 #: ARM timer ticks per second of virtual time (`lle_engine_run`).
 TICK_HZ = 24_000
