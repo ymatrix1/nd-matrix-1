@@ -23,4 +23,4 @@ The oracle plays what the program names.
 Anything not named above.
 
 ## Summary of Changes
-The full census already loads each layer's program sample; all 113 factory programs with a sounding Sample layer resolve it, and `sample_stand_in` now records any layer that does not. The older `lle_golden` lanes keep one stand-in because their scenario binds one file ([lle-census-sample-per-layer](../docs/research/lle-census-sample-per-layer.md)).
+The full census already loads each layer's program sample; all 113 factory programs with a sounding Sample layer resolve it, and `sample_stand_in` now records any layer that does not. The older `lle_golden` lanes keep one stand-in because their scenario binds one file ([lle-census-sample-per-layer](../../docs/research/lle-census-sample-per-layer.md)).
