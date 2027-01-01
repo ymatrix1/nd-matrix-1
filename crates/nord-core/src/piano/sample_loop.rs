@@ -16,7 +16,7 @@
 
 use crate::organ::FIRMWARE_FRAME_RATE_HZ;
 
-/// One slew update per second interrupt (VERIFIED: `slew_voice::key_up_decay_tau_s`, oracle
+/// One slew update per second interrupt (VERIFIED: `slew_voice::key_up_tau_s`, oracle
 /// trajectory of the key-up record, max error 1 LSB).
 /// Checked by `tests::wrap_equals_the_oracle_edge_case`, `tests::rate_word_matches_the_oracle`,
 /// `tests::key_up_record_equals_the_oracle_trajectory`.

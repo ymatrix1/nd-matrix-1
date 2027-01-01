@@ -254,13 +254,13 @@ def test_analyze_ranks_by_programs_then_uses():
     ]
     out = pg.analyze(recs)
     rows = {r["key"]: r for r in out["rules"]}
-    assert rows["synth.envelope.attack"]["programs"] == 2
-    assert rows["synth.envelope.attack"]["uses"] == 2
     assert rows["synth.osc.fm"]["programs"] == 1
+    assert rows["synth.osc.fm"]["uses"] == 1
     counts = [(r["programs"], r["uses"]) for r in out["rules"]]
     assert counts == sorted(counts, key=lambda x: (-x[0], -x[1]))
-    assert out["with_gap"] == 3 and out["with_unmodelled"] == 0
-    assert out["areas"]["synth"] == {"programs_using": 2, "with_gap": 2, "with_unmodelled": 0}
+    # the Sample layer has no open row of its own
+    assert out["with_gap"] == 2 and out["with_unmodelled"] == 0
+    assert out["areas"]["synth"] == {"programs_using": 2, "with_gap": 1, "with_unmodelled": 0}
 
 
 def test_main_writes_counts_and_no_program_names(tmp_path):
@@ -290,6 +290,7 @@ def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
     assert rule_ids.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
     # Program clock sync (D1678a) and KB Hold (D1678) are applied by default.
     assert rule_ids.isdisjoint({"synth.lfo.clock", "synth.lfo.shape", "synth.kb_hold"})
+    assert "synth.envelope.attack" not in rule_ids  # matches the LLE (synth-amp-env-lle)
     # The full machine does not scale the amp attack by velocity (synth-amp-env-lle.md).
     assert "synth.envelope.attack" not in keys(record("synth_a"))
 

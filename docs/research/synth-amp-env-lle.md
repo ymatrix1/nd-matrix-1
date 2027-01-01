@@ -42,7 +42,7 @@ cargo test -p nord-core --lib default_amp_chain_equals_the_full_machine_reading
 
 With the older tables (`--legacy-synth-settled-rates`, also the default that pull request #1949 proposes) the release of `String Quintet` is 0.24 s and of `Fast Quintet` 0.26 s against 0.38 and 0.34 s on the machine.
 
-Nothing is left to port for the amp envelope on FM or SAMPLES layers. Census row `synth.envelope.attack` still reads as not compared; its text lives in `tools/program_gap_synth.py`, which #1984 also edits, so it is not changed here.
+Nothing is left to port for the amp envelope on FM or SAMPLES layers. The census row `synth.envelope.attack` is removed (2027-01-01).
 
 ## Limits
 

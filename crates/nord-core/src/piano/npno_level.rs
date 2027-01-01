@@ -51,8 +51,8 @@ const B_KEY_UP: usize = 0x2B8;
 /// Record byte `0x05`: the largest note position a key-up record serves (`key_up.rs`).
 const LIMIT_FIELD: usize = 0x05;
 const COUNTS: usize = 0x648;
-const RECORDS: usize = 0x75E;
-const RECORD_LEN: usize = 0x76;
+pub(super) const RECORDS: usize = 0x75E;
+pub(super) const RECORD_LEN: usize = 0x76;
 const LEVEL_FIELD: usize = super::velocity_curve::RECORD_LEVEL_OFFSET;
 const THRESHOLD_FIELD: usize = 0x74;
 const POSITION_MAX: u16 = 249;
@@ -262,6 +262,14 @@ impl NpnoLevel {
         self.root_of(note)
             .and_then(|root| self.roots.iter().find(|(r, _)| *r == root))
             .is_some_and(|(_, strokes)| strokes.iter().any(|s| s.layer == layer))
+    }
+
+    /// Rate word of `note` on stroke `record`, `None` for an unknown record.
+    pub(crate) fn rate_word_of(&self, record: usize, note: u8) -> Option<u32> {
+        self.roots.iter().find_map(|(root, strokes)| {
+            let stroke = strokes.iter().find(|s| usize::from(s.index) == record)?;
+            Some(rate_table::word(&stroke.rates, *root, note))
+        })
     }
 
     fn level(
