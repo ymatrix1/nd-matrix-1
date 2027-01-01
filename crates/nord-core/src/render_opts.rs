@@ -586,8 +586,9 @@ pub struct FirmwareOptions {
     /// `--firmware-piano-half-pedal`: `PianoLayer::firmware_half_pedal`, the firmware's damping
     /// of a release under a half pedal (opt-in).
     pub piano_half_pedal: bool,
-    /// `--firmware-piano-shaped-release`: `PianoLayer::firmware_shaped_release`, the fall of
-    /// shaped-release sounds from the OS update file (opt-in).
+    /// `PianoLayer::firmware_shaped_release`, the fall of shaped-release sounds other than the
+    /// Clavinet from the OS update file (default where `NS4_WAVE_TABLES` names one, D2160;
+    /// `--legacy-piano-shaped-release` turns it off).
     pub piano_shaped_release: bool,
     /// `PianoLayer::firmware_clav_release`, the firmware release of Clavinet sounds (default
     /// where `NS4_WAVE_TABLES` names an OS update file, D1862; `--legacy-piano-clav-release`
@@ -1154,7 +1155,7 @@ impl Default for FirmwareOptions {
             piano_release_time: false,
             piano_key_up_rate: false,
             piano_half_pedal: false,
-            piano_shaped_release: false,
+            piano_shaped_release: true,
             piano_clav_release: true,
             piano_resonance_voices: false,
             piano_deemphasis: false,
@@ -1432,6 +1433,7 @@ impl FirmwareOptions {
             piano_dyn_comp_law: false,
             piano_key_up: false,
             piano_clav_release: false,
+            piano_shaped_release: false,
             piano_hold_decay: false,
             piano_harpsichord_touch: false,
             sample_deemphasis: false,
@@ -1498,7 +1500,7 @@ impl FirmwareOptions {
             piano_release_time: false,
             piano_key_up_rate: false,
             piano_half_pedal: false,
-            piano_shaped_release: false,
+            piano_shaped_release: true,
             piano_clav_release: true,
             piano_resonance_voices: false,
             piano_deemphasis: false,
@@ -3369,17 +3371,6 @@ impl FirmwareOptions {
         }
         if self.piano_deemphasis {
             parts.push("piano-deemphasis".into());
-        }
-        if self.piano_shaped_release {
-            let loaded = matches!(
-                crate::piano::shaped_release::shaped_release_status(),
-                Ok(true)
-            );
-            parts.push(if loaded {
-                "piano-shaped-release".into()
-            } else {
-                "piano-shaped-release (no OS file: engine release)".into()
-            });
         }
         if self.piano_resonance_voices {
             let loaded = matches!(

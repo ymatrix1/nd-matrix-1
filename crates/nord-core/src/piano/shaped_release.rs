@@ -156,16 +156,20 @@ impl PianoLayer {
         }
     }
 
-    /// Whether the loaded sound takes the shaped release: every shaped sound under
-    /// `firmware_shaped_release`, a Clavinet also under `firmware_clav_release`.
+    /// Whether the loaded sound takes the shaped release: a Clavinet under
+    /// `firmware_clav_release` (D1862), every other shaped sound under
+    /// `firmware_shaped_release`, so that each opt-out covers its own sounds.
     pub(super) fn shaped_release_applies(&self) -> bool {
-        self.firmware_shaped_release
-            || (self.firmware_clav_release
-                && self
-                    .sound
-                    .as_ref()
-                    .and_then(|s| s.firmware_level.as_ref())
-                    .is_some_and(|m| m.class() == CLASS_CLAVINET))
+        let clavinet = self
+            .sound
+            .as_ref()
+            .and_then(|s| s.firmware_level.as_ref())
+            .is_some_and(|m| m.class() == CLASS_CLAVINET);
+        if clavinet {
+            self.firmware_clav_release
+        } else {
+            self.firmware_shaped_release
+        }
     }
 
     /// Switches the firmware shaped release of Clavinet sounds. Reads the file as
@@ -342,8 +346,16 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn by_default_only_a_clavinet_takes_the_shaped_release() {
-        for (class, legacy, want) in [(4u8, false, true), (4, true, false), (15, false, false)] {
+    fn each_opt_out_covers_its_own_sounds() {
+        // (class, legacy Clavinet, legacy shaped, takes the shaped release)
+        for (class, no_clav, no_shaped, want) in [
+            (4u8, false, false, true),
+            (4, true, false, false),
+            (4, false, true, true),
+            (15, false, false, true),
+            (15, false, true, false),
+            (15, true, false, true),
+        ] {
             let mut image = test_image(60, &[(0, 0, 0)], 0);
             set_facts(&mut image, 0x0464, 0, 2);
             image[0x44] = class;
@@ -354,14 +366,17 @@ pub(crate) mod tests {
             piano.set_sound(Some(Arc::new(sound)));
             piano.shaped_tables = Some(tables());
             piano.shaped_tables_tried = true;
-            if legacy {
+            if no_clav {
                 piano.set_firmware_clav_release(false);
+            }
+            if no_shaped {
+                piano.set_firmware_shaped_release(false);
             }
             assert_eq!(piano.shaped_release_applies(), want, "class {class}");
             // an engine release of 80 ms leaves 0.94 after 240 samples, the table falls further
             let fell = env_after(&mut piano, 240) > 0.0
                 && piano.voices.iter().any(|v| v.shaped.flatten().is_some());
-            assert_eq!(fell, want, "class {class} legacy {legacy}");
+            assert_eq!(fell, want, "class {class} {no_clav} {no_shaped}");
         }
     }
 
@@ -369,7 +384,7 @@ pub(crate) mod tests {
     fn a_preload_is_the_only_read() {
         let mut piano = PianoLayer::new(48_000.0);
         piano.preload_shaped_release();
-        assert!(piano.shaped_tables_tried && !piano.firmware_shaped_release);
+        assert!(piano.shaped_tables_tried);
         // Tables installed after it stay: the switch does not read again.
         piano.shaped_tables = Some(tables());
         piano.set_firmware_shaped_release(true);

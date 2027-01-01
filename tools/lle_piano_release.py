@@ -47,6 +47,8 @@ SETS = {
     "shaped": ["--firmware-piano-shaped-release"],
     "both": ["--firmware-piano-release-time", "--firmware-piano-shaped-release"],
     "unison": ["--piano-unison-fw"],
+    # the engine release of shaped sounds, the default before D2160
+    "legacy_shaped": ["--legacy-piano-shaped-release"],
     "slew": ["--piano-slew-fw"],
     "keyup_rate": ["--firmware-piano-keyup-rate"],
     "keyup_rate_shaped": ["--firmware-piano-keyup-rate", "--firmware-piano-shaped-release"],

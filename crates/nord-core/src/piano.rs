@@ -1131,7 +1131,7 @@ impl PianoLayer {
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_half_pedal: false,
-            firmware_shaped_release: false,
+            firmware_shaped_release: true,
             firmware_clav_release: true,
             firmware_deemphasis: false,
             deemphasis: deemphasis::Deemphasis::default(),
