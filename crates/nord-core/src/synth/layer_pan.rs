@@ -1,4 +1,4 @@
-//! Synth layer pan (`kLayerPanSyn`, -60..60), opt-in `--synth-layer-pan`
+//! Synth layer pan (`kLayerPanSyn`, -60..60), on by default (`--legacy-synth-layer-pan`)
 //! (`docs/research/synth-layer-pan.md`).
 
 use super::SynthLayer;
@@ -44,7 +44,9 @@ pub fn layer_pan_gains(position: i8) -> (f32, f32) {
 impl SynthLayer {
     /// One stereo frame of the layer, panned under `layer_pan_law`.
     ///
-    /// ASSUMED: the gains act on the layer's voice sum, ahead of its effects.
+    /// VERIFIED: the gains act ahead of the layer effects: all three synth voice cores put
+    /// panned words into the FX chip (LLE, `tools/synth_layer_pan_place.py`, hard right leaves the
+    /// left words under 1e-6). The port scales the layer's voice sum, the same for a linear gain.
     pub fn render_frame(&mut self) -> [f32; 2] {
         let [l, r] = self.render_voices();
         if !self.layer_pan_law || self.layer_pan == 0 {
@@ -112,6 +114,12 @@ mod tests {
                 "{p}"
             );
         }
+    }
+
+    #[test]
+    fn a_new_layer_hears_the_pan_and_a_legacy_layer_does_not() {
+        assert!(SynthLayer::new(48_000.0).layer_pan_law);
+        assert!(!SynthLayer::legacy(48_000.0).layer_pan_law);
     }
 
     #[test]

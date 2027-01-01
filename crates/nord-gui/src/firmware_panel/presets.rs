@@ -154,6 +154,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_fw_lfo_gen = src.synth_fw_lfo_gen;
             dst.synth_sample_silence = src.synth_sample_silence;
             dst.synth_unison_weights = src.synth_unison_weights;
+            dst.synth_layer_pan = src.synth_layer_pan;
             dst.synth_settled_rates = src.synth_settled_rates;
             dst.synth_lfo_clock = src.synth_lfo_clock;
             dst.synth_vibrato_law = src.synth_vibrato_law;
@@ -280,6 +281,7 @@ mod tests {
         assert!(!c.synth_glide_law && firmware().synth_glide_law);
         assert!(!c.synth_arp_accent_law && firmware().synth_arp_accent_law);
         assert!(!c.synth_fw_voice_pool && firmware().synth_fw_voice_pool);
+        assert!(!c.synth_layer_pan && firmware().synth_layer_pan);
         assert!(!c.program_kb_hold && firmware().program_kb_hold);
         assert!(!c.program_performance && firmware().program_performance);
         assert!(!c.synth_pstick_law && firmware().synth_pstick_law);

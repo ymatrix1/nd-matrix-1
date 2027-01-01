@@ -14,7 +14,7 @@
   "synth": {
    "programs_using": 289,
    "with_gap": 289,
-   "with_unmodelled": 153
+   "with_unmodelled": 133
   },
   "fx": {
    "programs_using": 384,
@@ -23,7 +23,7 @@
   }
  },
  "with_gap": 384,
- "with_unmodelled": 179,
+ "with_unmodelled": 165,
  "rules": [
   {
    "key": "piano.level_slew",
@@ -214,16 +214,6 @@
    "label": "Unison off the stage waves and FM: pan and side from a recording, free phases",
    "optin": "",
    "ref": "synth_tables.rs"
-  },
-  {
-   "key": "synth.layer_pan",
-   "area": "synth",
-   "status": "unmodelled",
-   "programs": 35,
-   "uses": 67,
-   "label": "Synth layer pan: stored, ignored",
-   "optin": "synth_layer_pan",
-   "ref": "synth/layer_pan.rs"
   },
   {
    "key": "piano.type_gating",

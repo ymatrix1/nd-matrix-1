@@ -936,7 +936,8 @@ pub struct FirmwareOptions {
     /// `--synth-osc-stage-rate`: `SynthLayer::fw_osc_stage_rate` (the saw and PURE stages take
     /// the increment per stage sample, `docs/research/synth-osc-stage-rate.md`).
     pub synth_osc_stage_rate: bool,
-    /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
+    /// `--legacy-synth-layer-pan` turns it off: `SynthLayer::layer_pan_law` (the program's synth
+    /// layer pan is heard). On by default; `--synth-layer-pan` is still accepted.
     pub synth_layer_pan: bool,
     /// `--synth-voice-channels`: `SynthLayer::voice_channels` (poly Analog layers start on the
     /// firmware's shared voice channels).
@@ -1255,7 +1256,7 @@ impl Default for FirmwareOptions {
             synth_drive_filter_off: false,
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
-            synth_layer_pan: false,
+            synth_layer_pan: true,
             synth_voice_channels: false,
             synth_fw_shape: false,
             synth_osc_env_linear_attack: false,
@@ -1600,7 +1601,7 @@ impl FirmwareOptions {
             synth_drive_filter_off: false,
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
-            synth_layer_pan: false,
+            synth_layer_pan: true,
             synth_voice_channels: false,
             synth_fw_shape: false,
             synth_osc_env_linear_attack: false,
@@ -2156,6 +2157,9 @@ impl FirmwareOptions {
         o.synth_filter_2f |= has("--synth-filter-2f");
         o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
+        if has("--legacy-synth-layer-pan") {
+            o.synth_layer_pan = false;
+        }
         o.synth_voice_channels |= has("--synth-voice-channels");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
@@ -3622,8 +3626,8 @@ impl FirmwareOptions {
         if self.synth_voice_channels {
             parts.push("synth-voice-channels".into());
         }
-        if self.synth_layer_pan {
-            parts.push("layer-pan".into());
+        if !self.synth_layer_pan {
+            parts.push("legacy-synth-layer-pan".into());
         }
         if self.legacy_synth_stage_unison {
             parts.push("legacy-synth-stage-unison".into());
@@ -3956,13 +3960,17 @@ mod tests {
     }
 
     #[test]
-    fn the_layer_pan_flag_reaches_the_three_synth_layers() {
-        assert!(!from_args_no_env(&[]).unwrap().synth_layer_pan);
-        let o = from_args_no_env(&args(&["--synth-layer-pan"])).unwrap();
-        assert!(o.synth_layer_pan && o.summary().contains("layer-pan"));
+    fn the_layer_pan_is_on_by_default_and_has_a_legacy_opt_out() {
+        assert!(from_args_no_env(&[]).unwrap().synth_layer_pan);
+        assert!(FirmwareOptions::firmware_all().synth_layer_pan);
+        assert!(!FirmwareOptions::legacy_all().synth_layer_pan);
+        let e = Stage4Engine::new(48_000.0);
+        assert!(e.synth_a.layer_pan_law && e.synth_b.layer_pan_law && e.synth_c.layer_pan_law);
+        let o = from_args_no_env(&args(&["--legacy-synth-layer-pan"])).unwrap();
+        assert!(!o.synth_layer_pan && o.summary().contains("legacy-synth-layer-pan"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert!(e.synth_a.layer_pan_law && e.synth_b.layer_pan_law && e.synth_c.layer_pan_law);
+        assert!(!e.synth_a.layer_pan_law && !e.synth_b.layer_pan_law && !e.synth_c.layer_pan_law);
     }
 
     #[test]
