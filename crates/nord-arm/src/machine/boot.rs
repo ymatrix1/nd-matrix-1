@@ -30,10 +30,8 @@ pub const PAD: [u8; 5] = [1, 1, 1, 0, 0];
 /// VERIFIED: the ARM local RAM (vector table) of data sheet table 3-2 (`tools/check_am17x.py`); the
 /// container's ARM0 segment loads at `0xFFFF0020`.
 const HIGH_PAGE: u32 = 0xFFFF_0000;
-/// VERIFIED: Timer0 TIM34 (`r1 == 1`, `TIMER0 = 0x01C2_0000`) assigns system interrupt 22 (`MOVEQ r2, #0x16`
-/// vs `MOVNE r2, #0x15` for TIM12) in `target/fw_unpacked/bank0_CODE.bin` (`0xC005019C..0xC00501C4`,
-/// IRQ immediate at `0xC00501B8`) and `target/fw_unpacked/bank1_CODE.bin` (`0xC0014AFC..0xC0014B1C`,
-/// IRQ immediate at `0xC0014B18`) of OS v1.66. Checked by `tools/verify_arm_lle_w19_provenance.py` (error 0).
+/// VERIFIED: system interrupt 22 is the one the Timer0 constructor assigns to TIM34, the 24 kHz timer, in
+/// bank0 and bank1 `CODE` of OS v1.66. Checked by `tools/verify_arm_lle_w19_provenance.py` (error 0).
 pub const TIMER_IRQ: u32 = 22;
 /// ASSUMED: base of the bump allocator heap (`tools/arm_emu.py`); unused address space.
 const HEAP_BASE: u32 = 0x9000_0000;

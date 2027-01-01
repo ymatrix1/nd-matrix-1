@@ -23,13 +23,12 @@ pub const DEVICE_HEADER: usize = 0xB0;
 /// Offset of the type word in the device header and its piano value (`'onpn'` little-endian).
 /// EMPIRICAL: same source and check as [`DEVICE_HEADER`].
 pub const TYPE_OFFSET: usize = 0xA4;
-/// VERIFIED: `target/fw_unpacked/bank0_CODE.bin` (OS v1.66) literal pool `0xC00BA1B8` holds
-/// `0x6E70_6E6F` (`'onpn'` little-endian), loaded and compared via `CMP r6, r3` at `0xC00B934C..0xC00B9350`
-/// and `0xC00B94FC..0xC00B9500`. Checked by `tools/verify_arm_lle_w19_provenance.py` (error 0).
+/// VERIFIED: bank0 `CODE` of OS v1.66 loads `0x6E70_6E6F` (`'onpn'` little-endian) and compares it.
+/// Checked by `tools/verify_arm_lle_w19_provenance.py` (error 0).
 pub const PIANO_TYPE_WORD: u32 = 0x6E70_6E6F;
-/// VERIFIED: `.npno` `CBIN` entries in `Nord Stage 4 Factory Restore RevK v1.66.ns4b` carry `CNSP`
-/// at offset `0x2C`; the loader reads it at [`DEVICE_HEADER`]. Checked by
-/// `tools/verify_arm_lle_w19_provenance.py` (error 0).
+/// The loader reads `CNSP` at [`DEVICE_HEADER`]; in the backup file it is elsewhere.
+/// VERIFIED: every `.npno` entry of `Nord Stage 4 Factory Restore RevK v1.66.ns4b` is a `CBIN` with
+/// `CNSP` at offset `0x2C`. Checked by `tools/verify_arm_lle_w19_provenance.py` (error 0).
 pub const BACKUP_CNSP_OFFSET: usize = 0x2C;
 /// Calls kept in [`Library::calls`]; later ones only increment the counters.
 pub const CALL_CAP: usize = 512;
