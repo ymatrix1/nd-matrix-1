@@ -13,7 +13,7 @@
   },
   "synth": {
    "programs_using": 289,
-   "with_gap": 289,
+   "with_gap": 279,
    "with_unmodelled": 133
   },
   "fx": {
@@ -22,7 +22,7 @@
    "with_unmodelled": 45
   }
  },
- "with_gap": 384,
+ "with_gap": 383,
  "with_unmodelled": 165,
  "rules": [
   {
@@ -56,16 +56,6 @@
    "ref": "docs/decisions/D1726a"
   },
   {
-   "key": "synth.filter.cutoff",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 233,
-   "uses": 444,
-   "label": "Filter cutoff: fitted per-type and per-wave factors",
-   "optin": "synth_knob_words, synth_fw_cutoff",
-   "ref": "docs/research/synth-fast-engine-audit.md G07"
-  },
-  {
    "key": "piano.string_res",
    "area": "piano",
    "status": "assumed",
@@ -74,16 +64,6 @@
    "label": "String Resonance: assumed resonators",
    "optin": "piano_string_res, piano_resonance_voices",
    "ref": "docs/decisions/D1262"
-  },
-  {
-   "key": "synth.filter.env_amount",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 164,
-   "uses": 286,
-   "label": "Filter envelope amount (not Ladder24): fitted 8 octave law",
-   "optin": "synth_fw_env_law, synth_fw_cutoff",
-   "ref": "docs/decisions/D1302"
   },
   {
    "key": "fx.reverb.piano_routine",

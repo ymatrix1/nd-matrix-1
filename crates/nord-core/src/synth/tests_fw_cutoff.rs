@@ -14,6 +14,8 @@ fn render(model: FilterModel, set: impl Fn(&mut SynthLayer)) -> Vec<f32> {
     s.cutoff_hz = 440.0;
     s.cutoff_knob = Some(60);
     s.filter_env_amount = 0.3;
+    // the fitted path, until a case picks another
+    s.fw_cutoff = false;
     set(&mut s);
     s.note_on(64, 100);
     (0..4_800).map(|_| s.render_frame()[0]).collect()

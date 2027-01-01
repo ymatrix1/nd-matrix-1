@@ -535,12 +535,12 @@ mod tests {
     }
 
     #[test]
-    fn the_fw_cutoff_flag_is_opt_in() {
+    fn the_fw_cutoff_path_is_on_and_the_legacy_flag_turns_it_off() {
         let mut o = FirmwareOptions::default();
         apply_legacy_flags(&mut o, &[]);
-        assert!(!o.synth_fw_cutoff);
-        apply_legacy_flags(&mut o, &["--synth-fw-cutoff".to_string()]);
         assert!(o.synth_fw_cutoff);
+        apply_legacy_flags(&mut o, &["--legacy-synth-fw-cutoff".to_string()]);
+        assert!(!o.synth_fw_cutoff);
     }
 
     #[test]

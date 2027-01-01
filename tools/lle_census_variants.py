@@ -56,7 +56,7 @@ SWITCHES: dict[str, list[str]] = {
 # On by default, so the census ablates them with their opt-outs.
 SWITCHES |= {
     f"legacy-synth-{n}": [f"--legacy-synth-{n}"]
-    for n in "stage3 lfo-unipolar filter-drive fw-fm".split()
+    for n in "stage3 lfo-unipolar filter-drive fw-fm fw-cutoff".split()
 }
 SWITCHES |= {
     # `audio-remaining.md` s1 row 1 (the set of 6) and the five of pull request 1595

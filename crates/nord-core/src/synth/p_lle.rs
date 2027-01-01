@@ -117,6 +117,8 @@ mod tests {
         s.stage_words = StageWords::for_wave(category, wave);
         s.strip_stage = FwStage::from_category_wave(category, wave);
         s.strip_stages = s.strip_stage.is_some();
+        // the fitted table only differs from `lle` on the fitted cutoff path
+        s.fw_cutoff = false;
         s.note_on(60, 127);
         let mut acc = 0.0f64;
         for i in 0..24_000 {
