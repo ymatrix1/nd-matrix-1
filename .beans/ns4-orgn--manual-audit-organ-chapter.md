@@ -31,8 +31,8 @@ Default sound changes without firmware validation. Panel assignment of drawbar M
 |---|---|
 | M19-03 | Needs an Organ section preset store; only whole programs are saved |
 | M19-07 | Opt-in, law ASSUMED, no panel assignment |
-| M19-08, M19-09, M19-11 | The faithful path is opt-in; a default flip needs firmware or LLE validation |
-| M20-07 | PR 1898 flips it |
+| M19-08 | The firmware scanner is the default with an OS update file (D1827); the plugin and renders without the file keep the own model |
+| M19-09, M19-11 | The faithful path is opt-in; a default flip needs firmware or LLE validation |
 | M20-11, M20-19 | Names are below the bars; the panel print above the LEDs is not confirmed |
 | M20-18, M21-05 | Shared vibrato on/off is opt-in |
 | M20-20, M21-01, M21-03, M21-04 | Farfisa voices and vibrato need the opt-in processor and LFO |
@@ -41,7 +41,7 @@ Default sound changes without firmware validation. Panel assignment of drawbar M
 | M21-10 | The default B3 Bass path sums nine bars; dimming seven in the UI would be wrong until it does not |
 | M21-12 | No separate live state for percussion and vibrato |
 | M21-16 | Press-and-hold PRESET: PR 1833 rewrites the same block; add it after that merges |
-| M21-18 | Chain swell behaviour is opt-in |
+| M21-18 | Chain swell behaviour is on by default (D1486); no hardware check |
 
 ## Summary of Changes
 PR 1919: drawbar Morph opt-in (D1919), Vox Drawbar Live fix, model drawbar names and Farfisa ladders, ten matrix rows updated.
