@@ -1,53 +1,38 @@
 #!/usr/bin/env python3
-"""Verify promotable provenance constants in crates/nord-arm/src/ against firmware artifacts.
+"""Verify provenance tags in crates/nord-arm/src/ against the v1.66 ARM image.
 
-Parses constants directly from the Rust source files (no duplicated literals):
-- crates/nord-arm/src/machine/layout/known.rs    (V166/V168 image_len, hash, init_array, 30 addrs)
-- crates/nord-arm/src/machine/layout/discover.rs (INIT_ENTRY)
-- crates/nord-arm/src/machine/flash_dev.rs       (AUTOSELECT, doc-listed accepted IDs, BANK1, BANK2)
-- crates/nord-arm/src/machine/dsp_return.rs      (SY_CHIP)
-- crates/nord-arm/src/machine/uart.rs            (UART2_BASE, UART2_IRQ, LSR, RBR)
-- crates/nord-arm/src/machine/library.rs         (PIANO_TYPE_WORD)
+Every checked value is parsed from the Rust source (code or doc comment); the script holds no
+firmware value and never prints firmware words or disassembly (D20, D128). Values are checked where
+the code uses them, by decoding instruction fields.
 
-Checks them against:
-- v1.66 bank0_CODE.bin (size, FNV-1a 64, init_array, INIT_ENTRY uniqueness, cell refs,
-  AUTOSELECT CMP immediates, UART2_BASE literal pool + mov #UART2_IRQ, PIANO_TYPE_WORD)
-- v1.66 bank0_SRAM.bin (UART2 ISR LDR offsets for LSR and RBR)
-- .reference/lle166/boot_log.jsonl (SY_CHIP comm index, BANK1/BANK2 flash boot writes)
-- docs/research/data/arm-addr-v166-v168.csv (V166 -> V168 address map, always present in repo)
+Usage:
+    uv run python tools/verify_nord_arm_provenance.py [--code bank0_CODE.bin]
 
-Clean SKIP if default firmware paths are absent; exit != 0 if an explicit flag points to a
-missing file. Never prints firmware bytes or disassembly (D20/D128).
+`--code` defaults to `NS4_ARM_CODE_166` or `NS4_ARM_CODE`, else
+`target/fw_unpacked/bank0_CODE.bin`. The V168 table is only compared with the recorded address map
+in the repository, which always runs. Without the image it prints SKIP and exits 0 (1 under
+`NS4_REQUIRE_IMAGES=1`); a wrong explicit `--code` exits 2.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import json
+import os
 import re
 import struct
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-LOAD_BASE = 0xC000_0000
-AUTOSELECT_PROBE_RANGE = (0xC002_3814, 0xC002_3A44)
-UART2_ISR_OFFSET = 0x434
+import arm_layout
 
-DEFAULT_CODE_CANDIDATES = [
-    ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin",
-    Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin"),
-]
-DEFAULT_SRAM_CANDIDATES = [
-    ROOT / "target" / "fw_unpacked" / "bank0_SRAM.bin",
-    Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_SRAM.bin"),
-]
-DEFAULT_BOOT_LOG_CANDIDATES = [
-    ROOT / ".reference" / "lle166" / "boot_log.jsonl",
-    Path(r"C:\dev\nord-stage-4-emulator\.reference\lle166\boot_log.jsonl"),
-]
-DEFAULT_ADDR_CSV = ROOT / "docs" / "research" / "data" / "arm-addr-v166-v168.csv"
+ROOT = Path(__file__).resolve().parents[1]
+NORD_ARM_SRC = ROOT / "crates" / "nord-arm" / "src" / "machine"
+DEFAULT_CODE = ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin"
+ADDR_CSV = ROOT / "docs" / "research" / "data" / "arm-addr-v166-v168.csv"
+LOAD_BASE = 0xC000_0000
+
+Result = tuple[str, bool, str]
 
 
 def _parse_int(token: str) -> int:
@@ -55,10 +40,7 @@ def _parse_int(token: str) -> int:
 
 
 def _find_const_int(src: str, name: str) -> int:
-    m = re.search(
-        rf"(?:pub(?:\([^)]*\))?\s+)?const\s+{re.escape(name)}\s*:\s*u(?:32|64|size)\s*=\s*(0x[0-9A-Fa-f_]+|\d[\d_]*)\s*;",
-        src,
-    )
+    m = re.search(rf"const\s+{re.escape(name)}\s*:\s*u32\s*=\s*([0-9A-Fa-fx_]+)\s*;", src)
     if not m:
         raise ValueError(f"const {name} not found")
     return _parse_int(m.group(1))
@@ -104,57 +86,43 @@ def parse_layout_block(src: str, const_name: str) -> dict[str, object]:
     return out
 
 
-def parse_autoselect(src: str) -> tuple[list[tuple[int, int]], set[int]]:
-    m = re.search(
-        r"pub\s+const\s+AUTOSELECT\s*:\s*\[\(u32,\s*u32\);\s*\d+\]\s*=\s*\[([^\]]+)\]", src
-    )
+def parse_autoselect(src: str) -> dict[str, object]:
+    """`AUTOSELECT`, and the probe address and accepted values its doc comment names."""
+    m = re.search(r"((?:^///[^\n]*\n)+)pub const AUTOSELECT\s*:[^=]+=\s*\[([^\]]+)\]", src, re.M)
     if not m:
         raise ValueError("const AUTOSELECT not found")
+    doc = " ".join(line[3:].strip() for line in m[1].splitlines())
     pairs = [
-        (_parse_int(a), _parse_int(b))
-        for a, b in re.findall(
-            r"\(\s*(0x[0-9A-Fa-f_]+|\d+)\s*,\s*(0x[0-9A-Fa-f_]+|\d+)\s*\)", m.group(1)
-        )
+        (_parse_int(a), _parse_int(b)) for a, b in re.findall(r"\(\s*(\w+)\s*,\s*(\w+)\s*\)", m[2])
     ]
-    # Also parse the accepted manufacturer / device / family IDs documented above AUTOSELECT.
-    norm = re.sub(r"\r?\n///\s*", " ", src)
-    accepted: set[int] = set()
-    for pat in (
-        r"manufacturer\s+((?:`?0x[0-9A-Fa-f]+`?(?:,\s*|\s+or\s+))+`?0x[0-9A-Fa-f]+`?)",
-        r"device byte\s+((?:`?0x[0-9A-Fa-f]+`?(?:,\s*|\s+or\s+))+`?0x[0-9A-Fa-f]+`?)",
-        r"family byte at `0xE` of\s+((?:`?0x[0-9A-Fa-f]+`?(?:,\s*|\s+or\s+))+`?0x[0-9A-Fa-f]+`?)",
+    probe = re.search(r"ARM probe \(`(0x[0-9A-Fa-f]+)`\)", doc)
+    listed = {}
+    for key, lead in (
+        ("manufacturer", "manufacturer"),
+        ("device", "device byte"),
+        ("family", "family byte at `0xE` of"),
     ):
-        dm = re.search(pat, norm, re.IGNORECASE)
-        if dm:
-            accepted.update(int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", dm.group(1)))
-    return pairs, accepted
+        lm = re.search(rf"{lead} ((?:`?0x[0-9A-Fa-f]+`?(?:, | or )?)+)", doc)
+        if not lm:
+            raise ValueError(f"accepted {key} values not found")
+        listed[key] = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", lm[1])}
+    if not probe:
+        raise ValueError("probe address not found")
+    return {"pairs": pairs, "probe": int(probe[1], 16), "listed": listed}
 
 
-def parse_repo_constants(root: Path = ROOT) -> dict[str, object]:
-    known_src = (root / "crates/nord-arm/src/machine/layout/known.rs").read_text(encoding="utf-8")
-    discover_src = (root / "crates/nord-arm/src/machine/layout/discover.rs").read_text(
-        encoding="utf-8"
-    )
-    flash_src = (root / "crates/nord-arm/src/machine/flash_dev.rs").read_text(encoding="utf-8")
-    dsp_src = (root / "crates/nord-arm/src/machine/dsp_return.rs").read_text(encoding="utf-8")
-    uart_src = (root / "crates/nord-arm/src/machine/uart.rs").read_text(encoding="utf-8")
-    lib_src = (root / "crates/nord-arm/src/machine/library.rs").read_text(encoding="utf-8")
+def parse_constants(src_dir: Path = NORD_ARM_SRC) -> dict[str, object]:
+    def read(name: str) -> str:
+        return (src_dir / name).read_text(encoding="utf-8")
 
-    autoselect, accepted_ids = parse_autoselect(flash_src)
+    known, uart = read("layout/known.rs"), read("uart.rs")
     return {
-        "v166": parse_layout_block(known_src, "V166"),
-        "v168": parse_layout_block(known_src, "V168"),
-        "init_entry": _find_const_int(discover_src, "INIT_ENTRY"),
-        "bank1": _find_const_int(flash_src, "BANK1"),
-        "bank2": _find_const_int(flash_src, "BANK2"),
-        "autoselect": autoselect,
-        "autoselect_accepted": accepted_ids,
-        "sy_chip": _find_const_int(dsp_src, "SY_CHIP"),
-        "uart2_base": _find_const_int(uart_src, "UART2_BASE"),
-        "uart2_irq": _find_const_int(uart_src, "UART2_IRQ"),
-        "uart2_lsr": _find_const_int(uart_src, "LSR"),
-        "uart2_rbr": _find_const_int(uart_src, "RBR"),
-        "piano_type_word": _find_const_int(lib_src, "PIANO_TYPE_WORD"),
+        "v166": parse_layout_block(known, "V166"),
+        "v168": parse_layout_block(known, "V168"),
+        "init_entry": _find_const_int(read("layout/discover.rs"), "INIT_ENTRY"),
+        "autoselect": parse_autoselect(read("flash_dev.rs")),
+        "uart2_base": _find_const_int(uart, "UART2_BASE"),
+        "uart2_irq": _find_const_int(uart, "UART2_IRQ"),
     }
 
 
@@ -166,310 +134,231 @@ def fnv1a64(data: bytes) -> int:
     return h
 
 
-def find_u32_aligned(buf: bytes, value: int) -> list[int]:
-    pat = struct.pack("<I", value & 0xFFFF_FFFF)
-    out: list[int] = []
-    pos = 0
-    while True:
-        idx = buf.find(pat, pos)
-        if idx == -1:
-            break
-        if idx % 4 == 0:
-            out.append(idx)
-        pos = idx + 4
+def check_addr_csv(consts: dict, csv_path: Path) -> list[Result]:
+    """V168 against the recorded map (consistency only: no v1.68 image)."""
+    with csv_path.open(encoding="utf-8") as f:
+        addr_map = {
+            int(r["v166"], 16): int(r["v168"], 16)
+            for r in csv.DictReader(f)
+            if r["v166"] and r["v168"]
+        }
+    v166, v168 = consts["v166"]["addrs"], consts["v168"]["addrs"]
+    bad = [n for n, a in v166.items() if addr_map.get(a) != v168.get(n)]
+    return [("v168_matches_recorded_map", not bad, f"names={len(v166)}, differ={bad[:3]}")]
+
+
+def field_name(name: str) -> str:
+    """Rust tuple field halves (`wait_loop_start`) -> the anchor names (`wait_start`)."""
+    return re.sub(r"_(?:range|loop)_(start|end)$", r"_\1", name)
+
+
+def check_layout(consts: dict, code: bytes) -> list[Result]:
+    v166 = consts["v166"]
+    table = {field_name(n): a for n, a in v166["addrs"].items()}
+    table.update({f"init_array{i}": a for i, a in enumerate(v166["init_array"])})
+    found = arm_layout.discover(code).found
+    differ = sorted(n for n in set(table) | set(found) if table.get(n) != found.get(n))
+    entry = consts["init_entry"]
+    return [
+        ("v166_image_len", len(code) == v166["image_len"], f"len={len(code)}"),
+        ("v166_image_hash", fnv1a64(code) == v166["image_hash"], "fnv1a64"),
+        ("v166_addresses", not differ, f"fields={len(table)}, differ={differ[:4]}"),
+        (
+            "init_entry_heads_init_array",
+            entry == v166["init_array"][0] == found.get("init_array0"),
+            f"entry={entry:#010x}",
+        ),
+    ]
+
+
+class Arm:
+    """Field decoder for the few ARM forms the use-site checks need."""
+
+    def __init__(self, code: bytes) -> None:
+        self.code = code
+        self.words = struct.unpack_from(f"<{len(code) // 4}I", code)
+
+    def literal(self, i: int) -> tuple[int, int] | None:
+        """`(rd, value)` when word `i` is a PC relative `LDR`."""
+        w = self.words[i]
+        if w & 0x0F7F0000 != 0x051F0000:
+            return None
+        at = 4 * i + 8 + (w & 0xFFF if w & 0x00800000 else -(w & 0xFFF))
+        if not 0 <= at <= len(self.code) - 4:
+            return None
+        return (w >> 12) & 15, struct.unpack_from("<I", self.code, at)[0]
+
+    def imm(self, i: int) -> int:
+        """The rotated immediate of a data processing word."""
+        w = self.words[i]
+        rot = ((w >> 8) & 15) * 2
+        return ((w & 255) >> rot | (w & 255) << (32 - rot)) & 0xFFFF_FFFF
+
+    def cmp_imm(self, i: int) -> tuple[int, int] | None:
+        """`(rn, value)` of `CMP{cond} rn, #value`."""
+        if self.words[i] & 0x0FF0F000 != 0x03500000:
+            return None
+        return (self.words[i] >> 16) & 15, self.imm(i)
+
+    def beq_target(self, i: int) -> int | None:
+        w = self.words[i]
+        if w & 0xFF000000 != 0x0A000000:
+            return None
+        off = w & 0xFFFFFF
+        return i + 2 + off - (1 << 24 if off & 0x800000 else 0)
+
+
+def check_uart(consts: dict, code: bytes) -> list[Result]:
+    """Every load of the UART2 base is followed by `mov rN, #irq` and both stored at +0 and +4."""
+    arm = Arm(code)
+    base, irq = consts["uart2_base"], consts["uart2_irq"]
+    good = []
+    for i in range(len(arm.words) - 8):
+        lit = arm.literal(i)
+        if not lit or lit[1] != base:
+            continue
+        window = arm.words[i + 1 : i + 7]
+        movs = [
+            (w >> 12) & 15
+            for j, w in enumerate(window, i + 1)
+            if w & 0x0FFF0000 == 0x03A00000 and arm.imm(j) == irq
+        ]
+        stores = {
+            ((w >> 12) & 15, w & 0xFFF): (w >> 16) & 15
+            for w in window
+            if w & 0x0FF00000 == 0x05800000
+        }
+        obj = stores.get((lit[0], 0))
+        good.append(obj is not None and any(stores.get((r, 4)) == obj for r in movs))
+    return [("uart2_driver_object", bool(good) and all(good), f"loads={len(good)}")]
+
+
+def probe_values(arm: Arm, probe: int) -> dict:
+    """What the flash probe at `probe` accepts: read offsets and compared values."""
+    start, rest = divmod(probe - LOAD_BASE, 4)
+    if rest or not 0 <= start < len(arm.words) or arm.words[start] & 0x0FFF4000 != 0x092D4000:
+        return {}  # the address must be the routine's entry
+    end = next(
+        (j for j in range(start + 1, len(arm.words)) if arm.words[j] & 0x0FFF4000 == 0x092D4000),
+        len(arm.words),
+    )
+    calls = [j for j in range(start, end) if arm.words[j] & 0x0FFFFFF0 == 0x012FFF30]
+
+    def read_offset(j: int) -> int | None:
+        """Offset of the read called at `j` (virtual slot `+28`, offset in `r1`), else None."""
+        before = range(max(start, j - 5), j)
+        if not any(arm.words[k] & 0x0FF00FFF == 0x0590001C for k in before):
+            return None
+        for k in reversed(before):
+            w = arm.words[k]
+            if w & 0x0FFFF000 == 0x03A01000:
+                return arm.imm(k)
+            if w & 0x0FFFFFF0 == 0x01A01000:  # `mov r1, rN`: 0 where `cmp rN, #0; beq` led here
+                zeroed = any(
+                    arm.cmp_imm(m) == (w & 15, 0)
+                    and (t := arm.beq_target(m + 1)) is not None
+                    and j - 60 < t < j
+                    for m in range(start, end - 1)
+                )
+                return 0 if zeroed else None
+        return None
+
+    def moved_to(j: int) -> int:
+        """Register the result of the call at `j` is copied to, else `r0`."""
+        for k in range(j + 1, min(j + 8, end)):
+            if arm.words[k] & 0x0FFF0FFF == 0x01A00000:
+                return (arm.words[k] >> 12) & 15
+        return 0
+
+    def span(j: int) -> range:
+        return range(j + 1, next((c for c in calls if c > j), end))
+
+    def compared(j: int, reg: int) -> set[int]:
+        return {c[1] for k in span(j) if (c := arm.cmp_imm(k)) and c[0] == reg}
+
+    reads = [(j, o) for j in calls if (o := read_offset(j)) is not None]
+    out: dict = {}
+    # The autoselect sequence: offset 0, then 1, then 0xE and 0xF, in consecutive reads.
+    for (a, oa), (b, ob), (c, oc), (d, od) in zip(reads, reads[1:], reads[2:], reads[3:]):
+        if oa != 0 or not compared(a, 0):
+            continue
+        family_reg = moved_to(c)
+        values: dict[int, set[int]] = {}
+        for k in span(d):
+            # `cmp high, #0; cmpeq family, #value`
+            cmp, high = arm.cmp_imm(k), arm.cmp_imm(k - 1)
+            if not cmp or cmp[0] != family_reg or arm.words[k] >> 28 or not high or high[1]:
+                continue
+            branch = next((t for m in (k + 1, k + 2) if (t := arm.beq_target(m)) is not None), None)
+            at = k + 2 if branch is None else branch  # the last family falls through
+            values[cmp[1]] = {
+                x[1] for m in range(at, min(at + 3, end)) if (x := arm.cmp_imm(m)) and x[0] == 0
+            }
+        out = {
+            "offsets": (oa, ob, oc, od),
+            "manufacturer": compared(a, 0),
+            "device": compared(b, 0),
+            "family": set(values),
+            "last": values,
+        }
+        break
     return out
 
 
-def arm_cmp_immediates(buf: bytes, start_addr: int, end_addr: int) -> set[int]:
-    lo = start_addr - LOAD_BASE
-    hi = end_addr - LOAD_BASE
-    if lo < 0 or hi > len(buf) or lo >= hi:
-        return set()
-    imms: set[int] = set()
-    for off in range(lo, hi, 4):
-        w = struct.unpack_from("<I", buf, off)[0]
-        if (w & 0x0FE0_0000) == 0x0340_0000:
-            imm = w & 0xFF
-            rot = ((w >> 8) & 0xF) * 2
-            val = ((imm >> rot) | (imm << (32 - rot))) & 0xFFFF_FFFF if rot else imm
-            imms.add(val)
-    return imms
-
-
-def check_addr_csv(consts: dict[str, object], csv_path: Path) -> list[tuple[str, bool, str]]:
-    v166_addrs: dict[str, int] = consts["v166"]["addrs"]  # type: ignore[index]
-    v168_addrs: dict[str, int] = consts["v168"]["addrs"]  # type: ignore[index]
-    addr_map: dict[int, int] = {}
-    with csv_path.open(encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            if row.get("v166") and row.get("v168"):
-                addr_map[int(row["v166"], 16)] = int(row["v168"], 16)
-
-    matched = 0
-    mismatches: list[str] = []
-    missing: list[str] = []
-    for name, a166 in v166_addrs.items():
-        if a166 not in addr_map:
-            missing.append(name)
-        elif addr_map[a166] != v168_addrs.get(name):
-            mismatches.append(
-                f"{name}:csv=0x{addr_map[a166]:08X},rs=0x{v168_addrs.get(name, 0):08X}"
-            )
-        else:
-            matched += 1
-    ok = not mismatches and not missing and matched == len(v166_addrs)
-    detail = (
-        f"matched={matched}/{len(v166_addrs)}, mismatched={len(mismatches)}, missing={len(missing)}"
-    )
-    if mismatches:
-        detail += f" ({', '.join(mismatches[:3])})"
-    if missing:
-        detail += f" (missing: {', '.join(missing[:3])})"
-    return [("layout_v166_v168_csv", ok, detail)]
-
-
-def check_code_bin(consts: dict[str, object], code: bytes) -> list[tuple[str, bool, str]]:
-    results: list[tuple[str, bool, str]] = []
-    v166: dict[str, object] = consts["v166"]  # type: ignore[assignment]
-    v166_addrs: dict[str, int] = v166["addrs"]  # type: ignore[assignment]
-
-    exp_len = int(v166["image_len"])  # type: ignore[arg-type]
-    results.append(
-        ("v166_image_len", len(code) == exp_len, f"actual={len(code)}, expected={exp_len}")
-    )
-
-    exp_hash = int(v166["image_hash"])  # type: ignore[arg-type]
-    act_hash = fnv1a64(code)
-    results.append(
-        (
-            "v166_image_hash",
-            act_hash == exp_hash,
-            f"actual=0x{act_hash:016x}, expected=0x{exp_hash:016x}",
+def check_autoselect(consts: dict, code: bytes) -> list[Result]:
+    a = consts["autoselect"]
+    got = probe_values(Arm(code), a["probe"])
+    if not got:
+        return [("autoselect_listed", False, "no probe sequence"), ("autoselect_pairs", False, "")]
+    keys = ("manufacturer", "device", "family")
+    wrong = [k for k in keys if a["listed"][k] != got[k]]
+    pairs = dict(a["pairs"])
+    ok = tuple(k for k, _ in a["pairs"]) == got["offsets"]
+    if ok:
+        mfr, dev, fam, last = got["offsets"]
+        ok = (
+            pairs[mfr] in got["manufacturer"]
+            and pairs[dev] in got["device"]
+            and pairs[last] in got["last"].get(pairs[fam], set())
         )
-    )
-
-    init_entry = int(consts["init_entry"])  # type: ignore[arg-type]
-    entry_hits = find_u32_aligned(code, init_entry)
-    results.append(
-        (
-            "discover_init_entry_unique",
-            len(entry_hits) == 1,
-            f"hits={len(entry_hits)}"
-            + (f" @0x{LOAD_BASE + entry_hits[0]:08X}" if entry_hits else ""),
-        )
-    )
-
-    init_array: list[int] = v166["init_array"]  # type: ignore[assignment]
-    seq = struct.pack(f"<{len(init_array)}I", *init_array)
-    seq_hits = []
-    pos = 0
-    while True:
-        idx = code.find(seq, pos)
-        if idx == -1:
-            break
-        if idx % 4 == 0:
-            seq_hits.append(idx)
-        pos = idx + 4
-    results.append(
-        (
-            "v166_init_array_unique",
-            len(seq_hits) == 1 and init_array[0] == init_entry,
-            f"hits={len(seq_hits)}, head_matches_init_entry={init_array[0] == init_entry}",
-        )
-    )
-
-    for cell in ("port_object_ptr", "comm_table", "irq_table"):
-        hits = find_u32_aligned(code, v166_addrs[cell])
-        results.append((f"v166_cell_{cell}", len(hits) > 0, f"literal_hits={len(hits)}"))
-
-    imms = arm_cmp_immediates(code, *AUTOSELECT_PROBE_RANGE)
-    accepted: set[int] = consts["autoselect_accepted"]  # type: ignore[assignment]
-    autoselect_pairs: list[tuple[int, int]] = consts["autoselect"]  # type: ignore[assignment]
-    autoselect_vals = {v for k, v in autoselect_pairs if k in (0, 1, 0xE)}
-    missing_acc = sorted(accepted - imms)
-    missing_auto = sorted(autoselect_vals - imms)
-    results.append(
-        (
-            "flash_autoselect_probe_ids",
-            bool(accepted) and not missing_acc and not missing_auto,
-            f"accepted={len(accepted)}, missing_accepted={[hex(x) for x in missing_acc]}, "
-            f"missing_default={[hex(x) for x in missing_auto]}",
-        )
-    )
-
-    uart_base = int(consts["uart2_base"])  # type: ignore[arg-type]
-    uart_irq = int(consts["uart2_irq"])  # type: ignore[arg-type]
-    uart_hits = find_u32_aligned(code, uart_base)
-    irq_near = 0
-    for off in uart_hits:
-        lo = max(0, off - 0x200)
-        for i in range(lo, off, 4):
-            w = struct.unpack_from("<I", code, i)[0]
-            if (w & 0x0FFF_0000) == 0x03A0_0000 and (w & 0xFFF) == uart_irq:
-                irq_near += 1
-                break
-    results.append(
-        (
-            "uart2_base_and_irq",
-            len(uart_hits) > 0 and irq_near == len(uart_hits),
-            f"base_hits={len(uart_hits)}, irq_mov_matches={irq_near}",
-        )
-    )
-
-    piano_word = int(consts["piano_type_word"])  # type: ignore[arg-type]
-    piano_hits = find_u32_aligned(code, piano_word)
-    results.append(("library_piano_type_word", len(piano_hits) >= 1, f"hits={len(piano_hits)}"))
-    return results
-
-
-def check_sram_bin(consts: dict[str, object], sram: bytes) -> list[tuple[str, bool, str]]:
-    lsr_off = int(consts["uart2_lsr"])  # type: ignore[arg-type]
-    rbr_off = int(consts["uart2_rbr"])  # type: ignore[arg-type]
-    found_lsr = False
-    found_rbr = False
-    base_reg: int | None = None
-    limit = min(len(sram) - 4, UART2_ISR_OFFSET + 30 * 4)
-    for off in range(UART2_ISR_OFFSET, limit, 4):
-        w = struct.unpack_from("<I", sram, off)[0]
-        if (w & 0x0E00_0000) == 0x0400_0000 and (w & (1 << 20)):
-            rn = (w >> 16) & 0xF
-            rd = (w >> 12) & 0xF
-            imm = w & 0xFFF
-            if base_reg is None and imm == lsr_off and rn == 8:
-                continue
-            if imm == lsr_off and base_reg is None:
-                base_reg = rn
-                found_lsr = True
-            elif base_reg is not None and rn == base_reg and imm == rbr_off:
-                found_rbr = True
-            elif base_reg is not None and imm == lsr_off and rn == base_reg:
-                found_lsr = True
-            # Handle the `ldr r5, [r3, #0]; ldr r3, [r5, #0x14]; ldr r9, [r5, #0]` pattern
-            if not found_lsr and imm == 0 and rn == 3 and base_reg is None:
-                base_reg = rd
-        if w == 0xE8BD_87F0:
-            break
+    counts = {k: len(got[k]) for k in keys}
     return [
-        (
-            "uart2_isr_lsr_rbr",
-            found_lsr and found_rbr,
-            f"lsr_0x{lsr_off:x}={found_lsr}, rbr_0x{rbr_off:x}={found_rbr}",
-        )
+        ("autoselect_listed", not wrong, f"counts={counts}, differ={wrong}"),
+        ("autoselect_pairs", ok, f"offsets={got['offsets']}"),
     ]
 
 
-def check_boot_log(consts: dict[str, object], log_path: Path) -> list[tuple[str, bool, str]]:
-    sy_chip = int(consts["sy_chip"])  # type: ignore[arg-type]
-    bank1 = int(consts["bank1"])  # type: ignore[arg-type]
-    bank2 = int(consts["bank2"])  # type: ignore[arg-type]
-
-    sy_total = 0
-    sy_match = 0
-    b1_hits = 0
-    b2_hits = 0
-    cmds: set[int] = set()
-    with log_path.open(encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            chip = rec.get("chip")
-            comm = rec.get("comm")
-            w1 = int(rec["w1"], 16)
-            w2 = int(rec["w2"], 16)
-            if chip == "SY":
-                sy_total += 1
-                if comm == sy_chip:
-                    sy_match += 1
-            if chip in ("SY", "SMP"):
-                if (w1 & 0xFF00_0000) == bank1:
-                    b1_hits += 1
-                    cmds.add(w2)
-                elif (w1 & 0xFF00_0000) == bank2:
-                    b2_hits += 1
-    results = [
-        (
-            "dsp_return_sy_chip",
-            sy_total > 0 and sy_match == sy_total,
-            f"sy_comm_{sy_chip}={sy_match}/{sy_total}",
-        ),
-        (
-            "flash_dev_bank_writes",
-            b1_hits > 0 and b2_hits > 0 and 0xFF not in cmds and 0xA0 not in cmds,
-            f"bank1_writes={b1_hits}, bank2_writes={b2_hits}, cmds={sorted(hex(c) for c in cmds)}",
-        ),
-    ]
-    return results
+def run_code(consts: dict, code: bytes) -> list[Result]:
+    return check_layout(consts, code) + check_uart(consts, code) + check_autoselect(consts, code)
 
 
-def _resolve_optional(
-    explicit: str | None, candidates: list[Path], label: str
-) -> tuple[Path | None, bool]:
-    if explicit is not None:
-        p = Path(explicit)
-        if not p.is_file():
-            print(f"ERROR: explicit --{label} file not found: {p}", file=sys.stderr)
-            return None, True
-        return p, False
-    for c in candidates:
-        if c.is_file():
-            return c, False
-    return None, False
+def default_code() -> Path:
+    env = os.environ.get("NS4_ARM_CODE_166") or os.environ.get("NS4_ARM_CODE")
+    return Path(env) if env else DEFAULT_CODE
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--code", help="Path to v1.66 bank0_CODE.bin")
-    ap.add_argument("--sram", help="Path to v1.66 bank0_SRAM.bin")
-    ap.add_argument("--boot-log", help="Path to lle166 boot_log.jsonl")
-    ap.add_argument("--addr-csv", help="Path to arm-addr-v166-v168.csv")
     args = ap.parse_args(argv)
-
-    consts = parse_repo_constants(ROOT)
-    results: list[tuple[str, bool, str]] = []
-    skipped: list[str] = []
-
-    addr_csv, err = _resolve_optional(args.addr_csv, [DEFAULT_ADDR_CSV], "addr-csv")
-    if err:
+    if args.code is not None and not Path(args.code).is_file():
+        print(f"ERROR: --code file not found: {args.code}", file=sys.stderr)
         return 2
-    if addr_csv:
-        results.extend(check_addr_csv(consts, addr_csv))
-    else:
-        skipped.append("addr-csv")
 
-    code_path, err = _resolve_optional(args.code, DEFAULT_CODE_CANDIDATES, "code")
-    if err:
-        return 2
-    if code_path:
-        results.extend(check_code_bin(consts, code_path.read_bytes()))
-    else:
-        skipped.append("bank0_CODE.bin")
-
-    sram_path, err = _resolve_optional(args.sram, DEFAULT_SRAM_CANDIDATES, "sram")
-    if err:
-        return 2
-    if sram_path:
-        results.extend(check_sram_bin(consts, sram_path.read_bytes()))
-    else:
-        skipped.append("bank0_SRAM.bin")
-
-    log_path, err = _resolve_optional(args.boot_log, DEFAULT_BOOT_LOG_CANDIDATES, "boot-log")
-    if err:
-        return 2
-    if log_path:
-        results.extend(check_boot_log(consts, log_path))
-    else:
-        skipped.append("boot_log.jsonl")
-
-    passed = sum(1 for _, ok, _ in results if ok)
-    failed = sum(1 for _, ok, _ in results if not ok)
+    consts = parse_constants()
+    results = check_addr_csv(consts, ADDR_CSV)
+    path = Path(args.code) if args.code else default_code()
+    absent = not path.is_file()
+    if not absent:
+        results += run_code(consts, path.read_bytes())
     for name, ok, detail in results:
-        tag = "PASS" if ok else "FAIL"
-        print(f"{tag:4s}  {name}: {detail}")
-    if skipped:
-        print(f"SKIP: absent default inputs: {', '.join(skipped)}")
-    print(f"SUMMARY: passed={passed}, failed={failed}, skipped={len(skipped)}")
-    return 1 if failed else 0
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
+    if absent:
+        print("SKIP: v1.66 bank0_CODE.bin absent, image checks not run")
+    failed = sum(not ok for _, ok, _ in results)
+    print(f"SUMMARY: passed={len(results) - failed}, failed={failed}, skipped={int(absent)}")
+    required = os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1"
+    return 1 if failed or (absent and required) else 0
 
 
 if __name__ == "__main__":

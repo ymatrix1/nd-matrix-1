@@ -14,8 +14,8 @@ use super::Machine;
 use std::collections::HashMap;
 
 // Entry points of the three SPI read routines are in `layout.rs` (`spi_read4/2`, `spi_transfer`).
-/// VERIFIED (`tools/verify_nord_arm_provenance.py`): comm index of the SY chip. In
-/// `lle166/boot_log.jsonl`, all 290/290 `SY` messages use `comm = 3` (`lle-assumption-audit.md`
+/// EMPIRICAL: comm index of the SY chip. In one `lle_engine_run --dump-msgs` run the ARM sent the
+/// SY image's state codes (image 3 of the download order) to comm 3 (`lle-assumption-audit.md`
 /// s6). Kept consistent with `nord_lle::engine::SY_COMM` by `assumption_cross_checks.rs`.
 pub const SY_CHIP: u32 = 3;
 /// ASSUMED: the decoded `SPI_READN` sites read 1 to 4 words; a larger count falls back.

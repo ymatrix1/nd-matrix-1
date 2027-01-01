@@ -1,223 +1,156 @@
-"""Unit tests for tools/verify_nord_arm_provenance.py (including negative mutation tests)."""
+"""Tests for tools/verify_nord_arm_provenance.py. All fixture values and layouts are made up."""
 
 from __future__ import annotations
 
-import copy
-import json
 import struct
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import arm_layout
+import pytest
+import testskip
+import verify_nord_arm_provenance as v
 
-import verify_nord_arm_provenance as mod
+BASE = v.LOAD_BASE
+PROBE = BASE + 0x200
+UART, IRQ = 0x0123_4000, 33
+ADDRS = {"main_loop": 0xC000_1000, "wait_loop_start": 0xC000_2000, "wait_loop_end": 0xC000_2040}
+INIT = [0xC000_0040, 0xC000_0080, 0xC000_00C0, 0xC000_0100]
+
+FLASH = f"""
+/// The ARM probe (`{PROBE:#x}`) accepts manufacturer `0x31` or `0x32`, then device byte `0x41` or
+/// `0x42`, and for `0x41` a family byte at `0xE` of `0x51` or `0x52`.
+pub const AUTOSELECT: [(u32, u32); 4] = [(0, 0x31), (1, 0x41), (0xE, 0x52), (0xF, 0x05)];
+"""
 
 
-def _arm_cmp_imm(imm: int, rd: int = 0) -> int:
-    assert 0 <= imm <= 0xFF
-    return 0xE350_0000 | (rd << 16) | imm
+def layout_block(name: str, code_len: int, code_hash: int) -> str:
+    init = ", ".join(f"{a:#x}" for a in INIT)
+    return f"""pub const {name}: Layout = Layout {{
+    version: 7,
+    image_len: {code_len},
+    image_hash: {code_hash:#x},
+    main_loop: {ADDRS["main_loop"]:#x},
+    init_array: [{init}],
+    wait_loop: ({ADDRS["wait_loop_start"]:#x}, {ADDRS["wait_loop_end"]:#x}),
+}};
+"""
 
 
-def _arm_mov_imm(imm: int, rd: int = 0) -> int:
-    assert 0 <= imm <= 0xFF
-    return 0xE3A0_0000 | (rd << 12) | imm
+def code_image() -> bytes:
+    code = bytearray(0x400)
+
+    def put(at: int, *words: int) -> None:
+        struct.pack_into(f"<{len(words)}I", code, at, *words)
+
+    # ldr r2,=UART; mov r6,#IRQ; str r2,[r7]; str r6,[r7,#4]; literal at 0x140
+    put(0x100, 0xE59F_2038, 0xE3A0_6000 | IRQ, 0xE587_2000, 0xE587_6004)
+    put(0x140, UART)
+
+    def read(mov: int) -> tuple[int, ...]:
+        return (0xE598_701C, mov, 0xE1A0_000B, 0xE12F_FF37)  # slot +28; r1; r0; blx r7
+
+    def cmp(rn: int, value: int, eq: bool = False) -> int:
+        return (0x0350_0000 if eq else 0xE350_0000) | rn << 16 | value
+
+    probe = [0xE92D_4040, cmp(7, 0), 0x0AFF_FFFF]  # push; cmp r7,#0; beq next
+    probe += [*read(0xE1A0_1007), cmp(0, 0x31), cmp(0, 0x32)]
+    probe += [*read(0xE3A0_1001), cmp(0, 0x41), cmp(0, 0x42)]
+    probe += [*read(0xE3A0_100E), 0xE1A0_9000]  # mov r9,r0
+    probe += [*read(0xE3A0_100F)]
+    probe += [cmp(8, 0), cmp(9, 0x51, True), 0x0A00_0005]  # beq over the fall through
+    probe += [cmp(8, 0), cmp(9, 0x52, True), 0x1A00_0009]  # bne: fail
+    probe += [cmp(1, 0), cmp(0, 0x05, True), 0xEA00_0007]
+    probe += [0xE1A0_0000]
+    probe += [cmp(1, 0), cmp(0, 0x05, True), 0xEA00_0003]
+    probe += [0xE92D_4000]  # next function
+    put(PROBE - BASE, *probe)
+    return bytes(code)
 
 
-def _arm_ldr_imm(rd: int, rn: int, imm: int) -> int:
-    return 0xE590_0000 | (rn << 16) | (rd << 12) | imm
-
-
-def _synthetic_consts() -> dict[str, object]:
-    return {
-        "v166": {
-            "version": 166,
-            "image_len": 0x0003_0000,
-            "image_hash": 0,  # filled in by _build_code_bin
-            "init_array": [0xC000_02A4, 0xC000_1000, 0xC000_1004, 0xC000_1008],
-            "addrs": {
-                "port_object_ptr": 0xC055_B150,
-                "comm_table": 0xC053_F8A4,
-                "irq_table": 0xC055_F674,
-            },
-        },
-        "v168": {
-            "version": 168,
-            "image_len": 0x0003_0000,
-            "image_hash": 0,
-            "init_array": [0xC000_02A4, 0xC000_1000, 0xC000_1004, 0xC000_1008],
-            "addrs": {
-                "port_object_ptr": 0xC055_B4F0,
-                "comm_table": 0xC053_FC44,
-                "irq_table": 0xC055_FA14,
-            },
-        },
-        "init_entry": 0xC000_02A4,
-        "bank1": 0x0400_0000,
-        "bank2": 0x0800_0000,
-        "autoselect": [(0, 0x01), (1, 0x7E), (0xE, 0x22), (0xF, 0x01)],
-        "autoselect_accepted": {
-            0x89,
-            0x01,
-            0xC2,
-            0x7E,
-            0x4F,
-            0xD7,
-            0x12,
-            0x13,
-            0x21,
-            0x22,
-            0x23,
-            0x28,
-            0x48,
-        },
-        "sy_chip": 3,
-        "uart2_base": 0x01D0_D000,
-        "uart2_irq": 61,
-        "uart2_lsr": 0x14,
-        "uart2_rbr": 0x00,
-        "piano_type_word": 0x6E70_6E6F,
+def write_sources(root: Path, edit: tuple[str, str, str] | None = None) -> Path:
+    code = code_image()
+    sources = {
+        "layout/known.rs": layout_block("V166", len(code), v.fnv1a64(code))
+        + layout_block("V168", len(code), 1),
+        "layout/discover.rs": f"pub const INIT_ENTRY: u32 = {INIT[0]:#x};\n",
+        "flash_dev.rs": FLASH,
+        "uart.rs": (f"pub const UART2_BASE: u32 = {UART:#x};\npub const UART2_IRQ: u32 = {IRQ};\n"),
     }
+    for name, text in sources.items():
+        if edit and edit[0] == name:
+            assert edit[1] in text
+            text = text.replace(edit[1], edit[2], 1)
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    return root
 
 
-def _build_code_bin(consts: dict[str, object]) -> bytes:
-    buf = bytearray(0x0003_0000)
-    # init_array at 0x100
-    init_array = consts["v166"]["init_array"]  # type: ignore[index]
-    struct.pack_into(f"<{len(init_array)}I", buf, 0x100, *init_array)
-    # cell pointers at 0x200..0x208
-    addrs = consts["v166"]["addrs"]  # type: ignore[index]
-    struct.pack_into(
-        "<3I", buf, 0x200, addrs["port_object_ptr"], addrs["comm_table"], addrs["irq_table"]
-    )
-    # UART2 mov #irq + literal pool entry
-    struct.pack_into("<I", buf, 0x300, _arm_mov_imm(int(consts["uart2_irq"])))  # type: ignore[arg-type]
-    struct.pack_into("<I", buf, 0x340, int(consts["uart2_base"]))  # type: ignore[arg-type]
-    # PIANO_TYPE_WORD
-    struct.pack_into("<I", buf, 0x400, int(consts["piano_type_word"]))  # type: ignore[arg-type]
-    # AUTOSELECT CMP immediates in probe range
-    probe_off = mod.AUTOSELECT_PROBE_RANGE[0] - mod.LOAD_BASE
-    for i, val in enumerate(sorted(consts["autoselect_accepted"])):  # type: ignore[arg-type]
-        struct.pack_into("<I", buf, probe_off + 4 * i, _arm_cmp_imm(val))
-    data = bytes(buf)
-    consts["v166"]["image_hash"] = mod.fnv1a64(data)  # type: ignore[index]
-    return data
+@pytest.fixture
+def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    found = {"main_loop": ADDRS["main_loop"], "wait_start": ADDRS["wait_loop_start"]}
+    found["wait_end"] = ADDRS["wait_loop_end"]
+    found.update({f"init_array{i}": a for i, a in enumerate(INIT)})
+    monkeypatch.setattr(arm_layout, "discover", lambda _code: arm_layout.Discovery(found))
+
+    def checks(edit: tuple[str, str, str] | None = None) -> dict[str, bool]:
+        consts = v.parse_constants(write_sources(tmp_path / "src", edit))
+        return {name: ok for name, ok, _ in v.run_code(consts, code_image())}
+
+    return checks
 
 
-def _build_sram_bin() -> bytes:
-    buf = bytearray(0x800)
-    base = mod.UART2_ISR_OFFSET
-    # Matches the firmware pattern: r5 = [r3, #0]; r3 = [r5, #0x14]; r9 = [r5, #0]
-    struct.pack_into("<I", buf, base + 0x10, _arm_ldr_imm(5, 3, 0x00))
-    struct.pack_into("<I", buf, base + 0x14, _arm_ldr_imm(3, 5, 0x14))
-    struct.pack_into("<I", buf, base + 0x18, _arm_ldr_imm(9, 5, 0x00))
-    struct.pack_into("<I", buf, base + 0x1C, 0xE8BD_87F0)
-    return bytes(buf)
+def test_synthetic_checks_pass(run) -> None:
+    results = run()
+    assert len(results) == 7
+    assert all(results.values()), results
 
 
-def _as_map(results: list[tuple[str, bool, str]]) -> dict[str, bool]:
-    return {name: ok for name, ok, _ in results}
+@pytest.mark.parametrize(
+    ("file", "old", "new", "check"),
+    [
+        ("layout/known.rs", "image_len: 1024", "image_len: 1028", "v166_image_len"),
+        ("layout/known.rs", "image_hash: 0x", "image_hash: 0x1", "v166_image_hash"),
+        ("layout/known.rs", "0xc0001000", "0xc0001004", "v166_addresses"),
+        ("layout/known.rs", "0xc0002040", "0xc0002044", "v166_addresses"),
+        ("layout/discover.rs", "0xc0000040", "0xc0000044", "init_entry_heads_init_array"),
+        ("uart.rs", f"{UART:#x}", f"{UART + 4:#x}", "uart2_driver_object"),
+        ("uart.rs", f"= {IRQ}", f"= {IRQ + 1}", "uart2_driver_object"),
+        ("flash_dev.rs", "`0x32`", "`0x33`", "autoselect_listed"),
+        ("flash_dev.rs", f"`{PROBE:#x}`", f"`{PROBE + 4:#x}`", "autoselect_listed"),
+        ("flash_dev.rs", "or\n/// `0x42`", "or\n/// `0x43`", "autoselect_listed"),
+        ("flash_dev.rs", "or `0x52`", "or `0x53`", "autoselect_listed"),
+        ("flash_dev.rs", "(0, 0x31)", "(0, 0x41)", "autoselect_pairs"),
+        ("flash_dev.rs", "(1, 0x41)", "(1, 0x31)", "autoselect_pairs"),
+        ("flash_dev.rs", "(0xE, 0x52)", "(0xE, 0x53)", "autoselect_pairs"),
+        ("flash_dev.rs", "(0xF, 0x05)", "(0xF, 0x99)", "autoselect_pairs"),
+        ("flash_dev.rs", "(0xF, 0x05)", "(0xC, 0x05)", "autoselect_pairs"),
+    ],
+)
+def test_mutation_causes_failure(run, file: str, old: str, new: str, check: str) -> None:
+    assert run((file, old, new))[check] is False
 
 
-def test_parse_repo_constants_extracts_live_values() -> None:
-    c = mod.parse_repo_constants(mod.ROOT)
-    assert c["v166"]["version"] == 166  # type: ignore[index]
-    assert c["v168"]["version"] == 168  # type: ignore[index]
-    assert len(c["v166"]["addrs"]) == 30  # type: ignore[index]
-    assert len(c["v168"]["addrs"]) == 30  # type: ignore[index]
-    assert c["init_entry"] == c["v166"]["init_array"][0]  # type: ignore[index]
-    assert len(c["autoselect_accepted"]) == 13  # type: ignore[arg-type]
-    assert c["sy_chip"] == 3
-    assert c["uart2_irq"] == 61
+def test_recorded_map_disagreement_fails(tmp_path: Path) -> None:
+    consts = v.parse_constants()
+    assert v.check_addr_csv(consts, v.ADDR_CSV)[0][1] is True
+    consts["v168"]["addrs"]["main_loop"] += 4
+    assert v.check_addr_csv(consts, v.ADDR_CSV)[0][1] is False
 
 
-def test_repo_addr_csv_matches_all_known_entries(tmp_path: Path) -> None:
-    c = mod.parse_repo_constants(mod.ROOT)
-    res = _as_map(mod.check_addr_csv(c, mod.DEFAULT_ADDR_CSV))
-    assert res["layout_v166_v168_csv"] is True
-
-    # Negative mutation: shift one V168 address by 4 bytes
-    bad = copy.deepcopy(c)
-    bad["v168"]["addrs"]["main_loop"] += 4  # type: ignore[index]
-    bad_res = _as_map(mod.check_addr_csv(bad, mod.DEFAULT_ADDR_CSV))
-    assert bad_res["layout_v166_v168_csv"] is False
+def test_wrong_code_flag_exits_2(tmp_path: Path) -> None:
+    assert v.main(["--code", str(tmp_path / "none.bin")]) == 2
 
 
-def test_code_bin_checks_pass_and_catch_mutations() -> None:
-    c = _synthetic_consts()
-    code = _build_code_bin(c)
-    res = _as_map(mod.check_code_bin(c, code))
-    assert all(res.values()), f"expected all True, got {res}"
-
-    # Duplicate INIT_ENTRY must fail uniqueness
-    dup = bytearray(code)
-    struct.pack_into("<I", dup, 0x500, int(c["init_entry"]))  # type: ignore[arg-type]
-    c_dup = copy.deepcopy(c)
-    c_dup["v166"]["image_hash"] = mod.fnv1a64(bytes(dup))  # type: ignore[index]
-    assert _as_map(mod.check_code_bin(c_dup, bytes(dup)))["discover_init_entry_unique"] is False
-
-    # Mutated image_hash must fail
-    c_hash = copy.deepcopy(c)
-    c_hash["v166"]["image_hash"] ^= 1  # type: ignore[index]
-    assert _as_map(mod.check_code_bin(c_hash, code))["v166_image_hash"] is False
-
-    # Mutated AUTOSELECT accepted ID must fail
-    c_auto = copy.deepcopy(c)
-    c_auto["autoselect_accepted"].add(0x99)  # type: ignore[attr-defined]
-    assert _as_map(mod.check_code_bin(c_auto, code))["flash_autoselect_probe_ids"] is False
-
-    # Mutated UART2 IRQ must fail
-    c_irq = copy.deepcopy(c)
-    c_irq["uart2_irq"] = 62
-    assert _as_map(mod.check_code_bin(c_irq, code))["uart2_base_and_irq"] is False
-
-    # Mutated PIANO_TYPE_WORD must fail
-    c_lib = copy.deepcopy(c)
-    c_lib["piano_type_word"] = 0xDEAD_BEEF
-    assert _as_map(mod.check_code_bin(c_lib, code))["library_piano_type_word"] is False
+@pytest.mark.parametrize(("required", "code"), [("0", 0), ("1", 1)])
+def test_absent_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, required: str, code: int
+) -> None:
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", required)
+    monkeypatch.setenv("NS4_ARM_CODE_166", str(tmp_path / "none.bin"))
+    assert v.main([]) == code
 
 
-def test_sram_bin_check_pass_and_mutation() -> None:
-    c = _synthetic_consts()
-    sram = _build_sram_bin()
-    assert _as_map(mod.check_sram_bin(c, sram))["uart2_isr_lsr_rbr"] is True
-
-    c_bad = copy.deepcopy(c)
-    c_bad["uart2_lsr"] = 0x18
-    assert _as_map(mod.check_sram_bin(c_bad, sram))["uart2_isr_lsr_rbr"] is False
-
-
-def test_boot_log_check_pass_and_mutations(tmp_path: Path) -> None:
-    c = _synthetic_consts()
-    log = tmp_path / "boot_log.jsonl"
-    rows = [
-        {"chip": "SY", "comm": 3, "w1": "0x04000000", "w2": "0x000000f0"},
-        {"chip": "SY", "comm": 3, "w1": "0x08000000", "w2": "0x00008000"},
-        {"chip": "SMP", "comm": 4, "w1": "0x04000285", "w2": "0x00000098"},
-    ]
-    log.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
-    res = _as_map(mod.check_boot_log(c, log))
-    assert res["dsp_return_sy_chip"] is True
-    assert res["flash_dev_bank_writes"] is True
-
-    # Negative: wrong SY comm
-    bad_rows = [{"chip": "SY", "comm": 2, "w1": "0x04000000", "w2": "0x000000f0"}]
-    bad_log = tmp_path / "bad.jsonl"
-    bad_log.write_text("\n".join(json.dumps(r) for r in bad_rows) + "\n", encoding="utf-8")
-    assert _as_map(mod.check_boot_log(c, bad_log))["dsp_return_sy_chip"] is False
-
-    # Negative: unexpected 0xA0 program command
-    cmd_rows = [
-        {"chip": "SY", "comm": 3, "w1": "0x04000000", "w2": "0x000000a0"},
-        {"chip": "SY", "comm": 3, "w1": "0x08000000", "w2": "0x00008000"},
-    ]
-    cmd_log = tmp_path / "cmd.jsonl"
-    cmd_log.write_text("\n".join(json.dumps(r) for r in cmd_rows) + "\n", encoding="utf-8")
-    assert _as_map(mod.check_boot_log(c, cmd_log))["flash_dev_bank_writes"] is False
-
-
-def test_explicit_missing_flag_returns_nonzero(tmp_path: Path) -> None:
-    missing = str(tmp_path / "does_not_exist.bin")
-    assert mod.main(["--code", missing]) != 0
-    assert mod.main(["--sram", missing]) != 0
-    assert mod.main(["--boot-log", missing]) != 0
-    assert mod.main(["--addr-csv", missing]) != 0
+def test_real_image() -> None:
+    if not v.default_code().is_file():
+        testskip.skip("v1.66 bank0_CODE.bin absent, nord-arm tags not checked")
+    assert v.main([]) == 0
