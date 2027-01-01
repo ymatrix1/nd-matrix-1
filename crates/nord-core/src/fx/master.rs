@@ -5,9 +5,10 @@ use super::output_limiter::OutputLimiter;
 use super::{fw_stage, master_iir, FwCompressor};
 
 /// VERIFIED: the clip constant of the firmware DAC loop, 0.999 (`0x3F7FBE77`), in DAC fraction
-/// (`master-stage-clamp.md` s1). ASSUMED: the engine unit is the DAC fraction (D338).
+/// (`master-stage-clamp.md` s1; v1.66 `core1_sram.bin` `0x242644` 16-bit hi/lo immediate,
+/// `tools/verify_fx_delay_master.py`). ASSUMED: the engine unit is the DAC fraction (D338).
 ///
-/// Check: `the_clip_is_the_immediate_of_the_dac_loop`.
+/// Check: `the_clip_is_the_immediate_of_the_dac_loop`, `tools/verify_fx_delay_master.py`.
 pub const FIRMWARE_CLIP: f32 = f32::from_bits(0x3F7F_BE77);
 
 /// Global Master Compressor and Burr-Brown `PCM1791A` + JRC `NJM4580M` output reconstruction stage.

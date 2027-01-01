@@ -38,6 +38,103 @@ fn every_mid_freq_index_reaches_the_stage_exactly() {
     );
 }
 
+/// Decodes every factory program in `docs/research/data/fx-lp24-recall.csv` and checks that the
+/// distinct `(amp_type_new & 0xF, mid_count, mid_freq_index)` tuples of its enabled LP24/HP24 FX
+/// blocks equal the `recalled_type_mid_freq` column (and round-trips through `mid_counts_of_res` and
+/// `eq_mid_freq_index`). Returns early without the factory backup (D20).
+#[test]
+fn factory_programs_decode_the_recalled_lp24_tuples() {
+    use crate::cbin::CbinFile;
+    use std::collections::BTreeSet;
+    let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+        return;
+    };
+    let csv = include_str!("../../../../docs/research/data/fx-lp24-recall.csv");
+    let mut rows = 0usize;
+    for line in csv.lines().skip(1) {
+        let cols: Vec<&str> = line.split(',').collect();
+        let name = cols[0];
+        let recalled = cols[2];
+        assert_eq!(cols[3], "1", "ok flag: {line}");
+        let bytes = archive.read_entry(&mut file, name).unwrap();
+        let program = CbinFile::parse(&bytes).unwrap().decode_program().unwrap();
+        let fxs = [
+            &program.organ.fx,
+            &program.piano.fx_a,
+            &program.piano.fx_b,
+            &program.synth.fx_a,
+            &program.synth.fx_b,
+            &program.synth.fx_c,
+        ];
+        // The recall lists the distinct tuples of a program, sorted
+        // (`tools/arm_program_amp_mid.py`, `fmt`).
+        let got: BTreeSet<(u16, i32, i32)> = fxs
+            .into_iter()
+            .filter(|fx| fx.amp_enabled && matches!(fx.amp_type_new & 0xF, 8 | 9))
+            .map(|fx| {
+                let kind = fx.amp_type_new & 0xF;
+                let mid = (fx.eq_mid_db / EQ_GAIN_DB_PER_COUNT).round() as i32;
+                let freq = (fx.eq_mid_freq_norm * 127.0).round() as i32;
+                assert_eq!(mid_counts_of_res(fx.amp_filter_res()).round() as i32, mid);
+                assert_eq!(i32::from(fx.eq_mid_freq_index()), freq);
+                (kind, mid, freq)
+            })
+            .collect();
+        let got: Vec<String> = got
+            .iter()
+            .map(|(kind, mid, freq)| format!("{kind}/{mid}/{freq}"))
+            .collect();
+        assert_eq!(got.join(";"), recalled, "{name}");
+        rows += 1;
+    }
+    assert_eq!(rows, 26);
+}
+
+/// Always-run companion to `factory_programs_decode_the_recalled_lp24_tuples`: packs every tuple
+/// from `docs/research/data/fx-lp24-recall.csv` into an `0x36` FX block and checks `unpack`
+/// recovers the recalled `(type, mid_count, mid_freq_index)` and engine mappings.
+#[test]
+fn packed_lp24_tuples_decode_to_the_recalled_indices() {
+    fn write_bits(buf: &mut [u8], pos: usize, width: usize, value: u32) {
+        for i in 0..width {
+            if (value >> (width - 1 - i)) & 1 == 1 {
+                let b = pos + i;
+                buf[b / 8] |= 0x80 >> (b % 8);
+            }
+        }
+    }
+
+    let csv = include_str!("../../../../docs/research/data/fx-lp24-recall.csv");
+    let mut rows = 0usize;
+    for line in csv.lines().skip(1) {
+        let cols: Vec<&str> = line.split(',').collect();
+        assert_eq!(cols[3], "1", "ok flag: {line}");
+        for tuple in cols[2].split(';') {
+            let parts: Vec<i32> = tuple.split('/').map(|s| s.parse().unwrap()).collect();
+            let (kind, mid, freq) = (parts[0], parts[1], parts[2]);
+            let mut raw = vec![0u8; FxDecoded::PAYLOAD_LEN];
+            write_bits(&mut raw, 0, 8, u32::from(FxDecoded::BLOCK_TAG));
+            write_bits(&mut raw, 143, 1, 1); // amp_enabled
+            write_bits(&mut raw, 151, 7, (mid as u32) & 0x7F); // signed 7b eq_mid
+            write_bits(&mut raw, 165, 7, freq as u32); // eq_mid_freq base
+            write_bits(&mut raw, 408, 9, kind as u32); // amp_type_new
+            let fx = FxDecoded::unpack(&raw).unwrap();
+            assert!(fx.amp_enabled, "{line}");
+            assert_eq!(fx.amp_type_new & 0xF, kind as u16, "{line}");
+            assert_eq!(
+                (fx.eq_mid_db / EQ_GAIN_DB_PER_COUNT).round() as i32,
+                mid,
+                "{line}"
+            );
+            assert_eq!(mid_counts_of_res(fx.amp_filter_res()).round() as i32, mid);
+            assert_eq!((fx.eq_mid_freq_norm * 127.0).round() as i32, freq, "{line}");
+            assert_eq!(i32::from(fx.eq_mid_freq_index()), freq);
+        }
+        rows += 1;
+    }
+    assert_eq!(rows, 26);
+}
+
 #[test]
 fn a_stale_hint_is_ignored_when_the_hz_changed() {
     // GUI edit after a program load: Hz moved, the hint no longer names it.

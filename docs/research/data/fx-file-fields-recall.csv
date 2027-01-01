@@ -1,0 +1,13 @@
+field,edit_id,written,recalled_values,match
+mod2_enabled,0x19a,1,0;1,1
+mod2_type_raw,0x19d,9,0;5;9,1
+delay_enabled,0x1ac,1,0;1,1
+delay_rate_raw,0x1af,11072,8192;11072,1
+delay_analog,0x1b2,1,0;1,1
+delay_ping_pong,0x1b3,1,0;1,1
+delay_filter_type,0x1b4,3,0;3,1
+reverb_enabled,0x1b8,1,0;1,1
+reverb_color,0x1bb,2,0;2,1
+reverb_type4,0x1ba,11,4;9;11,1
+amp_enabled,0x19e,1,0;1,1
+amp_mode,0x1a7,5,0;5,1

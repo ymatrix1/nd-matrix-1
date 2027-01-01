@@ -374,10 +374,13 @@ impl SynthLayer {
             self.perf.cur_len = self.step_len();
         }
         let phase = self.perf.gate_counter / step_sec;
-        // EMPIRICAL (ARM side, scratch ARM+DSP trace, not yet a committed tool): in Gate mode the ARM sends the chord once and writes float 1.0 / 0.0
-        // gate levels (DM 0xC1396.. per layer) that stay open 2/3 of an `E` step (A:17 Dual Gates,
-        // 84 ms open of a 125 ms step at 120 BPM; ARM+DSP trace 2026-11-23). Same fractions as the
-        // Arp / Poly gate (`arp_firmware_gate`); the legacy gate keeps `eighths / 8`.
+        // VERIFIED (ARM probe, 1 program `Dual Gates.ns4p` at 120 BPM,
+        // `docs/research/data/arm-dsp-events-dual-gates.json`, checked by
+        // `tools/verify_synth_perf_tables.py`): in Gate mode the ARM sends the chord once
+        // (`voice_on_ms = [0, 0, 0]`) and writes float 1.0 / 0.0 gate levels that stay open
+        // `84.0 / 125.0 ms = 0.6720` of an `E` step (vs `2/3`, err `0.0053`, within 1 ms tick
+        // rounding). Same fractions as the Arp / Poly gate (`arp_firmware_gate`); the legacy gate
+        // keeps `eighths / 8`.
         let open = phase < self.arp_gate_fraction(self.perf.cur_len);
         let target = if open { 1.0 } else { 0.0 };
         let tau = if self.arp_firmware_gate {

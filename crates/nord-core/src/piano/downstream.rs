@@ -87,9 +87,11 @@ pub fn gain_q31(level_q23: u32) -> i32 {
 
 /// SMP ring float per bus word: the post stage is unity and converts with `FLOAT BY -29`.
 ///
-/// EMPIRICAL: `ring = bus * 2^-29` (oracle run through the audio interrupt,
-/// `docs/research/piano-bus-convention.md` s2b; `smp_post_stage.scn`).
-/// The oracle run is not repeated by a committed check.
+/// VERIFIED (image, run): `ring = bus * 2^-29` (oracle run through the audio interrupt,
+/// `docs/research/piano-bus-convention.md` s2b; `smp_post_stage.scn`). Checked against the
+/// v1.66 SMP image (`0x1C0921` signed immediate `-29`, `DM(0x94098)` = `1.0`, gates
+/// `DM(0x9403E..0x94048)` = `0.0`) by `tools/verify_piano_downstream.py` (test
+/// `test_verify_piano_downstream.py`).
 pub const SMP_RING_PER_BUS_WORD: f32 = 1.0 / 536_870_912.0;
 
 /// Ring float per `y / 8192` unit and unit voice gain: `(y << 17) * 2^-29 = 2 * (y / 8192)`.
@@ -158,8 +160,9 @@ pub fn bus_word_dac_fraction(word: i32) -> f32 {
 ///
 /// ASSUMED (derived, not wired): [`FIRMWARE_SAMPLE_SCALE`] is `0.5`, so the receiver path is
 /// 3.5 dB above the bus reading (2.7 dB above [`LEGACY_SAMPLE_SCALE`]). Not an engine default:
-/// the master level word `DM(0xB6518)` is unresolved and the organ `K` disagrees by 17.5 dB,
-/// see `docs/research/piano-receiver-scale.md` s2.
+/// the master level writer is resolved in [`master_level_word`] (hardware start-up event still
+/// ASSUMED) and the organ `K` disagrees by 17.5 dB, see `docs/research/piano-receiver-scale.md`
+/// s2.
 #[inline]
 pub fn receiver_path_sample_scale() -> f32 {
     4.0 * f32::from_bits(FX_MASTER_GAIN_WORD)

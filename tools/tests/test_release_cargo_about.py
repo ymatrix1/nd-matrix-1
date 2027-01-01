@@ -30,7 +30,7 @@ def test_every_release_target_has_a_pinned_digest():
     targets = re.findall(r"^            target: (\S+)$", RELEASE, re.M)
     digests = re.findall(r"^            about_sha256: ([0-9a-f]{64})$", RELEASE, re.M)
     triples = re.findall(r"^            about_triple: (\S+)$", RELEASE, re.M)
-    assert len(targets) == 3
+    assert len(targets) == 4
     assert len(set(digests)) == len(digests) == len(triples) == len(targets)
 
 
@@ -75,3 +75,12 @@ def test_install_step_only_installs_an_archive_that_matches_its_digest(tmp_path,
     installed = tmp_path / "home" / ".cargo" / "bin" / "cargo-about"
     assert (result.returncode != 0) == tampered
     assert installed.exists() != tampered
+
+
+def test_every_build_step_is_skipped_for_an_intel_leg_the_tag_cannot_package():
+    build = RELEASE.split("\n  build:\n", 1)[1].split("\n  publish:\n", 1)[0]
+    steps = re.split(r"^      - name: ", build, flags=re.M)[1:]
+    assert steps
+    for step in steps:
+        assert re.search(r"^        if: .*env\.BUILD_LEG == 'true'", step, re.M), step[:60]
+    assert "needs.plan.outputs.intel != 'false'" in build

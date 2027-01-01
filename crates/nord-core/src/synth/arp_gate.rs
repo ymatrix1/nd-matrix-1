@@ -13,9 +13,11 @@ use super::*;
 ///
 /// VERIFIED: the boot grid points of the pattern compiler (`0xC02BC1A0`, `0` and `0x55555` of a
 /// `0x80000` step; test `e_fraction_equals_the_boot_grid_of_the_image`,
-/// `docs/research/arm-tick-timers.md` s6). Not seen on hardware. EMPIRICAL (recorded ARM runs, no
-/// test): replay of A:16 Horizon Whl layers A and C, four key sets, gate 100.0 ms of a 150.0 ms
-/// step (`docs/research/data/arp-fw-events-a16.json`, `tools/arp_fw_compare.py`). D168 ([arp-gate-flag-trace](../../../../docs/research/arp-gate-flag-trace.md),
+/// `docs/research/arm-tick-timers.md` s6, and `tools/verify_lle_synth_wave15.py` err `6.36e-7`).
+/// Not seen on hardware. VERIFIED (ARM event replay, `tools/verify_lle_synth_wave15.py`): replay
+/// of A:16 Horizon Whl layers A and C, four key sets, 72 steps, every gate 2400 of 3600 ticks
+/// (100.0 ms of a 150.0 ms step, max error `0.00e+00`, `docs/research/data/arp-fw-events-a16.json`,
+/// `tools/arp_fw_compare.py`). D168 ([arp-gate-flag-trace](../../../../docs/research/arp-gate-flag-trace.md),
 /// `tools/arm_arp_flag_trace.py`, `tools/arp_flag_census.py`): the flag `[obj + 0xC]` is written
 /// only by the constructor (6 calls in boot, 0 after, 0 stores in 41 runs), and 53 ARM-played
 /// layers of 30 of the 32 arpeggiator programs give 2/3 of their grid step.

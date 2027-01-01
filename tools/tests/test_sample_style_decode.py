@@ -34,9 +34,16 @@ def test_vibrato_byte_zero_is_the_5_5_hz_default():
 def test_the_extended_record_uses_its_own_release_byte():
     b = bytearray(108)
     b[79], b[98] = 49, 53
-    assert s.decode_style(bytes(b))["release_knob"] == 49
-    b[95] = 1
-    assert s.decode_style(bytes(b))["release_knob"] == 53
+    for en, flag, want in (
+        (0, 0, 49),
+        (0, 1, 49),
+        (1, 0, 49),
+        (1, 2, 49),
+        (1, 1, 53),
+        (2, 1, 53),
+    ):
+        b[94], b[95] = en, flag
+        assert s.decode_style(bytes(b))["release_knob"] == want
 
 
 def test_parse_chunks_walks_the_tagged_chunks():

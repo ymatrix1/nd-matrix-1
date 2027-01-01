@@ -25,7 +25,7 @@ Nothing downloads before the user presses "Download and install".
 | Installation | Detected by | Asset | Applied by |
 |---|---|---|---|
 | Windows setup | `unins000.exe` next to the app | `-windows-x86_64-setup.exe` | Start the installer, close the app |
-| macOS | App under `/Applications/` | `-macos-arm64.pkg` | `open` the package, close the app |
+| macOS | App under `/Applications/` | `-macos-arm64.pkg`, or `-macos-x86_64.pkg` for an Intel build | `open` the package, close the app |
 | AppImage | `APPIMAGE` names a file and the app runs from inside `APPDIR` | `-x86_64.AppImage` | Copy beside it, rename over it; restart to use |
 | Anything else | | | Link to the release page |
 

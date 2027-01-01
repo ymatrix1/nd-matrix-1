@@ -6,11 +6,14 @@
 //! source feeds outputs 1-2, so the Main pair is bit-identical to the engine before routing was
 //! modelled (`tests::default_routing_is_bit_identical_to_the_stereo_mix`).
 //!
-//! Provenance: the choice lists, defaults and the arrow / Auto rules are `EMPIRICAL`: read in the
-//! manual text on p.59, not compared with firmware (the tests pin our own transcription); the engine
-//! treatment of a single output ("1".."4") as the mid signal `(L + R) / 2` is `ASSUMED` (the manual
-//! says only that piano and stereo effects are adapted for mono, not how); the master processing
-//! (compressor, EQ, Mono Output) acting on the Main pair only is `ASSUMED`.
+//! Provenance: the choice lists, ranges and defaults of `mode`, `bus_outputs`, `global_out` and
+//! `bus` are `VERIFIED` against `docs/research/arm-edit-params.csv` (30 params), OS v1.66
+//! `bank0_CODE.bin` menu string pointer tables (`0x2C2EC0`, `0x2C2EEC`, `0x2C2F10`, `0x2C2F48`),
+//! and the factory `Settings.ns4t` backup (23 `Edt_Sys_*` defaults, 0 mismatches;
+//! `python tools/verify_engine_settings.py`). The arrow / Auto routing rules remain `EMPIRICAL`
+//! (manual p.59); the engine treatment of a single output ("1".."4") as the mid signal `(L + R) / 2`
+//! is `ASSUMED` (the manual says only that piano and stereo effects are adapted for mono, not how);
+//! the master processing (compressor, EQ, Mono Output) acting on the Main pair only is `ASSUMED`.
 
 use super::*;
 
@@ -96,7 +99,7 @@ pub struct OutputRouting {
     /// Output Routing Mode (page 1).
     pub mode: RoutingMode,
     /// Output choice of the Main, Sub I, Sub II and Sub III bus, `0..=6` (page 2; defaults
-    /// `1-2`, `3-4`, `3`, `4`, EMPIRICAL: manual p.59).
+    /// `1-2`, `3-4`, `3`, `4` = `[0, 1, 4, 5]`, VERIFIED: `tools/verify_engine_settings.py`).
     pub bus_outputs: [u8; 4],
     /// Global mode choice per source, `0..=6` or `7` = arrow / Auto (pages 3-5). Sources B, C and
     /// the Rotary default to the arrow / Auto.
@@ -200,9 +203,9 @@ impl OutputRouting {
     }
 }
 
-/// The `OutputRouting::bus` value of a stored bus `value` of `source`: the Rotary's two special
-/// choices (4, 5) are both its Auto here. ASSUMED for 4: the manual names one choice, and 5 is the
-/// firmware default.
+/// The `OutputRouting::bus` value of a stored bus `value` of `source`: in OS v1.66 `bank0_CODE.bin`
+/// (`0x2C2F10`, VERIFIED by `tools/verify_engine_settings.py`), Rotary `4` is the left-arrow glyph
+/// (`\x85`) and `5` is `Auto` (the firmware default); this engine currently collapses both to `4`.
 pub(super) fn engine_bus(source: usize, value: u8) -> u8 {
     value.min(if source == SRC_ROTARY { 4 } else { u8::MAX })
 }

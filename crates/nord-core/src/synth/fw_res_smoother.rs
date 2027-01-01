@@ -69,12 +69,24 @@ fn round_register(x: f64) -> f64 {
     f64::from_bits(kept)
 }
 
+/// `n % 2.0 != 0.0` for an integral or infinite `n`, without the `fmod` call (a loop over the
+/// exponent difference).
+#[inline]
+fn is_odd(n: f64) -> bool {
+    // From 2^53 on every finite f64 is even; `%` of an infinity is NaN, which differs from 0.
+    if n.abs() < 9_007_199_254_740_992.0 {
+        n as i64 & 1 != 0
+    } else {
+        !n.is_finite()
+    }
+}
+
 /// `FIX` of the 40-bit value `v` to an integer, round half to even.
 #[inline]
 fn fix_half_even(v: f64) -> f64 {
     let n = v.floor();
     let r = v - n;
-    if r > 0.5 || (r == 0.5 && n % 2.0 != 0.0) {
+    if r > 0.5 || (r == 0.5 && is_odd(n)) {
         n + 1.0
     } else {
         n
@@ -149,6 +161,32 @@ mod tests {
     use super::*;
 
     const CSV: &str = include_str!("../../../../docs/research/data/synth-res-step.csv");
+
+    #[test]
+    fn is_odd_equals_the_fmod_parity_test() {
+        let two_53 = 9_007_199_254_740_992.0f64;
+        let edges = [
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            2.0,
+            -3.0,
+            two_53 - 1.0,
+            two_53,
+            two_53 + 2.0,
+        ];
+        let big = [
+            1.0e300,
+            f64::MAX,
+            f64::MIN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ];
+        for n in (-5_000..5_000).map(f64::from).chain(edges).chain(big) {
+            assert_eq!(is_odd(n), n % 2.0 != 0.0, "{n}");
+        }
+    }
 
     fn target(knob: u32) -> f32 {
         (-0.5 + f64::from(knob) / 127.0) as f32

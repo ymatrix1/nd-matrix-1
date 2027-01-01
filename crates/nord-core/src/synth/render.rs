@@ -102,7 +102,12 @@ impl SynthLayer {
             // VERIFIED depth curve (firmware table, see `synth_tables.rs`): 0..48 semitones.
             // Check: `tools/ns4_fw_tables.py`.
             LfoDestination::OscPitch => {
-                2.0f32.powf(lfo_pitch_semitones(self.lfo_amount) * lfo_val / 12.0)
+                let wave = super::fw_lfo_output::pitch_wave(
+                    self.lfo_shape,
+                    lfo_val,
+                    self.fw_lfo_pitch_unipolar,
+                );
+                2.0f32.powf(lfo_pitch_semitones(self.lfo_amount) * wave / 12.0)
             }
             _ => 1.0,
         };
