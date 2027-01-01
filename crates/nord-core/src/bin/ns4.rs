@@ -537,6 +537,7 @@ mod tests {
             "[--legacy-synth-stage3]",
             "[--synth-lfo-clock]",
             "[--salamander-pedal-noise]",
+            "[--classic-pedal-noise]",
         ] {
             assert!(RENDER_USAGE.contains(flag), "{flag}");
         }
