@@ -1,8 +1,9 @@
 //! Opt-in laws measured on the Audible Genius lesson clips (`SynthLayer::measured_laws`).
 //!
-//! Every constant is EMPIRICAL (lossy YouTube audio of a real Stage 4, panel values read from the
-//! OLED); the evidence, errors and caveats are in `docs/research/audible-genius-synth-lessons.md`.
-//! Defaults stay on the older scales, so `render_hash` does not move.
+//! Every constant except `ENV_DECAY_TAU_FRACTION_MEASURED` is EMPIRICAL (lossy YouTube audio of a
+//! real Stage 4, panel values read from the OLED); the evidence, errors and caveats are in
+//! `docs/research/audible-genius-synth-lessons.md`. Defaults stay on the older scales, so
+//! `render_hash` does not move.
 
 /// Voices of the hardware Super Saw: equal level, equally spaced in cents, no centre voice.
 ///
@@ -26,13 +27,19 @@ pub const SUPERSAW_OUTER_CENTS: [(f32, f32); 4] =
 /// (9.2 kHz at the first frame after the trigger) and 4.6 octaves above 468 Hz at Amt 7.4 in the
 /// earlier read of the same clip: 0.62 octave per panel unit, 6.2 at 10. Linearity in Amt is
 /// assumed (two nearby amounts).
+///
+/// Firmware divergence (D2026, value unchanged): `fw_cutoff_env::FW_ENV_FULL_SEMITONES` is 127 st
+/// (10.5833 octaves; -4.38 octaves / -52.6 st vs this clip value), verified against 6 `env` rows
+/// in `docs/research/data/synth-cutoff-terms-oracle.csv` (max error 0.0078 st).
 pub const FILTER_ENV_OCTAVES_MEASURED: f32 = 6.2;
 
 /// Time constant of the filter and oscillator envelope decay as a fraction of the displayed Decay.
 ///
-/// EMPIRICAL: `1 / ln(100)`: the displayed time is the time to fall 40 dB. Pitch-blip clip: tau
-/// 21.7 ms for 100 ms on three notes (0.217); laser-zap clip: tau 0.40 to 0.47 s for 2.07 s
-/// (0.19 to 0.23).
+/// VERIFIED (`tools/check_measured_clock.py`, against `1 / ln(100)` and two LLE pass coefficients,
+/// `docs/research/synth-osc-env-pitch.md` s7): `1 / ln(100) = 0.21714724` (this constant differs
+/// by -4.7e-5, -0.022%): the displayed time is the time to fall 40 dB at the first knob of each
+/// rate-table plateau. LLE pass coefficients at 21,701 passes/s give 0.21834 (1050 ms) and
+/// 0.21740 (288 ms). Note: mid-plateau knobs drift across 0.169..0.225 (`strip_map.rs`).
 pub const ENV_DECAY_TAU_FRACTION_MEASURED: f32 = 0.2171;
 
 /// Octaves of pitch at full Osc Env Amt with Env To Pitch.
@@ -42,6 +49,10 @@ pub const ENV_DECAY_TAU_FRACTION_MEASURED: f32 = 0.2171;
 /// an emulator render with 2.21 octaves and 8.5 for the 1.0 octave default, so the true onset is
 /// about 11.6 semitones: 0.97 octave at 0.55 -> 1.76 octaves at 1.0. One amount only; linearity
 /// ASSUMED.
+///
+/// Firmware divergence (D2026, value unchanged): `synth_osc_env_word` uses the nonlinear
+/// `LFO_PITCH_SEMITONES` taper (48 st = 4.0 octaves max; -2.24 octaves at 1.0). At the measured
+/// Amt +5.5 the firmware taper gives 10.9333 st vs 11.6160 st here (+0.6827 st).
 pub const OSC_ENV_PITCH_OCTAVES_MEASURED: f32 = 1.76;
 
 /// Scale of the vibrato depth (cents) against the `VIBRATO_MAX_CENTS = 92` scale of `synth_params`.
@@ -50,6 +61,9 @@ pub const OSC_ENV_PITCH_OCTAVES_MEASURED: f32 = 1.76;
 /// (factor 0.949) and 46.5..47.5 / 92.5 cents on the hardware at Amount 5.0 / 10.0, so the hardware
 /// peaks at 49.0 / 97.5 cents: 9.75 cents per panel unit, linear over the two amounts (rate is
 /// the displayed value x 1.01).
+///
+/// Firmware divergence (D2026, value unchanged): `fw_vibrato` (LLE-verified) gives full depth
+/// `127 * 100 / 128 = 99.21875` cents (scale 1.078465 vs 92.0; -1.70 cents / -1.71% here).
 pub const VIBRATO_DEPTH_SCALE_MEASURED: f32 = 1.06;
 
 /// Outer-voice offset in cents at Detune `d` (panel `0..10`).

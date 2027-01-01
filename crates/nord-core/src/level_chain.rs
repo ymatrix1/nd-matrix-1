@@ -14,34 +14,58 @@
 
 use crate::piano::downstream::{layer_gain, FX_MASTER_GAIN_WORD, SMP_RING_SAMPLE_SCALE};
 
-/// The second record of each synth bus (rows `7..9`), which acts behind the insert chain and so
-/// behind its delay. The layer fader is behind it too.
+/// The second record of each synth bus (rows `7..9`).
 ///
-/// EMPIRICAL (LLE, `tools/lle_fx_delay_scale.py`): doubling it leaves the delay input meter
-/// bit-identical and doubles the output (`docs/research/fx-delay-bus-and-colour.md` s2).
+/// VERIFIED (word value `3.25` = `0x40500000` in FX core 1 boot log,
+/// `docs/research/data/fx1-bus-words.csv`,
+/// `tools/check_fx1_bus_words.py --boot-log target/bulk/boot_log.jsonl` after
+/// `tools/arm_bulk_tables.py capture ... --out target/bulk`,
+/// `tests::fx1_bus_words_match_boot_log_csv`).
+///
+/// EMPIRICAL (placement behind the insert chain and delay, LLE `tools/lle_fx_delay_scale.py`):
+/// doubling it leaves the delay input meter bit-identical and doubles the output
+/// (`docs/research/fx-delay-bus-and-colour.md` s2). The layer fader is behind it too.
 /// Measured once; no committed check repeats the run.
 pub(crate) const SYNTH_POST_DELAY_WORD: f32 = 3.25;
 
-/// The same record of the SMP pair buses (rows `5, 6`). EMPIRICAL: the same test.
-/// Measured once; no committed check repeats the run.
+/// The same record of the SMP pair buses (rows `5, 6`).
+///
+/// VERIFIED (word value `2.5` = `0x40200000` in FX core 1 boot log,
+/// `docs/research/data/fx1-bus-words.csv`,
+/// `tools/check_fx1_bus_words.py --boot-log target/bulk/boot_log.jsonl` after
+/// `tools/arm_bulk_tables.py capture ... --out target/bulk`,
+/// `tests::fx1_bus_words_match_boot_log_csv`).
+///
+/// EMPIRICAL (placement behind the insert chain and delay): same test as
+/// [`SYNTH_POST_DELAY_WORD`]. Measured once; no committed check repeats the run.
 pub(crate) const PIANO_POST_DELAY_WORD: f32 = 2.5;
 
 /// The two FX core 1 records that share each synth bus (rows `2..4` and `7..9` of
 /// `DM(0xC2780 + 15 i)`), at layer fader 1.0.
 ///
-/// EMPIRICAL: words written by the ARM boot (boot log of six factory programs; re-read with
-/// `tools/arm_bulk_tables.py capture` and `fx1_bus_gains.py - --boot-log`); the bus gain is
-/// their product, measured with `tools/fx1_bus_gains.py` on `sharc-org` (0.8124, image state
-/// 0.9999) and by poking each word in `lle_engine_run`; 27 of 27 sounding programs of
-/// `tools/lle_fx1_census.py` read 0.812471 to 0.812487.
-/// These runs print their results; no committed check compares these words with them.
+/// VERIFIED (word values `0.25` = `0x3E800000` and `3.25` = `0x40500000` in FX core 1 boot log,
+/// `docs/research/data/fx1-bus-words.csv`,
+/// `tools/check_fx1_bus_words.py --boot-log target/bulk/boot_log.jsonl` after
+/// `tools/arm_bulk_tables.py capture ... --out target/bulk`,
+/// `tests::fx1_bus_words_match_boot_log_csv`).
+///
+/// EMPIRICAL (runtime bus product): measured with `tools/fx1_bus_gains.py` on `sharc-org`
+/// (0.8124, image state 0.9999) and by poking each word in `lle_engine_run`; 27 of 27 sounding
+/// programs of `tools/lle_fx1_census.py` read 0.812471 to 0.812487.
+/// No committed check repeats those runs.
 const SYNTH_BUS_ROWS: (f32, f32) = (0.25, SYNTH_POST_DELAY_WORD);
 
 /// The two records of the SMP pair A and B buses (rows `0, 1` and `5, 6`).
 ///
-/// EMPIRICAL: same boot log; bus 2.8497 on `sharc-org` for pair A (serial slots 0, 1) and pair B
-/// (slots 2, 3), `tools/fx1_bus_gains.py`; the pair reaches the master output at the bus gain.
-/// No committed check compares these words with the run.
+/// VERIFIED (word values `1.14` = `0x3F91EB85` and `2.5` = `0x40200000` in FX core 1 boot log,
+/// `docs/research/data/fx1-bus-words.csv`,
+/// `tools/check_fx1_bus_words.py --boot-log target/bulk/boot_log.jsonl` after
+/// `tools/arm_bulk_tables.py capture ... --out target/bulk`,
+/// `tests::fx1_bus_words_match_boot_log_csv`).
+///
+/// EMPIRICAL (runtime bus product): bus 2.8497 on `sharc-org` for pair A (serial slots 0, 1) and
+/// pair B (slots 2, 3), `tools/fx1_bus_gains.py`; the pair reaches the master output at the bus
+/// gain. No committed check repeats that run.
 /// EMPIRICAL: pair A is piano layer A, pair B is layer B (`lle-fx-routing.md` s6).
 const SMP_BUS_ROWS: (f32, f32) = (1.14, PIANO_POST_DELAY_WORD);
 
@@ -127,6 +151,30 @@ mod tests {
     #[inline]
     fn dac_fraction_of_fx_float(x: f32) -> f32 {
         fx_dac_fraction(x)
+    }
+
+    #[test]
+    fn fx1_bus_words_match_boot_log_csv() {
+        let csv = include_str!("../../../docs/research/data/fx1-bus-words.csv");
+        let mut count = 0usize;
+        for line in csv.lines().skip(1) {
+            let cols: Vec<&str> = line.split(',').collect();
+            assert_eq!(cols.len(), 7, "bad row: {line}");
+            let rec: usize = cols[0].parse().unwrap();
+            let bits = u32::from_str_radix(cols[5].strip_prefix("0x").unwrap(), 16).unwrap();
+            let val: f32 = cols[6].parse().unwrap();
+            assert_eq!(val.to_bits(), bits, "record {rec} bits");
+            let want = match rec {
+                0 | 1 => SMP_BUS_ROWS.0,
+                2..=4 => SYNTH_BUS_ROWS.0,
+                5 | 6 => PIANO_POST_DELAY_WORD,
+                7..=9 => SYNTH_POST_DELAY_WORD,
+                _ => panic!("unexpected record {rec}"),
+            };
+            assert_eq!(want.to_bits(), bits, "record {rec} constant");
+            count += 1;
+        }
+        assert_eq!(count, 10);
     }
 
     #[test]

@@ -6,10 +6,14 @@
 //! table at another address, so the whole delay output, dry signal included, goes once through
 //! the ensemble. It is not inside the feedback loop.
 //!
-//! EMPIRICAL (recorded runs of `tools/fx_delay_ens.py`, no test reads them): the code differs from the Mod 2 routine in the table address only and the table holds
-//! the same words (`tools/fx_delay_ens.py code`); the ARM writes the words of the Mod 2 `ENS` of
-//! the same unit at rate 64 (variation 96) and an amount that falls with `kDlyFbkAmt`
-//! (`... words`); the stage processes the delay output (`... wiring`, live oracle),
+//! Routine equivalence VERIFIED against local OS v1.66 FX SRAM images (`core1_sram.bin`,
+//! `core2_sram.bin`): `0x1243EF` and `0x123A7B` match on 370 of 371 parcels, differing only at
+//! `0x1243FC` (table address), and share the identical 1025-word waveform table
+//! (`tools/fx_delay_ens.py`, `tools/verify_fx_mod1rate_delay_ens.py`). ARM word parity (rate 64 /
+//! variation 96, amount law falling with `kDlyFbkAmt`, independent of `kDlyMix`) VERIFIED on
+//! unit 0 and unit 4 at `kDlyFbkAmt` `{0, 1, 64, 127}` (96 words, 0 diffs;
+//! `tools/fx_delay_ens.py words`, `test_fw_delay_ens_constants_and_amount_law`). EMPIRICAL: the
+//! stage processes the delay output (`tools/fx_delay_ens.py wiring`, live oracle),
 //! `docs/research/fx-delay-ens.md`. ASSUMED: no hardware recording confirms that the dry note is
 //! processed. The organ unit installs no such stage.
 
@@ -18,8 +22,10 @@ use super::{DelayFeedbackFx, DelayUnit, LayerFxChain};
 
 /// `kFx2Type` of the Mod 2 `ENS`: the words of both delay types are its words.
 const MOD2_TYPE: u8 = 8;
-/// `kFx2Rate` of the words the delay installs: plain, variation. EMPIRICAL (recorded ARM words,
-/// no test reads this value against them).
+/// `kFx2Rate` of the words the delay installs: plain, variation. VERIFIED against the booted OS
+/// v1.66 ARM on unit 0 and unit 4 at `kDlyFbkAmt` `{0, 1, 64, 127}` (0 diffs against Mod 2 type 8
+/// at these rates, `tools/fx_delay_ens.py words`) and pinned by
+/// `test_fw_delay_ens_constants_and_amount_law`.
 const RATE: [u32; 2] = [64, 96];
 /// Amount at `kDlyFbkAmt` 0 and at 127: plain, variation. VERIFIED (words).
 ///

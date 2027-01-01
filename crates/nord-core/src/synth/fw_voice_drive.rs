@@ -32,7 +32,8 @@ use crate::synth_types::FilterModel;
 /// native voice `+-0.070`, a ratio of 2.5. EMPIRICAL for the FM and WAVE stages: the Drive steps of
 /// one FM and one WAVE program match the LLE within 0.4 dB in level and 2nd harmonic and, at
 /// Drive 1 to 3, within 0.6 dB in the 3rd (`tools/synth_drive_units.py`,
-/// `docs/research/synth-pluck-drive-units.md` s7). Anything else (samples, placeholders) has no measured level and keeps the
+/// `docs/research/synth-pluck-drive-units.md` s7; CSV bounds checked by
+/// `tools/verify_synth_filter_drive.py`). Anything else (samples, placeholders) has no measured level and keeps the
 /// native sample as it is (ASSUMED).
 pub(super) fn chip_units(lle_level: Option<f32>, row_gain: f32, fw_stage: bool) -> f32 {
     let saw_anchor = 1.0 / (GAIN_PER_P16 * 0.25);
@@ -97,7 +98,7 @@ fn saturate(curve: &Curve, x: f32) -> f32 {
 /// The Drive stage for one sample `x` (chip units: the filter output times envelope and velocity)
 /// at the layer's `filter_drive` (`0..=1`, four panel settings) and filter type.
 pub fn fw_voice_drive(x: f32, filter_drive: f32, model: FilterModel) -> f32 {
-    let step = (filter_drive.clamp(0.0, 1.0) * 3.0).round() as usize;
+    let step = crate::exact_round::round(filter_drive.clamp(0.0, 1.0) * 3.0) as usize;
     let (curve, (gain, level)) = match (model, step) {
         (FilterModel::Ladder24, _) => (&LADDER_CURVE, LADDER_WORDS[step]),
         (_, 0) => return x,

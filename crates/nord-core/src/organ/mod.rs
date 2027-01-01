@@ -46,6 +46,7 @@ mod cut;
 mod drawbar;
 mod drawbar_sum;
 mod farfisa_fw;
+mod farfisa_key_law;
 mod farfisa_keys;
 #[cfg(test)]
 mod farfisa_keys_tests;
@@ -297,6 +298,9 @@ pub struct OrganLayer {
     pub legacy_b3: bool,
     /// Key-click transient on key-down / key-up (default on; off for oracle comparisons).
     pub key_click_enabled: bool,
+    /// Key events on the B3 weight path write their wheel weights in one sample and play no noise
+    /// burst (`--b3-weight-step on`, D1979). Off by default.
+    pub b3_weight_step: bool,
     /// Global Sound/System menu settings (defaults are exact no-ops).
     pub globals: OrganGlobals,
     /// Pitch stick bend in cents (manual p.18 PSTICK), set with [`Self::set_bend_cents`]. Default
@@ -469,6 +473,7 @@ impl OrganLayer {
             legacy_vox: false,
             legacy_b3: false,
             key_click_enabled: true,
+            b3_weight_step: false,
             globals: OrganGlobals::default(),
             bend_cents: 0.0,
             bend_ratio: 1.0,

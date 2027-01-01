@@ -21,6 +21,7 @@ mod power;
 mod push_button;
 mod scope;
 mod select;
+mod solid;
 mod sound_field;
 mod track_slider;
 mod value_box;

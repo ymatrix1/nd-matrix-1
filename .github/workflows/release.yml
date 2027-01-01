@@ -40,6 +40,7 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       publish: ${{ steps.plan.outputs.publish }}
+      intel: ${{ steps.intel.outputs.intel }}
     steps:
       - name: Decide tag and whether to publish
         id: plan
@@ -84,6 +85,16 @@ jobs:
             Cargo.toml
             tools
 
+      # Tags older than the Intel macOS target cannot package it: skip that leg and its assets.
+      - name: Does the tag ship the Intel macOS target?
+        id: intel
+        run: |
+          if [ ! -f tools/release_package.py ] || grep -q '"x86_64-apple-darwin"' tools/release_package.py; then
+            echo "intel=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "intel=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Tag must equal the Cargo.toml workspace version
         if: steps.plan.outputs.tag != ''
         env:
@@ -124,6 +135,9 @@ jobs:
     needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90 # PGO roughly doubles the compile time (D1127); signed macOS waits on Apple
+    env:
+      # False only for the Intel leg of a tag that predates that target.
+      BUILD_LEG: ${{ matrix.target != 'x86_64-apple-darwin' || needs.plan.outputs.intel != 'false' }}
     outputs:
       macos_signed: ${{ steps.macsign.outputs.signed }} # set by the macOS job only
     strategy:
@@ -147,26 +161,35 @@ jobs:
             exe: ''
             about_triple: aarch64-apple-darwin
             about_sha256: d5255ead3ac861a11c785bf19d4f70f16e59ac8b9519c312da61213d3d57351d
+          - os: macos-15-intel # Intel (x86_64)
+            target: x86_64-apple-darwin
+            exe: ''
+            about_triple: x86_64-apple-darwin
+            about_sha256: e918d49c481f43eb17da92c406839d5c01d480261d8026a017f3d23706009d0d
 
     steps:
       - name: Checkout repository (at the tag when there is one)
+        if: env.BUILD_LEG == 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.tag != '' && format('refs/tags/{0}', needs.plan.outputs.tag) || github.sha }}
 
       - name: Install Rust toolchain
+        if: env.BUILD_LEG == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
           components: llvm-tools # llvm-profdata for tools/pgo_release.py
 
       - name: Rust cache
+        if: env.BUILD_LEG == 'true'
         uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.target }}
           save-if: false # release runs are rare; do not pay for a cache upload
 
       - name: Set up Python
+        if: env.BUILD_LEG == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -175,6 +198,7 @@ jobs:
       # every job, and its cache never hit: a cache saved on a tag is invisible to other tags
       # (docs/research/ci-speed.md). Inline, so re-publishing an old tag does not depend on tools/.
       - name: Install cargo-about (pinned binary)
+        if: env.BUILD_LEG == 'true'
         shell: bash
         env:
           TRIPLE: ${{ matrix.about_triple }}
@@ -194,6 +218,7 @@ jobs:
       # Fails the release when any crate has a license outside about.toml `accepted`.
       # Covers all three target OSes (about.toml `targets`), so every job writes the same file.
       - name: Generate THIRD_PARTY_LICENSES.html (third-party license notices)
+        if: env.BUILD_LEG == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -202,7 +227,7 @@ jobs:
           test -s THIRD_PARTY_LICENSES.html
 
       - name: Install Linux system dependencies (ALSA, JACK, X11/GL)
-        if: runner.os == 'Linux'
+        if: env.BUILD_LEG == 'true' && runner.os == 'Linux'
         run: |
           sudo rm -f /etc/resolv.conf
           printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" | sudo tee /etc/resolv.conf
@@ -219,12 +244,14 @@ jobs:
       # Trains on synthetic programs only and sets CARGO_ENCODED_RUSTFLAGS=-Cprofile-use for the
       # steps below (D1127, docs/research/release-lto-pgo.md).
       - name: Build PGO profile
+        if: env.BUILD_LEG == 'true'
         shell: bash
         run: python tools/pgo_release.py --target "${{ matrix.target }}"
 
       # Separate invocations on purpose: one combined `cargo build -p a -p b -p c`
       # would unify nord-gui features across the three packages.
       - name: Build release binaries and plugin bundles
+        if: env.BUILD_LEG == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -237,7 +264,7 @@ jobs:
       # are read here only, after every cargo build, so build scripts never see them.
       - name: Set up macOS signing (only with the secrets)
         id: macsign
-        if: runner.os == 'macOS'
+        if: env.BUILD_LEG == 'true' && runner.os == 'macOS'
         env:
           MACOS_CERT_APPLICATION_P12: ${{ secrets.MACOS_CERT_APPLICATION_P12 }}
           MACOS_CERT_APPLICATION_PASSWORD: ${{ secrets.MACOS_CERT_APPLICATION_PASSWORD }}
@@ -253,17 +280,19 @@ jobs:
           python tools/macos_sign.py setup
 
       - name: Sign and notarize the macOS programs and plugins
-        if: steps.macsign.outputs.signed == 'true'
+        if: env.BUILD_LEG == 'true' && steps.macsign.outputs.signed == 'true'
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: python tools/macos_sign.py binaries --target "${{ matrix.target }}"
 
       - name: Smoke test the CLI
+        if: env.BUILD_LEG == 'true'
         shell: bash
         run: target/${{ matrix.target }}/release/ns4${{ matrix.exe }} info
 
       - name: Package archive and SHA256 file
+        if: env.BUILD_LEG == 'true'
         shell: bash
         env:
           TAG: ${{ needs.plan.outputs.tag }}
@@ -276,7 +305,7 @@ jobs:
       # LGPL-2.1 (libfuse is static in the AppImage runtime): ship the corresponding source as a
       # release asset. Every download is checked against the sha256 pins in the script (D242).
       - name: Build AppImage runtime sources asset (Linux)
-        if: runner.os == 'Linux'
+        if: env.BUILD_LEG == 'true' && runner.os == 'Linux'
         env:
           TAG: ${{ needs.plan.outputs.tag }}
         shell: bash
@@ -287,6 +316,7 @@ jobs:
           python tools/release_runtime_sources.py "${args[@]}"
 
       - name: Verify archive (layout, forbidden content, plugin exports, checksum)
+        if: env.BUILD_LEG == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -297,7 +327,7 @@ jobs:
           done
 
       - name: Download appimagetool (Linux)
-        if: runner.os == 'Linux'
+        if: env.BUILD_LEG == 'true' && runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail
@@ -312,6 +342,7 @@ jobs:
             https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
 
       - name: Build native OS installers and SHA256 files
+        if: env.BUILD_LEG == 'true'
         shell: bash
         env:
           TAG: ${{ needs.plan.outputs.tag }}
@@ -326,11 +357,12 @@ jobs:
           python tools/release_installers.py "${args[@]}"
 
       - name: Delete the macOS signing keychain and key
-        if: always() && runner.os == 'macOS'
+        if: always() && env.BUILD_LEG == 'true' && runner.os == 'macOS'
         shell: bash
         run: if [ -f tools/macos_sign.py ]; then python tools/macos_sign.py cleanup; fi
 
       - name: Upload release artifact
+        if: env.BUILD_LEG == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
@@ -402,7 +434,7 @@ jobs:
 
             **Distribution formats included:**
             - **Windows (x86_64):** `-setup.exe` installer (GUI, CLI, selectable VST3 & CLAP) and portable `.zip`
-            - **macOS (arm64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
+            - **macOS (arm64 / x86_64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
             - **Linux (x86_64):** `.deb` package, portable `.AppImage`, and `.tar.gz`
           files: |
             artifacts/*.tar.gz
@@ -428,6 +460,7 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          INTEL: ${{ needs.plan.outputs.intel }}
         run: |
           set -euo pipefail
           mkdir dl && cd dl
@@ -435,10 +468,15 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           missing=0
           for pat in "*-$TAG-linux-x86_64.tar.gz" "*-$TAG-windows-x86_64.zip" \
-            "*-$TAG-macos-arm64.tar.gz" "*.deb" "*.AppImage" "*-setup.exe" "*.dmg" "*.pkg" \
-            "*-appimage-runtime-sources.tar.gz"; do
+            "*-$TAG-macos-arm64.tar.gz" "*-macos-arm64.dmg" "*-macos-arm64.pkg" \
+            "*.deb" "*.AppImage" "*-setup.exe" "*-appimage-runtime-sources.tar.gz"; do
             ls $pat > /dev/null 2>&1 || { echo "::error::no asset matching $pat"; missing=1; }
           done
+          if [ "$INTEL" != "false" ]; then
+            for pat in "*-$TAG-macos-x86_64.tar.gz" "*-macos-x86_64.dmg" "*-macos-x86_64.pkg"; do
+              ls $pat > /dev/null 2>&1 || { echo "::error::no asset matching $pat"; missing=1; }
+            done
+          fi
           exit $missing
 
       - name: Publish the verified release

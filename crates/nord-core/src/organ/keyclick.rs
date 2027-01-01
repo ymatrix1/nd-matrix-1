@@ -41,7 +41,13 @@ impl OrganLayer {
         } else {
             self.globals.click_scale
         };
-        let excite = white * self.click_env * level;
+        // With the opt-in weight step (D1979) the step is the B3 transient, so no noise goes in;
+        // the envelope still runs, which keeps the layer awake as long as with the burst.
+        let excite = if self.b3_weights_active() && self.b3_weight_step {
+            0.0
+        } else {
+            white * self.click_env * level
+        };
         // 2-pole State-Variable Bandpass filter (zero DC offset)
         let hp = excite - self.click_bp_state[1] - q_damp * self.click_bp_state[0];
         let bp = self.click_bp_state[0] + w * hp;
@@ -57,6 +63,38 @@ impl OrganLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_b3_weight_step_is_opt_in_and_the_burst_stays_the_default() {
+        // bus of ones: the output is the sum of the wheel weights, so the ramp shows directly
+        let first_over_settled = |step: bool, click: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.b3_weight_step = step;
+            o.key_click_enabled = click;
+            o.percussion_enabled = false;
+            o.note_on(60);
+            let bus = [1.0; crate::organ::types::NUM_TONEWHEELS];
+            let first = o.sum_b3_weights(&bus);
+            let settled = (0..512).map(|_| o.sum_b3_weights(&bus)).last().unwrap();
+            assert!(settled > 0.0);
+            first / settled
+        };
+        assert!(!OrganLayer::new(48_000.0).b3_weight_step);
+        assert!(first_over_settled(false, true) < 0.05, "default: ramp");
+        assert!((first_over_settled(true, true) - 1.0).abs() < 1e-6, "step");
+        assert!(first_over_settled(true, false) < 0.05, "click off: ramp");
+
+        let noise = |step: bool| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.b3_weight_step = step;
+            o.note_on(60);
+            (0..256)
+                .map(|_| o.process_key_click(1.0 / 48_000.0).abs())
+                .sum::<f32>()
+        };
+        assert!(noise(false) > 0.0);
+        assert_eq!(noise(true), 0.0);
+    }
 
     #[test]
     fn key_click_bandpass_has_energy_and_zero_dc() {

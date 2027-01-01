@@ -9,12 +9,15 @@ use crate::phase_wrap::wrap_pos;
 
 impl LayerFxChain {
     pub(crate) fn target_delay_samples(&self, bpm: f32) -> f32 {
-        // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`)
-        // or tempo synced (division table VERIFIED, ms law EMPIRICAL from a recorded run, `fw_delay_sync`;
-        // the hand-off of the sync time to the unit is ASSUMED). The firmware range is 20 ms to 1.416 s.
+        // Firmware time law of `kDlyRateClkDiv` (opt-in): free running (VERIFIED, `fw_delay_time`,
+        // 264 rows in `docs/research/data/fx-delay-time.csv`: 868..=61438 samples = 20.0 ms..1.416 s)
+        // or tempo synced (division and ratio tables VERIFIED against v1.66 `bank0_CODE.bin`,
+        // FNV-1a64 `0x9556B7D52FC7C7B5` and `0xCE38E6B979DDCD00`, `tools/verify_fx_delay_master.py`;
+        // ms law EMPIRICAL from a recorded run, `fw_delay_sync`; hand-off of the sync time to the
+        // unit is ASSUMED).
         //
         // Check: `law_reproduces_the_captured_words`,
-        // `the_division_and_ratio_tables_are_the_arm_ones`.
+        // `the_division_and_ratio_tables_are_the_arm_ones`, `tools/verify_fx_delay_master.py`.
         if let (true, Some(raw)) = (self.firmware_fx.delay_time, self.delay_rate_raw) {
             let raw = raw.min(fw_delay_time::MAX_RATE);
             let samples = if self.delay_clock_sync {
@@ -257,12 +260,13 @@ impl LayerFxChain {
             }
         }
 
-        // D1314a: the firmware ping-pong is the default on a digital delay. On an analog delay the
-        // drive placement below is ASSUMED, and the organ unit's capture stays straight (open,
-        // `fx-delay-feedback-words.md`), so those two cases need the explicit opt-in.
+        // D1314a: the firmware ping-pong is the default on a digital delay, and on an analog delay
+        // that runs the firmware model (`delay_analog_fw`, no drive in the loop). On the engine's
+        // analog model the drive placement below is ASSUMED, and the organ unit's capture stays
+        // straight (open, `fx-delay-feedback-words.md`): those need the explicit opt-in.
         let fw_ping_pong = self.firmware_fx.delay_ping_pong
             && (self.firmware_fx.delay_ping_pong_analog
-                || (!self.delay_analog && !self.organ_unit));
+                || ((!self.delay_analog || fw_analog) && !self.organ_unit));
 
         if self.delay_analog && !fw_analog {
             // ASSUMED: the firmware matrix crosses left to right at unity, so the drive is applied
@@ -371,5 +375,46 @@ mod tests {
         let a = fx.target_delay_samples(120.0);
         let b = fx.target_delay_samples(60.0);
         assert!(a.is_finite() && b.is_finite());
+    }
+
+    /// Level of the repeats on the right channel, one delay time apart, after a burst through a
+    /// ping-pong delay with no feedback: only the firmware matrix sends the left repeat across.
+    fn second_repeat_right(analog: bool, firmware: bool, organ: bool) -> f32 {
+        let mut fx = LayerFxChain::new(48_000.0);
+        fx.firmware_fx.delay_analog_fw = firmware;
+        fx.organ_unit = organ;
+        fx.delay_enabled = true;
+        fx.delay_analog = analog;
+        fx.delay_ping_pong = true;
+        fx.delay_mix = 0.8;
+        fx.delay_feedback = 0.0;
+        fx.delay_time_ms = 50.0;
+        fx.snap_delay_time(120.0);
+        (0..9600)
+            .map(|n| {
+                let x = if n < 960 {
+                    0.1 * (n as f32 * 0.05).sin()
+                } else {
+                    0.0
+                };
+                let out = fx.process_delay(x, x, 120.0, 1.0 / 48_000.0);
+                if (4800..7200).contains(&n) {
+                    out[1].abs()
+                } else {
+                    0.0
+                }
+            })
+            .fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn an_analog_ping_pong_takes_the_firmware_matrix_only_with_the_firmware_model() {
+        assert!(second_repeat_right(true, true, false) > 0.02);
+        assert!(
+            second_repeat_right(true, false, false) < 1e-4,
+            "engine model"
+        );
+        assert!(second_repeat_right(true, true, true) < 1e-4, "organ unit");
+        assert!(second_repeat_right(false, false, false) > 0.02, "digital");
     }
 }

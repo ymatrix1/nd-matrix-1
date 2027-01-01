@@ -96,6 +96,9 @@ pub struct Transfer {
     pub count: u32,
     /// `true`: external to internal (`CPDR` = 0).
     pub to_dm: bool,
+    /// The flash latch in force when the transfer ran (0 without a flash): a bank 3 read's
+    /// flash word is `latch << 24 | (ext & 0xFF_FFFF)`.
+    pub latch: u32,
 }
 
 impl Transfer {
@@ -141,6 +144,15 @@ pub struct EpChain {
 }
 
 impl EpChain {
+    /// An empty chain whose [`EpChain::log`] already has room for [`LOG_CAP`] entries, so that a
+    /// run never grows it.
+    pub fn with_log_room() -> Self {
+        Self {
+            log: Vec::with_capacity(LOG_CAP),
+            ..Self::default()
+        }
+    }
+
     /// Loads little-endian words at external word address `base`.
     pub fn load_words(&mut self, base: u32, words: &[u32]) {
         for (k, &w) in words.iter().enumerate() {
@@ -214,6 +226,7 @@ impl EpChain {
                 int_mod: im,
                 count: c,
                 to_dm: cp & CPDR == 0,
+                latch: 0,
             };
             self.exec(&t, dm);
             cp = next;
@@ -259,7 +272,8 @@ impl EpChain {
             }
         }
         if self.log.len() < LOG_CAP {
-            self.log.push(*t);
+            let latch = self.flash.as_ref().map_or(0, |f| f.latch());
+            self.log.push(Transfer { latch, ..*t });
         }
     }
 }
@@ -285,6 +299,12 @@ mod tests {
         for (k, v) in words.into_iter().rev().enumerate() {
             m.0.insert(TCB_ALIAS + p - k as u32, v);
         }
+    }
+
+    #[test]
+    fn the_log_room_is_taken_at_creation() {
+        let c = EpChain::with_log_room();
+        assert!(c.log.is_empty() && c.log.capacity() >= LOG_CAP);
     }
 
     #[test]
@@ -397,6 +417,7 @@ mod tests {
             int_mod: 1,
             count: 2,
             to_dm: false,
+            latch: 0,
         };
         assert!(!t.hits_window());
     }

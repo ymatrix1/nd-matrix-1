@@ -21,6 +21,19 @@ pub fn wrap_pos(x: f32, m: f32) -> f32 {
     }
 }
 
+/// `x.rem_euclid(m)` for `m > 0`, bit-identical to the method without its `fmodf` call while
+/// `-m < x < m`, where the remainder `x % m` is `x` itself. Anything else defers to the method.
+#[inline(always)]
+pub fn rem_euclid_near(x: f32, m: f32) -> f32 {
+    if (0.0..m).contains(&x) {
+        x
+    } else if x < 0.0 && x > -m {
+        x + m
+    } else {
+        x.rem_euclid(m)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,6 +78,35 @@ mod tests {
                 assert_eq!(wrap_pos(x, m).to_bits(), (x % m).to_bits(), "{x} % {m}");
                 let up = f32::from_bits(x.to_bits() + 1);
                 assert_eq!(wrap_pos(up, m).to_bits(), (up % m).to_bits(), "{up} % {m}");
+            }
+        }
+    }
+
+    #[test]
+    fn matches_rem_euclid_bit_for_bit() {
+        for m in [1.0f32, TAU, 4096.0, 8192.0] {
+            let edges = [0.0, -0.0, m, -m, 2.0 * m, -1.0e-30, -1.0e-9, 1.0e-30];
+            for x in edges.into_iter().chain([f32::INFINITY, f32::NEG_INFINITY]) {
+                assert_eq!(
+                    rem_euclid_near(x, m).to_bits(),
+                    x.rem_euclid(m).to_bits(),
+                    "{x} rem_euclid {m}"
+                );
+            }
+            assert!(rem_euclid_near(f32::NAN, m).is_nan());
+            // a stride through every bit pattern of the finite values
+            for bits in (0..=u32::MAX).step_by(65_521) {
+                let x = f32::from_bits(bits);
+                if x.is_nan() {
+                    continue;
+                }
+                for x in [x, x % (3.0 * m)] {
+                    assert_eq!(
+                        rem_euclid_near(x, m).to_bits(),
+                        x.rem_euclid(m).to_bits(),
+                        "{x} rem_euclid {m}"
+                    );
+                }
             }
         }
     }

@@ -17,11 +17,12 @@ pub const VELOCITY_SHIFT: u8 = 15;
 /// Level residual of a soft note against the plain note of `velocity - 15`, in steps of 1/60 octave
 /// (positive = quieter): `(struck velocity, steps)`.
 /// EMPIRICAL at these six points (mean of the two note voices, note 60): `-60 log2(soft(v) /
-/// plain(v - 15))` = -7.96, -1.98, +2.02, +3.99, +5.99, +7.99, rounded to whole steps. Below 45
-/// and above 120 the end values are held, ASSUMED (the plain level of velocity 15 and of 112 was
-/// not measured); other notes differ (note 84 at velocity 90 reads 29 steps in total against 42
-/// at note 60), not modelled.
-/// Read from ARM runs that print values; no committed check compares them.
+/// plain(v - 15))` = -7.96, -1.98, +2.02, +3.99, +5.99, +7.99, rounded to whole steps (max
+/// rounding error 0.0393 steps vs `MEASURED`). Against the OS v1.66 `bank0_CODE.bin` curve, all
+/// six points satisfy `2 * (X(v - 15) - X(v)) + steps == 40` with 0 error
+/// (`tools/verify_piano_pedal_clock_sync.py`). Below 45 and above 120 the end values are held,
+/// ASSUMED (the plain level of velocity 15 and of 112 was not measured); other notes differ (note
+/// 84 at velocity 90 reads 29 steps in total against 42 at note 60), not modelled.
 pub const RESIDUAL_STEPS: [(u8, f32); 6] = [
     (45, -8.0),
     (60, -2.0),

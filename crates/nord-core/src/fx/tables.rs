@@ -1,23 +1,38 @@
 //! EQ and delay parameter tables transcribed from the hardware display.
 
-/// Bass shelf corner (Hz). ASSUMED: inherited from the old 1-pole code and `effects-and-routing.md`; no firmware or recording check.
+/// Bass shelf corner (Hz). VERIFIED: bilinear 1-pole corner of the firmware `kAmpBass` smoother word
+/// at count 0 (`docs/research/data/fx-param-fits.csv`, Amp type 0): organ `0xc02bb2c4#1 ctx=-2` and
+/// piano `0xc04438d8#2 ctx=-20` write `0x3C6B7C00` (`atan(a/(2-a))*F/pi = 100.0000 Hz`, error
+/// `5.7e-9` at `F = 43,402.34375 Hz`); synth writes `0x3BEC5400` (`99.9990 Hz`, error `6.9e-8` at `2F`).
+///
+/// Check: `test_eq_bass_and_treble_corners_match_tables_rs`.
 pub(super) const EQ_BASS_HZ: f32 = 100.0;
-/// Treble shelf corner (Hz). ASSUMED: same as bass corner, unverified.
+/// Treble shelf corner (Hz). VERIFIED: bilinear 1-pole corner of the firmware `kAmpTreble` pole word
+/// at count 0 (`docs/research/data/fx-param-fits.csv`, Amp type 0): organ `0xc02bb2c4#1 ctx=-10` and
+/// piano `0xc04438d8#2 ctx=-28` write `0xBF0A7B6C` (`atan((1-p)/(1+p))*F/pi = 3999.9993 Hz`, error
+/// `6.8e-8` at `F = 43,402.34375 Hz`); synth writes `0xBF3EDABF` (`3999.9985 Hz`, error `8.2e-8` at `2F`).
+///
+/// Check: `test_eq_bass_and_treble_corners_match_tables_rs`.
 pub(super) const EQ_TREBLE_HZ: f32 = 4000.0;
-/// Shelf slope `Q` (Butterworth-like `1/sqrt(2)`). ASSUMED: textbook default; firmware shelf shape unknown.
+/// Shelf slope `Q` (Butterworth-like `1/sqrt(2)`). ASSUMED: textbook default for the legacy RBJ
+/// shelves; the firmware shelves in `FwToneStack2`/`FwToneStack4` are 1-pole (no `Q` parameter).
 pub(super) const EQ_SHELF_Q: f32 = std::f32::consts::FRAC_1_SQRT_2;
-/// Mid peak `Q` index. ASSUMED: scale is VERIFIED (`firmware_q`), but index 64 (`Q~1.02`) is chosen to match the spec's `Q = 1.0`, not read from firmware.
+/// Mid peak `Q` index. ASSUMED: scale is VERIFIED (`firmware_q`), but index 64 (`Q~1.02`) is chosen to
+/// match the spec's `Q = 1.0`, not read from firmware (`kAmpMidFreq` damping word `C` at index 63 is
+/// `0.6727`, `1/C = 1.487`, `docs/research/data/fx-param-fits.csv`).
 ///
 /// Check: `the_ladder_step_is_the_mean_step_of_the_image_ladder`.
 pub(super) const EQ_MID_Q_IDX: usize = 64;
 
 /// EQ gain per preset count (dB) used to decode and encode the signed 7-bit `eq_*` fields.
 ///
-/// ASSUMED: `0.25 dB` (+-60 counts = +-15 dB, the factory range and the manual's +-15 dB). The step
-/// of the DSP gain ladder is VERIFIED, see [`EQ_GAIN_DB_PER_COUNT_LADDER`]; that the preset count
-/// indexes that ladder one to one is not (no ARM writer decoded, `docs/research/preset-dsp-map.md`
-/// section 4.2). Switching to the ladder step is a one-line change here (TD-10): +-60 counts move
-/// by 0.05 dB (15.00 to 15.05 dB), and tests that expect exact multiples of 0.25 dB change.
+/// ASSUMED (partial; D2026 keeps `0.25`): cuts (`-60..=-15`) match `0.250000 dB/count` (`< 1e-4 dB`
+/// error in `docs/research/data/fx-param-fits.csv`, `kAmpBass ctx=-32` / `kAmpTreble ctx=-27`), while
+/// boosts (`+15..=+60`) measure `0.246094 dB/count` (`0.25 * 63/64`, so `+60` is `+14.7656 dB`,
+/// `-0.2344 dB` / `-1.56%` below `15.00 dB`). The step of the DSP gain ladder is VERIFIED, see
+/// [`EQ_GAIN_DB_PER_COUNT_LADDER`]; that the preset count indexes that ladder one to one is not (no
+/// ARM writer decoded, `docs/research/preset-dsp-map.md` section 4.2). Switching to the ladder step
+/// is a one-line change here (TD-10).
 ///
 /// Check: `the_ladder_step_is_the_mean_step_of_the_image_ladder`.
 pub const EQ_GAIN_DB_PER_COUNT: f32 = 0.25;
@@ -33,7 +48,10 @@ pub const EQ_GAIN_DB_PER_COUNT_LADDER: f32 = 6.020_6 / 24.0;
 ///
 /// EMPIRICAL: values as displayed by the hardware (OLED) and transcribed in third-party `ns4decode`
 /// (`ns4decode.py::interpretEQfreq`, MIT, Randy 2024); precision is the display rounding (~1 to 5 %).
-/// Not found as a numeric table in OS v1.66 `bank0_CODE.bin` (searched f32/i32/i16), so not firmware-verified.
+/// Not found as a numeric table in OS v1.66 `bank0_CODE.bin` (searched f32/i32/i16), so not
+/// firmware-verified. Against `docs/research/data/fx-param-fits.csv` (`kAmpMidFreq` `B`, `C`), the
+/// `atan(B/(2-B/sqrt(2)))*F/pi` estimate agrees to `<= 0.21%` for `k = 0..=63`, while at `k = 79..=127`
+/// the z-domain SVF peak diverges by `-6.9%` to `-14.4%` (`8000 Hz` display vs `6846 Hz` SVF peak).
 pub const EQ_FREQ_HZ: [f32; 128] = [
     200.0, 205.0, 210.0, 215.0, 221.0, 226.0, 232.0, 238.0, 244.0, 250.0, 257.0, 263.0, 270.0,
     277.0, 284.0, 291.0, 299.0, 306.0, 314.0, 322.0, 330.0, 339.0, 347.0, 356.0, 365.0, 375.0,
@@ -60,7 +78,11 @@ pub fn eq_freq_hz_from_norm(norm: f32) -> f32 {
 /// EMPIRICAL: hardware display values transcribed in third-party `ns4decode`
 /// (`ns4decode.py::interpretDelayTempo`, MIT, Randy 2024; hand-crafted curve, ~1 % display rounding).
 /// The index decode (top 7 bits of the 14-bit field at block bit 242) matches `ns4decode` on all 1,920
-/// FX blocks of the 384 factory programs. Not found as a numeric table in `bank0_CODE.bin`.
+/// FX blocks of the 384 factory programs. Against the ARM lookup table `FW_DELAY_TABLE` (found
+/// byte-exact in OS v1.66 `bank0_CODE.bin` at `0x2B8C44`, 1,501 `u16` entries), `DELAY_TIME_MS[i]`
+/// matches `fw_delay_time::delay_index(i * 128)` within `8.5 ms` abs (`i = 1`: `1420` vs `1428.5`)
+/// and `1.38%` rel (`i = 121`: `31` vs `31.433`); only indices `118` and `121` exceed `1%`
+/// (`tools/verify_fx_tables.py`, kept unchanged per D2026).
 pub const DELAY_TIME_MS: [f32; 128] = [
     1500.0, 1420.0, 1360.0, 1300.0, 1250.0, 1200.0, 1150.0, 1110.0, 1070.0, 1030.0, 1000.0, 952.0,
     909.0, 870.0, 833.0, 790.0, 750.0, 732.0, 714.0, 698.0, 682.0, 667.0, 652.0, 638.0, 625.0,
@@ -78,11 +100,12 @@ pub const DELAY_TIME_MS: [f32; 128] = [
 /// `1/2, 1/4D, 1/2T, 1/4S, 1/4, 1/8D, 1/4T, 1/8S, 1/8, 1/16D, 1/8T, 1/16S, 1/16, 1/16T, 1/32, 1/32T, 1/64`.
 ///
 /// EMPIRICAL (labels): `ns4decode` `DelayTempoFracs`; the manual p.51 lists straight, swing (`S`), triplet (`T`)
-/// and dotted (`D`) options. VERIFIED (order and the 14 non-swing lengths): equal to the ARM ratio table, test
-/// `fw_delay_sync::tests::engine_beats_match_except_for_the_swing_placeholders`. The three swing entries keep an
-/// ASSUMED `8/7` placeholder that the ARM table contradicts (`0.29` of a whole note = 1.16 beats): program
-/// loaded delays already play the ARM value (`FirmwareFx::delay_time`), the engine path does with
-/// `FirmwareFx::delay_swing`.
+/// and dotted (`D`) options. VERIFIED (order and the 14 non-swing lengths): equal to the ARM ratio table
+/// (`DIVISION` at `0x2B9800` and `RATIO_BITS` at `0x2B9A00` in OS v1.66 `bank0_CODE.bin`,
+/// `tools/verify_fx_tables.py`), test `fw_delay_sync::tests::engine_beats_match_except_for_the_swing_placeholders`.
+/// The three swing entries keep an ASSUMED `8/7` placeholder that the ARM table contradicts (`0.29` of a whole
+/// note = 1.16 beats): program loaded delays already play the ARM value (`FirmwareFx::delay_time`), the engine
+/// path does with `FirmwareFx::delay_swing`.
 pub const DELAY_SYNC_BEATS: [f32; 17] = [
     2.0,
     1.5,

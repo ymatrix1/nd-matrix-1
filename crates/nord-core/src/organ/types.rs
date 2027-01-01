@@ -37,15 +37,18 @@ pub const HAMMOND_GEAR_RATIOS: [(u32, u32); 12] = [
 
 /// Rotary bass/horn crossover.
 ///
-/// VERIFIED: the 800.0 literal at `0xC00DB130` of the v1.66 ARM code
-/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`). ASSUMED: that the literal
-/// is the crossover of the rotary.
+/// ASSUMED: 800 Hz is not confirmed as the firmware rotary crossover. The `800.0` literals at
+/// `0xC00DB130` (ref `0xC00DB010`) and `0xC00E0098` (ref `0xC00DFF90`) in v1.66 `bank0_CODE.bin`
+/// are table-index multipliers (`cmp r0, #0x12c` into the 300-byte `0..39` lookup table at
+/// `0xC02B6020 + 0x4c`, alongside `450.0`, `500.0`, `600.0`), not a crossover filter
+/// (`tools/verify_organ_rotary_vox.py`, `tests::the_crossover_and_balance_steps_are_the_arm_literals`).
 pub const ROTARY_CROSSOVER_HZ: f32 = 800.0;
 
 /// Rotary Bass/Horn balance menu steps (`70/30 .. 30/70`).
 ///
 /// VERIFIED: the five menu names at `0xC02C20D8` of the v1.66 ARM code
-/// (`tests::the_crossover_and_balance_steps_are_the_arm_literals`).
+/// (`tools/verify_organ_rotary_vox.py`,
+/// `tests::the_crossover_and_balance_steps_are_the_arm_literals`).
 pub const ROTARY_BASS_HORN_BALANCES: [(f32, f32); 5] = [
     (0.70, 0.30),
     (0.60, 0.40),

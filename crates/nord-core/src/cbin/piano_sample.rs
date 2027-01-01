@@ -92,12 +92,20 @@ fn parse_loop(rec: &[u8], total_frames: usize) -> Option<(u32, u32, i16)> {
 pub struct NpnoInstrument {
     pub name: String,
     pub long_name: String,
-    /// Optional variant/model label at file offset `0x88..0xA8` (ASCII, NUL-trimmed).
-    /// EMPIRICAL: 30 of 38 factory `.npno` files carry a non-empty label (`1978 Stage Mk1`,
-    /// `Stw B`, `YaS6`, `200A`, etc.; Factory Restore RevK v1.66, checked by
-    /// `tools/npno_field_audit.py`).
+    /// Optional variant/model label at file offset `0x88..0xA8` (ASCII, NUL-padded).
+    /// VERIFIED: field encoding/offset in Factory Restore RevK v1.66 (all 38 `.npno` files:
+    /// 30 non-empty, 8 empty, 0 non-ASCII, 0 non-zero bytes after first NUL; e.g.
+    /// `1978 Stage Mk1`, `Stw B`, `YaS6`, `200A`), checked by
+    /// `tests::factory_npno_labels_channels_and_stroke_strides` (via `NpnoInstrument::parse`),
+    /// `tools/npno_field_audit.py`, and `test_audit_local_factory_and_arm_image`.
     pub variant_label: String,
-    /// Audio channel count stored at `0x064A` (`1` = mono, `2` = stereo).
+    /// Audio channel count stored at `0x064A..0x064C` (`u16` BE: `1` = mono, `2` = stereo).
+    /// VERIFIED: Factory Restore RevK v1.66 (38/38 `.npno` files: 17 mono, 21 stereo, 0 other
+    /// values); 19,970/19,970 adjacent stroke pairs satisfy
+    /// `next_offset == offset + npages * (1022 * channels)` (max err 0 bytes) and 20,008/20,008
+    /// strokes fit within file length, checked by
+    /// `tests::factory_npno_labels_channels_and_stroke_strides` (via `NpnoInstrument::parse`),
+    /// `tools/npno_field_audit.py`, and `test_audit_local_factory_and_arm_image`.
     pub channels: u16,
     /// 128-entry lookup table mapping MIDI key (0..127) to multisample root key.
     pub key_map: [u8; MIDI_NOTE_TABLE_SIZE],
@@ -983,5 +991,51 @@ mod tests {
             (s.loop_start, s.loop_end, s.total_frames) == (Some(108_356), Some(0x2_7AC9), 0x2_7AE4)
         });
         assert!(hit, "no stroke with the recorded loop words");
+    }
+
+    /// Exercises `NpnoInstrument::parse` across all 38 factory `.npno` entries to verify
+    /// `variant_label`, `channels`, and stroke stride/bounds. Returns early without the backup.
+    #[test]
+    fn factory_npno_labels_channels_and_stroke_strides() {
+        let Some((archive, mut file)) = crate::fw_image_v166::factory_bank() else {
+            nord_testskip::skip("factory backup not found");
+            return;
+        };
+        let mut files = 0usize;
+        let mut non_empty_labels = 0usize;
+        let mut mono = 0usize;
+        let mut stereo = 0usize;
+        let mut total_strokes = 0usize;
+        let mut adjacent_pairs = 0usize;
+        for entry in archive.entries_with_ext(".npno") {
+            let bytes = archive.read_entry(&mut file, &entry.name).unwrap();
+            let npno = NpnoInstrument::parse(&bytes).unwrap();
+            files += 1;
+            assert!(npno.variant_label.is_ascii(), "{}", entry.name);
+            if !npno.variant_label.is_empty() {
+                non_empty_labels += 1;
+            }
+            match npno.channels {
+                1 => mono += 1,
+                2 => stereo += 1,
+                other => panic!("{}: unexpected channels {other}", entry.name),
+            }
+            for s in &npno.strokes {
+                let end = s.data_offset + usize::from(s.npages) * 1022 * usize::from(s.channels);
+                assert!(end <= bytes.len(), "{}: stroke out of bounds", entry.name);
+            }
+            total_strokes += npno.strokes.len();
+            for pair in npno.strokes.windows(2) {
+                let want = pair[0].data_offset
+                    + usize::from(pair[0].npages) * 1022 * usize::from(pair[0].channels);
+                assert_eq!(pair[1].data_offset, want, "{}", entry.name);
+                adjacent_pairs += 1;
+            }
+        }
+        assert_eq!(files, 38);
+        assert_eq!(non_empty_labels, 30);
+        assert_eq!((mono, stereo), (17, 21));
+        assert_eq!(total_strokes, 20_008);
+        assert_eq!(adjacent_pairs, 19_970);
     }
 }

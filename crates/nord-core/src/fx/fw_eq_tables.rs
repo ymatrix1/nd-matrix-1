@@ -3,7 +3,8 @@
 //!
 //! VERIFIED words: every table entry is the float32 word the ARM sent to the tone stack context
 //! `0xC04438D8#2` (FX core 2, routine `0x1243F4`) for the listed setting, from the series of
-//! `docs/research/data/fx-param-fits.csv` (`tools/fx_clients.py --slots`, ids `Edt_Effects_kAmpMid`
+//! `docs/research/data/fx-param-fits.csv` (61/61 hex float32 words verified bit-exact by
+//! `tools/verify_lle_fx_wave15.py`; `tools/fx_clients.py --slots`, ids `Edt_Effects_kAmpMid`
 //! and `Edt_Effects_kAmpMidFreq`, Amp type 0). The organ unit's words (`0xC02BB2C4#1`) are the
 //! same 13 + 11 values (compared in `docs/research/fx-eq-words.md` s2). The synth unit differs (its
 //! words are about half, `B` 0.0706 against 0.1378 at the default): not used here. Roles (`B`

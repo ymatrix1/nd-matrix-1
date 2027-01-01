@@ -42,9 +42,19 @@ pub struct LadderCoefs {
     pub h1: f32,
     /// DC blocker pole term `h2` (negative: the pole is `-h2`).
     pub h2: f32,
-    /// Run the stage twice per host sample, on a host below 48 kHz (D1731). The other words are
-    /// then those of the doubled rate.
-    pub oversample: bool,
+    /// `0` is one step per host sample. Above it the sample is two sub-steps on a host below
+    /// 48 kHz (D1731, `fw_ladder_os.rs`), `1` being two halves; the words above are then those
+    /// of the first one.
+    pub split: f32,
+}
+
+/// The rate dependent words of the second sub-step (`h1 = (1 - h2) / 2`; `kf` is the first's).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SubStep {
+    pub a: f32,
+    pub b: f32,
+    pub c: f32,
+    pub h2: f32,
 }
 
 #[inline]
@@ -78,7 +88,7 @@ impl LadderCoefs {
             kf: lerp_row(&ROW4, idx, fr) * (q * KF_SCALE),
             h1: H1,
             h2: H2,
-            oversample: false,
+            split: 0.0,
         }
     }
 
@@ -201,11 +211,30 @@ impl FwLadder {
     /// Filters one sample. A non-finite input is treated as silence.
     #[inline]
     pub fn process(&mut self, x: f32, co: &LadderCoefs) -> f32 {
-        if co.oversample {
-            // the input held over both steps, the second output kept (ASSUMED converter shape)
-            self.step(x, co);
-        }
         self.step(x, co)
+    }
+
+    /// One sample as two sub-steps, `co` then `second` (D1731). The input is held over both and
+    /// the second output is kept (ASSUMED converter shape).
+    #[inline]
+    pub fn process_split(&mut self, x: f32, co: &LadderCoefs, second: SubStep) -> f32 {
+        self.step(x, co);
+        let first_input = self.sect[0];
+        let second = LadderCoefs {
+            a: second.a,
+            b: second.b,
+            c: second.c,
+            h1: (1.0 - second.h2) * 0.5,
+            h2: second.h2,
+            ..*co
+        };
+        let y = self.step(x, &second);
+        // the stored previous input moves from the first sub-step to the second with `split`, so
+        // a second sub-step of zero length leaves the single step behind
+        if co.split < 1.0 {
+            self.sect[0] = flush(first_input + (self.sect[0] - first_input) * co.split);
+        }
+        y
     }
 
     #[inline]

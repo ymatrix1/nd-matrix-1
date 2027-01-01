@@ -1,5 +1,5 @@
 //! Applies the program's KB Hold (on by default, `--legacy-program-kb-hold`) and pitch stick
-//! switches (opt-in, `--program-performance`).
+//! switches and ranges (on by default, `--legacy-program-performance`).
 //!
 //! Spec: `docs/specs/midi-and-control.md`, evidence `docs/research/program-performance.md`.
 
@@ -97,8 +97,9 @@ mod tests {
     }
 
     #[test]
-    fn by_default_a_program_sets_the_hold_and_leaves_the_pitch_stick() {
+    fn without_the_performance_switch_a_program_sets_the_hold_only() {
         let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_performance(false);
         let before = (e.pedals.pstick, e.pedals.pstick_range);
         e.apply_program(&program());
         assert_eq!((e.pedals.pstick, e.pedals.pstick_range), before);
@@ -147,6 +148,7 @@ mod tests {
     fn switched_off_a_program_changes_nothing() {
         let mut e = Stage4Engine::new(48_000.0);
         e.set_program_kb_hold(false);
+        e.set_program_performance(false);
         let before = (e.pedals.pstick, e.pedals.pstick_range);
         e.apply_program(&program());
         assert_eq!((e.pedals.pstick, e.pedals.pstick_range), before);
@@ -195,8 +197,17 @@ mod tests {
     }
 
     #[test]
+    fn by_default_a_program_sets_the_pitch_stick_and_range() {
+        let mut e = Stage4Engine::new(48_000.0);
+        e.apply_program(&program());
+        assert!(!e.pedals.pstick[4] && e.pedals.pstick[5]);
+        assert_eq!(e.pstick_range_semitones(LayerId::SynthA), -12);
+    }
+
+    #[test]
     fn off_a_recall_leaves_the_pitch_stick_alone() {
         let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_performance(false);
         let mut state = e.capture_state();
         e.pedals.pstick = [true; 7];
         e.swap_state(&mut state, StateMask::ALL);
@@ -262,6 +273,8 @@ mod tests {
     #[test]
     fn switching_on_after_the_load_applies_the_loaded_program() {
         let mut e = Stage4Engine::new(48_000.0);
+        e.set_program_performance(false);
+        e.set_program_kb_hold(false);
         e.apply_program(&program());
         e.set_program_performance(true);
         assert!(e.synth_c.perf.kb_hold);

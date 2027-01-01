@@ -5,7 +5,7 @@ status: todo
 type: bug
 priority: high
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-29T23:00:00Z
+updated_at: 2026-12-30T21:00:00Z
 ---
 
 ## Context
@@ -23,6 +23,8 @@ Key-up after a long hold (ns4-m2rq), level slew (ns4-gf6r), String Res and pedal
 
 ## Summary of Changes
 2026-12-29: release time and shape codes measured against the LLE on the piano-only programs ([piano-release-lle-2026-12](../docs/research/piano-release-lle-2026-12.md)); both stay opt-in until the D22 guard is run. Extra mute, de-emphasis and harpsichord touch not measured.
+
+2026-12-30: the extra first voice is already muted by default (D1486); `--firmware-piano-extra-mute` renders as the default ([piano-held-level-lle](../docs/research/piano-held-level-lle.md)).
 
 ## Triage 2026-12-29
 

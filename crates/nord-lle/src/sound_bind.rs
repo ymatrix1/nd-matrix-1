@@ -8,7 +8,6 @@
 //! program recall, which is open (OQ49): the **caller** triggers the load and the select, not the
 //! recalled program. File data is read by the caller at run time (D20), never embedded.
 
-use nord_arm::machine::library::device_image;
 use nord_arm::machine::{Hook, Machine};
 
 /// File read and directory lookup of the sound library, the manager load method (`op 1` loads one
@@ -160,7 +159,10 @@ pub fn bind_library_for_layer(
         .ok_or("no sound manager object found in the heap window")?;
     let mut lib = m.library.take().unwrap_or_default();
     lib.kind = kind;
-    lib.files.insert(entry, device_image(npno, "Library.npno"));
+    if let Err(e) = lib.insert_piano(entry, npno, "Library.npno") {
+        m.library = Some(lib);
+        return Err(e);
+    }
     m.install_library_hooks(addrs.file_read, addrs.dir_lookup);
     m.set_library(lib);
     if dsp_ready {
