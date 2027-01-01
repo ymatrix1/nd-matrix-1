@@ -21,7 +21,8 @@ def test_the_verdict_needs_more_than_a_step() -> None:
 def test_a_row_carries_every_variant_and_judges_both_against_off() -> None:
     def rows(dry: str, wet: str) -> dict:
         columns = {"dry_colour": dry, "wet_colour": wet, "dry_level": "1", "wet_level": "2"}
-        return {"p": {"status": "ok", **columns}}
+        head = {"slug": "p", "status": "ok", "engines": "piano", "flags": ""}
+        return {"p": {**head, **columns}}
 
     measured = {
         "off": rows("7.0", "1.0"),
@@ -58,3 +59,20 @@ def test_the_os_file_is_required(tmp_path, monkeypatch) -> None:
     args = ["--work", str(tmp_path), "--backup", "bk", "--out", str(tmp_path / "o.csv")]
     with pytest.raises(SystemExit, match="NS4_WAVE_TABLES"):
         gap.main(args)
+
+
+def test_the_summary_counts_piano_only_programs_the_filter_reaches() -> None:
+    def row(engines: str, slug: str, off: str, both: str) -> dict:
+        gaps = {f"{v}_dry_colour": off for v in gap.VARIANTS} | {"both_dry_colour": both}
+        return {"engines": engines, "slug": slug, **gaps}
+
+    rows = [
+        row("piano", "a", "5.0", "0.0"),
+        row("piano+synth", "b", "9.0", "9.0"),
+        row("piano", "c", "9.0", "9.0"),
+    ]
+    index = [{"slug": "a"}, {"slug": "b"}, {"slug": "c", "oracle_limits": ["piano_to_rotary"]}]
+    gap.mark_tapped(rows, index)
+    got = gap.summary(rows)
+    assert got["off"] == {"programs": 1, "median_db": 5.0, "within_half_db": 0, "over_4_db": 1}
+    assert got["both"]["within_half_db"] == 1
