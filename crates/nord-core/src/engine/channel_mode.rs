@@ -10,15 +10,13 @@ impl Stage4Engine {
     /// `channel` plays.
     pub(super) fn all_notes_off(&mut self, channel: u8) {
         let plays = [LayerId::PianoA, LayerId::PianoB].map(|layer| {
-            self.note_hold_counts[usize::from(channel)]
+            self.keys_held[usize::from(channel)]
                 .iter()
-                .any(|counts| counts[layer as usize] > 0)
+                .any(|layers| layers[layer as usize])
                 || self.route_for(layer, channel).is_some()
         });
         for note in 0..128u8 {
-            while self.note_hold_counts[usize::from(channel)][usize::from(note)] != [0; 7] {
-                self.handle_note_off(channel, note);
-            }
+            self.handle_note_off(channel, note);
         }
         for (piano, plays) in [&mut self.piano_a, &mut self.piano_b]
             .into_iter()
@@ -36,14 +34,14 @@ impl Stage4Engine {
     pub(super) fn all_sound_off(&mut self, channel: u8) {
         for layer in LayerId::ALL {
             let idx = layer as usize;
-            let held = self.note_hold_counts[usize::from(channel)]
+            let held = self.keys_held[usize::from(channel)]
                 .iter()
-                .any(|counts| counts[idx] > 0);
+                .any(|layers| layers[idx]);
             if !held && self.route_for(layer, channel).is_none() {
                 continue;
             }
-            for counts in self.note_hold_counts.iter_mut().flatten() {
-                counts[idx] = 0;
+            for layers in self.keys_held.iter_mut().flatten() {
+                layers[idx] = false;
             }
             self.pedals.held[idx] = 0;
             self.pedals.sost_captured[idx] = 0;
