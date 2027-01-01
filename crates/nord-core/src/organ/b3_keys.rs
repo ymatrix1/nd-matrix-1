@@ -33,6 +33,33 @@ pub const WHEEL_GAIN: [f32; 80] = [
     0.6293, 0.6429, 0.5926, 0.6336, 0.6747, 0.6747, 0.6747, 0.6747,
 ];
 
+/// Opt-in `--b3-wheel-gain-fw`: every in-range wheel at the first-write weight.
+///
+/// VERIFIED: wheels 12..=90 equal `gen_weight(wheel + 12, 1)` of the OS v1.66 `bank0_CODE.bin`
+/// within `6e-5` (`tests::the_opt_in_gains_are_gen_weight_of_the_os_file`, needs the file).
+/// ASSUMED: that the ARM writes `held = 1` first on the wheels outside [`A_CAPTURED_WHEELS`], so
+/// it is not the default (D2026: not proven on the LLE). Wheel 91 is past the table and keeps the
+/// default value.
+pub const WHEEL_GAIN_FW: [f32; 80] = [
+    0.5555, 0.5547, 0.5007, 0.5129, 0.4546, 0.4957, 0.4621, 0.4098, 0.4381, 0.3853, 0.4169, 0.4061,
+    0.3755, 0.3758, 0.3680, 0.3569, 0.3758, 0.3632, 0.3630, 0.3406, 0.3502, 0.3451, 0.3465, 0.3439,
+    0.2940, 0.2824, 0.2904, 0.3298, 0.2879, 0.4095, 0.3988, 0.3425, 0.3510, 0.3498, 0.3845, 0.3739,
+    0.3704, 0.3805, 0.3978, 0.3998, 0.3998, 0.4093, 0.3842, 0.4501, 0.4534, 0.4687, 0.5240, 0.4698,
+    0.5130, 0.5015, 0.5148, 0.5059, 0.5465, 0.4932, 0.5497, 0.6399, 0.5505, 0.5713, 0.5731, 0.5834,
+    0.4720, 0.7005, 0.5863, 0.7624, 0.6681, 0.5948, 0.4731, 0.6896, 0.6951, 0.7180, 0.7569, 0.7214,
+    0.6293, 0.6429, 0.6566, 0.6988, 0.6747, 0.5463, 0.6757, 0.6747,
+];
+
+/// [`WHEEL_GAIN_FW`] when `fw`, else the default [`WHEEL_GAIN`].
+#[inline]
+pub(super) const fn wheel_gain_table(fw: bool) -> &'static [f32; 80] {
+    if fw {
+        &WHEEL_GAIN_FW
+    } else {
+        &WHEEL_GAIN
+    }
+}
+
 /// Wheels (`note - 24`) whose [`WHEEL_GAIN`] entry is a captured ARM write (VERIFIED, see there).
 /// Check: `gain_table_matches_the_captured_first_writes`.
 pub const A_CAPTURED_WHEELS: [u8; 44] = [
@@ -239,6 +266,35 @@ mod tests {
             let got = WHEEL_GAIN[usize::from(w) - 12];
             assert!((got - want).abs() < 6e-5, "wheel {w}: {got} {want}");
         }
+    }
+
+    #[test]
+    fn the_opt_in_gains_are_gen_weight_of_the_os_file() {
+        let Some(image) = crate::organ::b3_bass_fw::real_image() else {
+            return;
+        };
+        for w in 12..=90usize {
+            let word = crate::organ::b3_bass_alloc::gen_weight(&image.alloc, w + 12, 1);
+            let want = f32::from_bits(word);
+            let got = WHEEL_GAIN_FW[w - 12];
+            assert!((got - want).abs() < 6e-5, "wheel {w}: {got} {want}");
+        }
+    }
+
+    #[test]
+    fn the_opt_in_table_changes_13_wheels_and_keeps_the_captured_ones() {
+        let changed: Vec<usize> = (12..=91)
+            .filter(|w| WHEEL_GAIN[w - 12].to_bits() != WHEEL_GAIN_FW[w - 12].to_bits())
+            .collect();
+        assert_eq!(
+            changed,
+            [13, 14, 15, 17, 18, 20, 22, 50, 58, 86, 87, 89, 90]
+        );
+        assert!(A_CAPTURED_WHEELS
+            .iter()
+            .all(|&w| !changed.contains(&usize::from(w))));
+        assert!(std::ptr::eq(wheel_gain_table(false), &WHEEL_GAIN));
+        assert!(std::ptr::eq(wheel_gain_table(true), &WHEEL_GAIN_FW));
     }
 
     /// The fold against the window word the ARM key-down writes for every key and footage

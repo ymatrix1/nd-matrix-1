@@ -58,3 +58,14 @@ def test_gen_weight_f32_formula() -> None:
     got = cbt.gen_weight_f32(c, b, curve, 24, 1)
     want = ((0x7F00 - 400 + 0x80) * 180) / float(1 << 23)
     assert abs(got - want) < 1e-12
+
+
+def test_wheel_gain_fw_differs_from_the_default_only_on_13_wheels() -> None:
+    keys = cbt.parse_b3_keys((cbt.ORGAN_DIR / "b3_keys.rs").read_text(encoding="utf-8"))
+    assert len(keys["wheel_gain"]) == len(keys["wheel_gain_fw"]) == 80
+    diffs = {
+        12 + i
+        for i, (old, new) in enumerate(zip(keys["wheel_gain"], keys["wheel_gain_fw"]))
+        if new != old
+    }
+    assert diffs == cbt.KNOWN_HELD2_WHEELS | cbt.KNOWN_INTERP_DIVERGENT_WHEELS

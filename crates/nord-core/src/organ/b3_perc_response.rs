@@ -11,7 +11,7 @@
 
 use super::b3_bass_gen::GenWeights;
 use super::b3_bass_tables::AllocTables;
-use super::b3_keys::{fold_wheel, LEGACY_TOP_WHEEL, TOP_WHEEL, WHEEL_GAIN};
+use super::b3_keys::{fold_wheel, wheel_gain_table, LEGACY_TOP_WHEEL, TOP_WHEEL};
 use super::b3_perc_weights::{ring_word, B3PercWeights};
 use super::b3_tail::tail_gain;
 use super::types::NUM_TONEWHEELS;
@@ -94,7 +94,7 @@ impl OrganLayer {
                 * level
                 * table.weight(key, third, top_fold)
                 * table.path().gain(key, third, self.b3_tail, top_fold)
-                * WHEEL_GAIN[wheel - 12]
+                * wheel_gain_table(self.b3_wheel_gain_fw)[wheel - 12]
                 * bus[wheel];
         }
         sum
@@ -104,6 +104,7 @@ impl OrganLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::organ::b3_keys::WHEEL_GAIN;
 
     fn path() -> PercPath {
         PercPath::new(&AllocTables::synthetic())

@@ -53,9 +53,10 @@ CURVE_TABLE_LEN = 100
 DEFAULT_PNO = ROOT / ".reference" / "lle166" / "PNO" / "core1_sram.bin"
 DEFAULT_BANK0 = ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin"
 
-# Known wheels in `WHEEL_GAIN` that do not match `gen_weight(wheel + 12, 1)` within 6e-5:
-# - 7 wheels hold `held=2` (second write) instead of `held=1`
-# - 6 wheels hold old interpolated / clamped / oracle-median values
+# The default table (`WHEEL_GAIN`) holds 13 wheels that do not match
+# `gen_weight(wheel + 12, 1)` within 6e-5:
+# - 7 wheels held `held=2` (second write) instead of `held=1`
+# - 6 wheels held old interpolated / clamped / oracle-median values
 # - wheel 91 maps to index 103, past the 103-entry b/c table (0..=102)
 KNOWN_HELD2_WHEELS = frozenset({13, 14, 15, 17, 18, 20, 22})
 KNOWN_INTERP_DIVERGENT_WHEELS = frozenset({50, 58, 86, 87, 89, 90})
@@ -120,6 +121,7 @@ def parse_b3_wheels(src: str) -> dict:
 
 def parse_b3_keys(src: str) -> dict:
     gains = _parse_float_array(src, r"pub const WHEEL_GAIN: \[f32; 80\] = \[(.*?)\];")
+    fw = _parse_float_array(src, r"pub const WHEEL_GAIN_FW: \[f32; 80\] = \[(.*?)\];")
     captured = _parse_int_array(src, r"pub const A_CAPTURED_WHEELS: \[u8; 44\] = \[(.*?)\];")
     notes = _parse_int_array(src, r"pub\(super\) const KEY_NOTES: \[u8; 24\] = \[(.*?)\];")
     mw = re.search(r"pub\(super\) const KEY_W: \[\[f32; 4\]; 24\] = \[(.*?)\];\s*\n", src, re.S)
@@ -129,7 +131,13 @@ def parse_b3_keys(src: str) -> dict:
         [float(v.strip()) for v in row.split(",") if v.strip()]
         for row in re.findall(r"\[([\d.,\s]+)\]", mw.group(1))
     ]
-    return {"wheel_gain": gains, "captured": captured, "key_notes": notes, "key_w": key_w}
+    return {
+        "wheel_gain": gains,
+        "wheel_gain_fw": fw,
+        "captured": captured,
+        "key_notes": notes,
+        "key_w": key_w,
+    }
 
 
 def parse_b3_tail(src: str) -> list[tuple[float, float]]:
@@ -198,7 +206,7 @@ def check_captured_wheels_csv(keys: dict, csv_path: Path) -> CheckResult:
         want = float(r["float"])
         if w not in captured:
             missing.append(w)
-        max_err = max(max_err, abs(keys["wheel_gain"][w - 12] - want))
+        max_err = max(max_err, abs(keys["wheel_gain_fw"][w - 12] - want))
     ok = len(rows) == len(captured) == 44 and not missing and max_err < WHEEL_GAIN_TOL
     return CheckResult(
         "WHEEL_GAIN captured vs keydown-b3-wheels.csv",
@@ -305,35 +313,60 @@ def check_bank0_code(wheels: dict, keys: dict, bank0_bytes: bytes) -> list[Check
     b = [bank0_bytes[CB_TABLE_OFF + 2 * w + 1] for w in range(WHEELS_TABLE_LEN)]
     curve = [bank0_bytes[CURVE_TABLE_OFF + n] for n in range(CURVE_TABLE_LEN)]
     exact = 0
-    held2 = []
-    interp_div = []
+    div = []
     oob = []
-    for i, got in enumerate(keys["wheel_gain"]):
+    for i, got in enumerate(keys["wheel_gain_fw"]):
         w = 12 + i
         idx = w + 12
         if idx >= WHEELS_TABLE_LEN:
             oob.append(w)
             continue
         w1 = gen_weight_f32(c, b, curve, idx, 1)
-        w2 = gen_weight_f32(c, b, curve, idx, 2)
         if abs(got - w1) < WHEEL_GAIN_TOL:
             exact += 1
-        elif abs(got - w2) < WHEEL_GAIN_TOL:
-            held2.append(w)
         else:
-            interp_div.append((w, got, w1))
-    ok = (
-        exact == 66
-        and set(held2) == KNOWN_HELD2_WHEELS
-        and {x[0] for x in interp_div} == KNOWN_INTERP_DIVERGENT_WHEELS
+            div.append((w, got, w1))
+    ok = exact == 79 and not div and oob == [91]
+    div_summary = ", ".join(f"w{w}:{g:.4f}!={f:.4f}" for w, g, f in div)
+    results.append(
+        CheckResult(
+            "WHEEL_GAIN_FW vs bank0_CODE gen_weight",
+            ok,
+            f"{exact}/79 in-range match held=1 (<6e-5); {len(div)} diverge [{div_summary}]; "
+            f"oob={oob}",
+        )
     )
-    div_summary = ", ".join(f"w{w}:{g:.4f}!={f:.4f}" for w, g, f in interp_div)
+    # The default table: the captured and held=1 wheels, and the 13 known differences
+    leg_exact = 0
+    leg_held2 = []
+    leg_interp_div = []
+    leg_oob = []
+    for i, got in enumerate(keys["wheel_gain"]):
+        w = 12 + i
+        idx = w + 12
+        if idx >= WHEELS_TABLE_LEN:
+            leg_oob.append(w)
+            continue
+        w1 = gen_weight_f32(c, b, curve, idx, 1)
+        w2 = gen_weight_f32(c, b, curve, idx, 2)
+        if abs(got - w1) < WHEEL_GAIN_TOL:
+            leg_exact += 1
+        elif abs(got - w2) < WHEEL_GAIN_TOL:
+            leg_held2.append(w)
+        else:
+            leg_interp_div.append((w, got, w1))
+    leg_ok = (
+        leg_exact == 66
+        and set(leg_held2) == KNOWN_HELD2_WHEELS
+        and {x[0] for x in leg_interp_div} == KNOWN_INTERP_DIVERGENT_WHEELS
+        and leg_oob == [91]
+    )
     results.append(
         CheckResult(
             "WHEEL_GAIN audit vs bank0_CODE gen_weight",
-            ok,
-            f"{exact}/80 match held=1 (<6e-5); {len(held2)} match held=2 {held2}; "
-            f"{len(interp_div)} diverge [{div_summary}]; oob={oob}",
+            leg_ok,
+            f"{leg_exact}/80 match held=1 (<6e-5); {len(leg_held2)} match held=2 {leg_held2}; "
+            f"{len(leg_interp_div)} diverge; oob={leg_oob}",
         )
     )
     return results
