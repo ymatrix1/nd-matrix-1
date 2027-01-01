@@ -27,4 +27,4 @@ The default follows the firmware.
 
 ## Summary of Changes
 
-Default flipped (D2160). 55 programs change; the opt-out renders 384 of 384 as before.
+Default flipped (D2162). 55 programs change; the opt-out renders 384 of 384 as before.

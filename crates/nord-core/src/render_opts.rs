@@ -598,7 +598,7 @@ pub struct FirmwareOptions {
     /// of a release under a half pedal (opt-in).
     pub piano_half_pedal: bool,
     /// `PianoLayer::firmware_shaped_release`, the fall of shaped-release sounds other than the
-    /// Clavinet from the OS update file (default where `NS4_WAVE_TABLES` names one, D2160;
+    /// Clavinet from the OS update file (default where `NS4_WAVE_TABLES` names one, D2162;
     /// `--legacy-piano-shaped-release` turns it off).
     pub piano_shaped_release: bool,
     /// `PianoLayer::firmware_clav_release`, the firmware release of Clavinet sounds (default
