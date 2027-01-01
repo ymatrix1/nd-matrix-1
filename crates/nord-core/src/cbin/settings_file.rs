@@ -19,11 +19,11 @@ use super::container::{CbinError, CbinFile, CbinKind};
 const PAYLOAD_LEN: usize = 76;
 /// First payload byte. VERIFIED: `Settings/Bank 1/Settings.ns4t` payload byte 0 in Factory
 /// Restore RevK v1.66 (file offset 48, 124 bytes total); checked by
-/// `tools/verify_engine_cbin_w20_provenance.py` and `python tools/ns4_settings.py`.
+/// `tools/verify_engine_cbin_w20_provenance.py`.
 const BLOCK_TAG: u8 = 0x42;
 /// Header schema of the layout read here. VERIFIED: `schema_le` at offset `0x14` of
 /// `Settings/Bank 1/Settings.ns4t` in Factory Restore RevK v1.66; checked by
-/// `tools/verify_engine_cbin_w20_provenance.py` and `python tools/preset_check.py <backup>.ns4b`.
+/// `tools/verify_engine_cbin_w20_provenance.py`.
 const SCHEMA: u16 = 0x6C;
 
 /// The decoded settings, stored values (the menu choice indices; levels in their own units).

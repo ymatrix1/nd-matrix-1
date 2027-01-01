@@ -21,9 +21,7 @@ const POLE: f32 = f32::from_bits(0x3F7E_B851);
 /// once it is this close: an `f32` one-pole would stall just short of
 /// it (or run into subnormals at zero). The test `it_reaches_the_target_after_a_move` pins it.
 const SETTLED: f32 = 1.0e-6;
-/// VERIFIED: DSP frames per FX pass on a piano/organ unit (`2 * block_count` with `block_count = 1`,
-/// 21,701 passes a second at `F = 43,402.34 Hz`, `docs/research/fx-mod-call-rate.md` s2);
-/// checked by `tools/verify_engine_cbin_w20_provenance.py`.
+/// EMPIRICAL: DSP frames per FX pass on a piano unit (21,701 passes a second).
 const FRAMES_PER_PASS: f32 = 2.0;
 
 /// One-pole toward the volume gain, stepped once per engine frame.

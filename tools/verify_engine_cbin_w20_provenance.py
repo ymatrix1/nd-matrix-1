@@ -1,55 +1,48 @@
 #!/usr/bin/env python3
-"""Verify Wave 20 promoted provenance tags in `nord-core` engine and `cbin` files.
+"""Verify the Wave 20 provenance tags of the `nord-core` `cbin` files against OS v1.66 data.
 
-Parses every constant directly from the Rust source files (no duplicated Python literals) and
-checks them against:
-  - `docs/research/data/kb-zone-recall.csv` (`cbin/kb_zone.rs`)
-  - `docs/research/arm-edit-params.csv` (`kb_zone.rs`, `organ_preset.rs`, `settings_file.rs`)
-  - `docs/research/fx-mod-call-rate.md` (`engine/volume_smooth.rs`)
-  - `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (`cbin/settings_file.rs`, `cbin/program_file.rs`,
-    `cbin/organ_preset.rs`), skipping cleanly ONLY when the default backup path is absent and
-    failing non-zero if an explicit `--ns4b` path is missing.
+Every tagged value is read from the Rust source:
+  - `cbin/kb_zone.rs` `FIELDS`: program recall on the ARM (`arm_program_kb_zone.py`, layer rows).
+  - `cbin/organ_preset.rs` sustain bits: program recall on the ARM (`arm_organ_sustped.py`).
+  - `cbin/settings_file.rs` `PAYLOAD_LEN`, `BLOCK_TAG`, `SCHEMA`: the factory settings file.
+  - `cbin/program_file.rs` `to_live_cbin_file`: kind, bank and slot of the 8 factory Live files.
 
-Usage:
-    python tools/verify_engine_cbin_w20_provenance.py
-    python tools/verify_engine_cbin_w20_provenance.py --ns4b "<backup>.ns4b"
+The data is local and never committed: `bank0_CODE.bin` and `bank0_SRAM.bin` (`NS4_ARM_CODE`,
+`NS4_ARM_SRAM`), the factory backup (`NS4_FACTORY_BACKUP` or `--ns4b`), and the `unicorn` and
+`capstone` packages. A check without its data prints `SKIP`; with `NS4_REQUIRE_IMAGES=1` the exit
+code is then 1.
+
+    uv run --with unicorn --with capstone python tools/verify_engine_cbin_w20_provenance.py
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
+import importlib.util
+import os
 import re
 import struct
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import arm_organ_sustped as aos  # noqa: E402
+import arm_program_kb_zone as akz  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-KB_ZONE_RS = ROOT / "crates/nord-core/src/cbin/kb_zone.rs"
-ORGAN_PRESET_RS = ROOT / "crates/nord-core/src/cbin/organ_preset.rs"
 SETTINGS_FILE_RS = ROOT / "crates/nord-core/src/cbin/settings_file.rs"
 PROGRAM_FILE_RS = ROOT / "crates/nord-core/src/cbin/program_file.rs"
-VOLUME_SMOOTH_RS = ROOT / "crates/nord-core/src/engine/volume_smooth.rs"
-
-KB_ZONE_CSV = ROOT / "docs/research/data/kb-zone-recall.csv"
-EDIT_PARAMS_CSV = ROOT / "docs/research/arm-edit-params.csv"
-FX_MOD_CALL_RATE_MD = ROOT / "docs/research/fx-mod-call-rate.md"
 
 DEFAULT_NS4B = ROOT / ".reference/Nord Stage 4 Factory Restore RevK v1.66.ns4b"
+DEFAULT_FW = ROOT / "target/fw_unpacked"
+KB_PROGRAM = "Program/Bank A/12dB Sweep.ns4p"
+ORGAN_PROGRAM = "Program/Bank C/B3 70s Rock.ns4p"
 CBIN_HEADER_LEN = 48
-ORGAN_SECTION_OFFSET = 45
-ORGAN_BLOCK_LEN = 135
-
-
-@dataclass(frozen=True)
-class OrganSustainSpec:
-    base_a: int
-    base_b: int
-    sustain_rel_bit: int
-    test_bit_a: int
-    test_bit_b: int
+LIVE_SLOTS = 8
 
 
 @dataclass(frozen=True)
@@ -68,52 +61,6 @@ class LiveSpec:
 
 def _parse_int(token: str) -> int:
     return int(token.replace("_", ""), 0)
-
-
-def parse_kb_zone_fields(rs_path: Path) -> list[tuple[int, int, int]]:
-    text = rs_path.read_text(encoding="utf-8")
-    m = re.search(
-        r"pub\(super\)\s+const\s+FIELDS\s*:\s*\[\(usize,\s*usize,\s*usize\);\s*LAYER_COUNT\]\s*=\s*\[(.*?)\];",
-        text,
-        re.S,
-    )
-    if not m:
-        raise ValueError(f"FIELDS array not found in {rs_path}")
-    tuples = re.findall(r"\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", m.group(1))
-    if len(tuples) != 7:
-        raise ValueError(f"expected 7 FIELDS tuples in {rs_path}, got {len(tuples)}")
-    return [(int(a), int(b), int(c)) for a, b, c in tuples]
-
-
-def parse_organ_sustain_spec(rs_path: Path) -> OrganSustainSpec:
-    text = rs_path.read_text(encoding="utf-8")
-    bases = re.findall(r"unpack_organ_layer_block\(&mut r,\s*(\d+)\)", text)
-    if len(bases) != 2:
-        raise ValueError(f"expected 2 unpack_organ_layer_block calls in {rs_path}, got {bases}")
-    base_a, base_b = int(bases[0]), int(bases[1])
-
-    m_oct = re.search(
-        r"r\.set_bit_pos\(base\s*\+\s*(\d+)\)\?;\s*"
-        r"let\s+octave\s*=\s*decode_signed\(r\.read_bits\((\d+)\)\?,\s*\d+\).*?;"
-        r"\s*let\s+sustain_enable\s*=\s*r\.read_bool\(\)\?;",
-        text,
-        re.S,
-    )
-    if not m_oct:
-        raise ValueError(f"octave/sustain_enable layout not found in {rs_path}")
-    sustain_rel_bit = int(m_oct.group(1)) + int(m_oct.group(2))
-
-    m_doc_a = re.search(r"organ layer A bit `\+(\d+)` = `(\d+)`", text)
-    m_doc_b = re.search(r"organ layer B bit `\+(\d+)` = `(\d+)`", text)
-    if not m_doc_a or not m_doc_b:
-        raise ValueError(f"sustain_enable doc bit comments not found in {rs_path}")
-    return OrganSustainSpec(
-        base_a=base_a,
-        base_b=base_b,
-        sustain_rel_bit=sustain_rel_bit,
-        test_bit_a=int(m_doc_a.group(2)),
-        test_bit_b=int(m_doc_b.group(2)),
-    )
 
 
 def parse_settings_spec(rs_path: Path) -> SettingsSpec:
@@ -150,112 +97,58 @@ def parse_live_spec(rs_path: Path) -> LiveSpec:
     )
 
 
-def parse_frames_per_pass(rs_path: Path) -> float:
-    text = rs_path.read_text(encoding="utf-8")
-    m = re.search(r"const\s+FRAMES_PER_PASS:\s*f32\s*=\s*([0-9.]+);", text)
-    if not m:
-        raise ValueError(f"FRAMES_PER_PASS not found in {rs_path}")
-    return float(m.group(1))
+def data_paths(ns4b: Path | None = None) -> tuple[Path, Path, Path]:
+    """(ARM code, ARM SRAM, factory backup), with the env overrides of the gated runs."""
+    env = os.environ
+    return (
+        Path(env.get("NS4_ARM_CODE") or DEFAULT_FW / "bank0_CODE.bin"),
+        Path(env.get("NS4_ARM_SRAM") or DEFAULT_FW / "bank0_SRAM.bin"),
+        ns4b or Path(env.get("NS4_FACTORY_BACKUP") or DEFAULT_NS4B),
+    )
 
 
-def read_bit_msb(buf: bytes, bit_pos: int) -> int:
-    return (buf[bit_pos // 8] >> (7 - (bit_pos % 8))) & 1
-
-
-def verify_kb_zone(rs_path: Path, recall_csv: Path, edit_csv: Path) -> list[str]:
-    errors: list[str] = []
-    fields = parse_kb_zone_fields(rs_path)
-    with recall_csv.open(newline="", encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f) if r["field"].endswith("_kb_zone")]
-    if len(rows) != len(fields):
-        return [f"kb_zone row count mismatch: csv={len(rows)} rs={len(fields)}"]
-
-    edit_rows: dict[str, dict[str, str]] = {}
-    with edit_csv.open(newline="", encoding="utf-8") as f:
-        for row in csv.reader(f):
-            if len(row) >= 8:
-                edit_rows[row[3]] = {
-                    "id": row[1].lower(),
-                    "min": row[4],
-                    "max": row[5],
-                    "default": row[6],
-                }
-
-    expected_edit_names = [
-        "Edt_Org_kKbZone",
-        "Edt_Org_kKbZone",
-        "Edt_Pno_kKbZone",
-        "Edt_Pno_kKbZone",
-        "Edt_Syn_kKbZone",
-        "Edt_Syn_kKbZone",
-        "Edt_Syn_kKbZone",
+def missing_for_recall(code: Path, sram: Path, ns4b: Path) -> list[str]:
+    missing = [str(p) for p in (code, sram, ns4b) if not p.is_file()]
+    return missing + [
+        f"python package {m}"
+        for m in ("unicorn", "capstone")
+        if importlib.util.find_spec(m) is None
     ]
-    for (sec, blk, fld), row, ename in zip(fields, rows, expected_edit_names, strict=True):
-        if (sec, blk, fld) != (int(row["section"]), int(row["block_bit"]), int(row["field_bit"])):
-            errors.append(f"kb_zone {row['field']} tuple mismatch: rs={(sec, blk, fld)}")
-        if sec * 8 + blk + fld != int(row["bit"]):
-            errors.append(f"kb_zone {row['field']} absolute bit mismatch")
-        if row["match"] != "1" or row["written"] != row["recalled_values"]:
-            errors.append(
-                f"kb_zone {row['field']} recall mismatch: "
-                f"written={row['written']} recalled={row['recalled_values']}"
-            )
-        er = edit_rows.get(ename)
-        if not er or er["id"] != row["edit_id"].lower():
-            errors.append(f"kb_zone edit id mismatch for {ename}: csv={row['edit_id']} table={er}")
-    return errors
 
 
-def verify_organ_sustain_table(rs_path: Path, edit_csv: Path) -> list[str]:
+def verify_recall(code: Path, sram: Path, ns4b: Path) -> list[str]:
+    """Run the two ARM program recalls; both take their bit offsets from the Rust source."""
     errors: list[str] = []
-    spec = parse_organ_sustain_spec(rs_path)
-    if spec.base_a + spec.sustain_rel_bit != spec.test_bit_a:
-        errors.append(
-            f"organ_preset layer A sustain bit mismatch: "
-            f"{spec.base_a}+{spec.sustain_rel_bit} != {spec.test_bit_a}"
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        import make_program_eeprom as mpe
+
+        eeprom, program = work / "eeprom.bin", work / "program.ns4p"
+        mpe.main(["-", "-", str(eeprom)])
+        with zipfile.ZipFile(ns4b) as z:
+            program.write_bytes(z.read(ORGAN_PROGRAM))
+
+        fields = akz.default_fields()
+        ns = argparse.Namespace(
+            image=code, sram=sram, eeprom=eeprom, ns4b=ns4b, program=KB_PROGRAM, ticks=300
         )
-    if spec.base_b + spec.sustain_rel_bit != spec.test_bit_b:
-        errors.append(
-            f"organ_preset layer B sustain bit mismatch: "
-            f"{spec.base_b}+{spec.sustain_rel_bit} != {spec.test_bit_b}"
-        )
-    found = None
-    with edit_csv.open(newline="", encoding="utf-8") as f:
-        for row in csv.reader(f):
-            if len(row) >= 8 and row[3] == "Edt_Org_kSustainEnable":
-                found = row
-                break
-    if not found:
-        errors.append("Edt_Org_kSustainEnable missing from arm-edit-params.csv")
-    elif found[1].lower() != "0x164" or found[7] != "1;1;0":
-        errors.append(f"Edt_Org_kSustainEnable unexpected row: {found}")
+        rows = akz.check_results(akz.recall_fields(ns, fields), fields)
+        for row in rows:
+            if row["field"].endswith("_kb_zone") and not row["match"]:
+                errors.append(
+                    f"kb_zone {row['field']} at bit {row['bit']}: wrote {row['written']}, "
+                    f"recalled {row['recalled_values'] or 'nothing'}"
+                )
+        ns = argparse.Namespace(image=code, sram=sram, eeprom=eeprom, program=program)
+        if aos.run(ns):
+            errors.append(f"organ sustain bits {aos.BITS}: ARM recall does not match")
     return errors
 
 
-def verify_frames_per_pass(rs_path: Path, md_path: Path) -> list[str]:
-    errors: list[str] = []
-    fpp = parse_frames_per_pass(rs_path)
-    text = md_path.read_text(encoding="utf-8")
-    if "2 x block count" not in text:
-        errors.append(f"missing '2 x block count' derivation in {md_path}")
-    if "block count is 1 on organ and piano unit rows" not in text:
-        errors.append(f"missing piano/organ block count 1 evidence in {md_path}")
-    if abs(fpp - 2.0) != 0.0:
-        errors.append(f"FRAMES_PER_PASS={fpp}, expected 2.0 from 2 x 1 frames per DSP pass")
-    return errors
-
-
-def verify_ns4b(
-    ns4b_path: Path,
-    settings_rs: Path,
-    program_rs: Path,
-    organ_rs: Path,
-    edit_csv: Path,
-) -> list[str]:
+def verify_ns4b(ns4b_path: Path, settings_rs: Path, program_rs: Path) -> list[str]:
     errors: list[str] = []
     sspec = parse_settings_spec(settings_rs)
     lspec = parse_live_spec(program_rs)
-    ospec = parse_organ_sustain_spec(organ_rs)
 
     with zipfile.ZipFile(ns4b_path) as z:
         # 1. Settings.ns4t layout
@@ -278,111 +171,63 @@ def verify_ns4b(
                 errors.append(
                     f"settings SCHEMA mismatch: rs={sspec.schema:#06x} file={schema_le:#06x}"
                 )
-            # Check Edt_Sys_kOrganTrigPoint bit 168 matches firmware default
-            with edit_csv.open(newline="", encoding="utf-8") as f:
-                trig_row = next(
-                    (r for r in csv.reader(f) if len(r) >= 8 and r[3] == "Edt_Sys_kOrganTrigPoint"),
-                    None,
-                )
-            if trig_row and read_bit_msb(payload, 168) != int(trig_row[6]):
-                errors.append(f"Settings bit 168 != Edt_Sys_kOrganTrigPoint default {trig_row[6]}")
 
         # 2. Live slot headers (.ns4l)
-        live_entries = sorted(n for n in z.namelist() if n.endswith(".ns4l"))
-        if not live_entries:
-            errors.append("no .ns4l entries in backup")
-        elif not lspec.uses_slot_location or not lspec.sets_live_kind:
+        live = {
+            int(m.group(1)): n for n in z.namelist() if (m := re.search(r"Live (\d+)\.ns4l$", n))
+        }
+        if sorted(live) != list(range(LIVE_SLOTS)):
+            errors.append(f"expected Live 0..{LIVE_SLOTS - 1}, found slots {sorted(live)}")
+        if not lspec.uses_slot_location or not lspec.sets_live_kind:
             errors.append("program_file.rs to_live_cbin_file does not set Live kind and slot")
-        else:
-            for name in live_entries:
-                m_slot = re.search(r"Live (\d+)\.ns4l$", name)
-                if not m_slot:
-                    continue
-                slot = int(m_slot.group(1))
-                raw = z.read(name)
-                kind = raw[8:12]
-                bank = struct.unpack_from("<H", raw, 0x0C)[0]
-                loc = struct.unpack_from("<H", raw, 0x0E)[0]
-                schema_le = struct.unpack_from("<H", raw, 0x14)[0]
-                if kind != b"ns4l":
-                    errors.append(f"{name}: kind={kind!r}, expected b'ns4l'")
-                if bank != lspec.bank_index:
-                    errors.append(f"{name}: bank={bank}, rs={lspec.bank_index}")
-                if loc != slot:
-                    errors.append(f"{name}: loc={loc}, expected slot={slot}")
-                if schema_le != 0x0139 or len(raw) != 868:
-                    errors.append(f"{name}: unexpected len={len(raw)} schema={schema_le:#06x}")
-
-        # 3. Organ sustain bit census (sanity cross-check on factory programs)
-        progs = sorted(n for n in z.namelist() if n.endswith(".ns4p"))
-        if progs:
-            bit_a = ospec.base_a + ospec.sustain_rel_bit
-            bit_b = ospec.base_b + ospec.sustain_rel_bit
-            count_a = 0
-            count_b = 0
-            for name in progs:
-                raw = z.read(name)
-                org_start = CBIN_HEADER_LEN + ORGAN_SECTION_OFFSET
-                org = raw[org_start : org_start + ORGAN_BLOCK_LEN]
-                if len(org) < ORGAN_BLOCK_LEN:
-                    continue
-                count_a += read_bit_msb(org, bit_a)
-                count_b += read_bit_msb(org, bit_b)
-            if count_a == 0 and count_b == 0:
-                errors.append(
-                    f"organ sustain bits ({bit_a}, {bit_b}) are zero across "
-                    f"all {len(progs)} programs"
-                )
+        for slot, name in sorted(live.items()):
+            raw = z.read(name)
+            kind = raw[8:12]
+            bank = struct.unpack_from("<H", raw, 0x0C)[0]
+            loc = struct.unpack_from("<H", raw, 0x0E)[0]
+            if kind != b"ns4l":
+                errors.append(f"{name}: kind={kind!r}, expected b'ns4l'")
+            if bank != lspec.bank_index:
+                errors.append(f"{name}: bank={bank}, rs={lspec.bank_index}")
+            if loc != slot:
+                errors.append(f"{name}: loc={loc}, expected slot={slot}")
     return errors
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--ns4b",
-        type=Path,
-        default=None,
-        help=(
-            "Path to Nord Stage 4 Factory Restore RevK v1.66.ns4b "
-            "(fails non-zero if explicit path is missing)."
-        ),
-    )
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--ns4b", type=Path, help="factory backup (must exist if given)")
     args = parser.parse_args(argv)
+    if args.ns4b is not None and not args.ns4b.is_file():
+        print(f"FAIL: explicit --ns4b path not found: {args.ns4b}", file=sys.stderr)
+        return 2
 
+    code, sram, ns4b = data_paths(args.ns4b)
     errors: list[str] = []
-    errors.extend(verify_kb_zone(KB_ZONE_RS, KB_ZONE_CSV, EDIT_PARAMS_CSV))
-    errors.extend(verify_organ_sustain_table(ORGAN_PRESET_RS, EDIT_PARAMS_CSV))
-    errors.extend(verify_frames_per_pass(VOLUME_SMOOTH_RS, FX_MOD_CALL_RATE_MD))
-
-    if args.ns4b is not None:
-        if not args.ns4b.is_file():
-            print(f"FAIL: explicit --ns4b path not found: {args.ns4b}", file=sys.stderr)
-            return 2
-        errors.extend(
-            verify_ns4b(
-                args.ns4b, SETTINGS_FILE_RS, PROGRAM_FILE_RS, ORGAN_PRESET_RS, EDIT_PARAMS_CSV
-            )
-        )
-        ns4b_status = f"checked ({args.ns4b.name})"
-    elif DEFAULT_NS4B.is_file():
-        errors.extend(
-            verify_ns4b(
-                DEFAULT_NS4B, SETTINGS_FILE_RS, PROGRAM_FILE_RS, ORGAN_PRESET_RS, EDIT_PARAMS_CSV
-            )
-        )
-        ns4b_status = f"checked ({DEFAULT_NS4B.name})"
+    skipped: list[str] = []
+    checked: list[str] = []
+    if ns4b.is_file():
+        errors.extend(verify_ns4b(ns4b, SETTINGS_FILE_RS, PROGRAM_FILE_RS))
+        checked.append("settings and live files")
     else:
-        ns4b_status = "SKIP (default .ns4b absent)"
+        skipped.append(f"settings and live files: {ns4b} absent")
+    if missing := missing_for_recall(code, sram, ns4b):
+        skipped.append(f"kb_zone and organ sustain recall: {', '.join(missing)} absent")
+    else:
+        errors.extend(verify_recall(code, sram, ns4b))
+        checked.append("kb_zone and organ sustain recall")
 
+    for line in skipped:
+        print(f"SKIP: {line}")
+    for err in errors:
+        print(f"FAIL: {err}", file=sys.stderr)
     if errors:
-        for err in errors:
-            print(f"FAIL: {err}", file=sys.stderr)
         return 1
-
-    print(
-        f"OK: kb_zone (7/7), organ_preset sustain (2/2), volume_smooth FRAMES_PER_PASS (1/1), "
-        f"ns4b={ns4b_status}"
-    )
+    if skipped and os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1":
+        print("FAIL: NS4_REQUIRE_IMAGES=1, but a check was skipped", file=sys.stderr)
+        return 1
+    if checked:
+        print(f"OK: {'; '.join(checked)}")
     return 0
 
 

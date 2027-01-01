@@ -70,13 +70,15 @@ pub struct OrganPresetDecoded {
     #[serde(default)]
     pub rotary_stop_mode: bool,
     /// Layer A sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer A bit `+16` = `160`).
-    /// VERIFIED: OS v1.66 program recall (`tools/arm_organ_sustped.py`, LLE message counts,
-    /// `docs/research/organ-sustped.md`); checked by `tools/verify_engine_cbin_w20_provenance.py`.
+    /// VERIFIED: the bit reaches this parameter in an OS v1.66 program recall (`tools/arm_organ_sustped.py`,
+    /// which takes the bit from `unpack_organ_layer_block`; `docs/research/organ-sustped.md`). The number above:
+    /// `tools/tests/test_arm_organ_sustped.py::test_bits_match_the_rust_doc_comments`.
     #[serde(default)]
     pub sustain_enable_a: bool,
     /// Layer B sustain pedal enable (`Edt_Org_kSustainEnable`, organ layer B bit `+16` = `408`).
-    /// VERIFIED: OS v1.66 program recall (`tools/arm_organ_sustped.py`, LLE message counts,
-    /// `docs/research/organ-sustped.md`); checked by `tools/verify_engine_cbin_w20_provenance.py`.
+    /// VERIFIED: the bit reaches this parameter in an OS v1.66 program recall (`tools/arm_organ_sustped.py`,
+    /// which takes the bit from `unpack_organ_layer_block`; `docs/research/organ-sustped.md`). The number above:
+    /// `tools/tests/test_arm_organ_sustped.py::test_bits_match_the_rust_doc_comments`.
     #[serde(default)]
     pub sustain_enable_b: bool,
     pub layer_a_enabled: bool,

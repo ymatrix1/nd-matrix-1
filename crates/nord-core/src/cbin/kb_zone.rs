@@ -20,9 +20,10 @@ pub const DEFAULT_CODE: u8 = 5;
 
 /// `(program payload byte offset of the section, bit offset of the layer block, bit offset of the field in the block)`.
 ///
-/// VERIFIED: OS v1.66 ARM recall (`tools/arm_program_kb_zone.py`, 7/7 layers exact match,
-/// max err 0, `docs/research/data/kb-zone-recall.csv`); edit ids `0x161` / `0x14D` / `0xF4` in
-/// `docs/research/arm-edit-params.csv`. Checked by `tools/verify_engine_cbin_w20_provenance.py`.
+/// VERIFIED: offsets = OS v1.66 ARM program recall, 7 of 7 layer rows match (`tools/arm_program_kb_zone.py`,
+/// which reads this table; the layer rows are judged by `tools/verify_engine_cbin_w20_provenance.py`).
+/// The tool's two global flag rows (Cmp, Dly) do not match, so its own exit code is 1.
+/// Edit ids (`Edt_*_kKbZone`): `docs/research/arm-edit-params.csv`.
 pub(super) const FIELDS: [(usize, usize, usize); LAYER_COUNT] = [
     (45, 144, 8),
     (45, 392, 8),
