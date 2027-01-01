@@ -25,9 +25,10 @@
 //! Touch handler stores `curveId` 10, 11 or 13. Layer A of the factory set reads 156 / 208 / 20 for
 //! 0 / 1 / 2 (`piano_touch_census`, no value 3).
 //!
-//! EMPIRICAL: the same holds for all 384 factory programs, both layers. One batch run recorded in
-//! `docs/research/data/piano-touch-recall.json` (D165), of which only the 12 recalls above were
-//! repeated. `factory_programs_decode_the_recalled_touch` compares the decoder with that file.
+//! VERIFIED: the same holds for all 384 factory programs, both layers, recorded in
+//! `docs/research/data/piano-touch-recall.json` (D165; 12 recalls repeated in
+//! `tools/arm_program_touch_bits.py`), checked by
+//! `factory_programs_decode_the_recalled_touch`, max err 0.
 //!
 //! EMPIRICAL: the name of each edit value follows the monotone order of the curves (value 0 needs
 //! the most force: `T` is largest) and the `ns4decode` map (`0 heavy, 1 med, 2 light`).

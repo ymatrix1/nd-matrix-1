@@ -109,3 +109,12 @@ def test_splitting_a_file_passes_against_the_base_but_new_ui_does_not(tmp_path: 
     page.write_text(SOURCE.replace('ui.button("y");', 'ui.button("y");\n ui.button("w");'))
     other.write_text(SOURCE.replace('ui.button("y");', ""))
     assert ui.main(["--write", "--base", base], root) == 1
+
+
+def test_a_raw_slider_fails_even_with_a_baseline_line(tmp_path: Path, capsys) -> None:
+    root = tree(tmp_path, "fn f(ui: &mut Ui) { ui.add(egui::Slider::new(&mut v, 0.0..=1.0)); }")
+    assert ui.main(["--write"], root) == 1
+    assert "TrackSlider" in capsys.readouterr().out
+    page = root / "crates/nord-gui/src/modern_ui/page.rs"
+    page.write_text("fn f(ui: &mut Ui) { TrackSlider::allocate(ui); }", encoding="utf-8")
+    assert ui.main(["--write"], root) == 0

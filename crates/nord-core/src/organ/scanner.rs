@@ -8,6 +8,7 @@
 
 use super::types::SCANNER_BUFFER_SIZE;
 use super::{OrganLayer, OrganModel, ScannerMode, ToneWheelSource, VibratoLink};
+use crate::exact_round::floor;
 use crate::phase_wrap::wrap_pos;
 use std::f32::consts::TAU;
 
@@ -17,10 +18,11 @@ impl OrganLayer {
     pub(super) fn read_ring_interpolated(buf: &[f32], write_idx: usize, delay_samples: f32) -> f32 {
         let cap = buf.len();
         let d = delay_samples.clamp(0.0, (cap - 2) as f32);
-        let read_pos = (write_idx as f32 - d + cap as f32) % (cap as f32);
-        let idx0 = (read_pos.floor() as usize) % cap;
+        let read_pos = wrap_pos(write_idx as f32 - d + cap as f32, cap as f32);
+        let whole = floor(read_pos);
+        let idx0 = (whole as usize) % cap;
         let idx1 = (idx0 + 1) % cap;
-        let frac = read_pos - read_pos.floor();
+        let frac = read_pos - whole;
         buf[idx0] * (1.0 - frac) + buf[idx1] * frac
     }
 
@@ -149,5 +151,24 @@ mod tests {
             differs |= (y - dry).abs() > 1e-4;
         }
         assert!(differs);
+    }
+
+    #[test]
+    fn ring_read_equals_the_remainder_and_floor_form_bit_for_bit() {
+        let buf: Vec<f32> = (0..SCANNER_BUFFER_SIZE)
+            .map(|i| (i as f32 * 0.73).sin())
+            .collect();
+        let cap = buf.len();
+        for write_idx in 0..cap {
+            for step in 0..4 * cap + 8 {
+                let delay = step as f32 * 0.251 - 1.0;
+                let d = delay.clamp(0.0, (cap - 2) as f32);
+                let pos = (write_idx as f32 - d + cap as f32) % (cap as f32);
+                let (i0, frac) = ((pos.floor() as usize) % cap, pos - pos.floor());
+                let want = buf[i0] * (1.0 - frac) + buf[(i0 + 1) % cap] * frac;
+                let got = OrganLayer::read_ring_interpolated(&buf, write_idx, delay);
+                assert_eq!(got.to_bits(), want.to_bits(), "{write_idx} {delay}");
+            }
+        }
     }
 }

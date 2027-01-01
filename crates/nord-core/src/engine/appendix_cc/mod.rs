@@ -70,7 +70,7 @@ impl Stage4Engine {
             ORGAN_OCTAVE => self.organ_a.octave_shift = octave(v, 2),
             PIANO_OCTAVE => self.piano_a.octave_shift = octave(v, 2),
             SYNTH_OCTAVE => self.synth_a.octave_offset = octave(v, 3),
-            // heard under `--synth-layer-pan`, as the pan of a loaded program
+            // heard as the pan of a loaded program is (`--legacy-synth-layer-pan` turns both off)
             SYNTH_PAN_A => self.synth_a.layer_pan = knob(v, -60, 60) as i8,
             SYNTH_PAN_B => self.synth_b.layer_pan = knob(v, -60, 60) as i8,
             SYNTH_PAN_C => self.synth_c.layer_pan = knob(v, -60, 60) as i8,

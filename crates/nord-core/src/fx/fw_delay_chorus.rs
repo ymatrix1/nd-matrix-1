@@ -18,7 +18,9 @@ use super::fw_mod2::FwMod2Stage;
 use super::{DelayFeedbackFx, LayerFxChain};
 
 /// `kFx2Rate` value of the chorus words the delay installs: plain, variation. EMPIRICAL (recorded
-/// words, no test reads this value against them).
+/// words; `tools/verify_fx_chorus_sync_eq.py` confirms parity with `tools/fx_delay_chorus.py` and
+/// that FX core 1 `0x123798` matches core 2 `0x122E24` across all 339 parcels, while `0x1238EB` vs
+/// `0x122F77` differs on 6 parcels at `[111, 114, 185, 188, 284, 287]`).
 const RATE: [u32; 2] = [32, 85];
 /// `kFx2Amt` value at `kDlyFbkAmt` 0: plain, variation. It falls to [`AMOUNT_AT_FULL`] at 127.
 const AMOUNT_AT_ZERO: [u32; 2] = [64, 100];

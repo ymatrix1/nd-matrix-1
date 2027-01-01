@@ -12,8 +12,11 @@ use super::fw_mod1_rest::rm_rate_word;
 use super::Mod1Type;
 
 /// ASSUMED: LFO rate range of the panel knob in Hz (the plugin's `fx_selectors.rs` range; the
-/// program load maps the 7 bit word onto `0.1..15.0` Hz, `LFO_LOAD_SPAN_HZ`). Confirm by measuring
-/// the Rate knob end stops on hardware.
+/// program load maps the 7 bit word onto `0.1..15.0` Hz, `LFO_LOAD_SPAN_HZ`). By contrast, the
+/// firmware Mod 1 LFO rate law (`0x3200 + v * 0x4000`, `docs/research/data/fx-mod1-dense.csv`
+/// type 0 `0xc1562`, 42 of 42 knots for `v >= 2`, `tools/verify_fx_mod1rate_delay_ens.py`) spans
+/// `0.0647..10.5782 Hz` at 2-frame calls (`F/2`). Confirm by measuring the Rate knob end stops on
+/// hardware.
 pub const MOD1_LFO_RATE_RANGE_HZ: (f32, f32) = (0.1, 20.0);
 /// Hz of one unit of the Ring Mod phase increment word: the phase is 32 bits per cycle and the
 /// routine advances it once per DSP frame, so the carrier is `word * F / 2^32` with
@@ -33,8 +36,11 @@ const RM_HZ_PER_WORD: f64 = crate::organ::FIRMWARE_FRAME_RATE_HZ / 4_294_967_296
 /// Entries of the Ring Mod table.
 const RM_STEPS: usize = 127;
 /// Ring Mod carrier range in Hz: table entry 0 (`0x38400`, 2.33 Hz) to entry 127 (`0x0fb63b00`,
-/// 2.66 kHz), 1144x. EMPIRICAL from entry 1 up (see `RM_HZ_PER_WORD`); entry 0 follows the same
-/// word law.
+/// 2.66 kHz), 1144.1x. Table endpoints VERIFIED against OS v1.66 `bank0_CODE.bin` at `0x441134`
+/// (`u32_le << 8`, 128/128 entries) and `docs/research/data/fx-mod1-dense.csv` (`v >= 2`, 42/42
+/// knots) by `tools/verify_fx_mod1rate_delay_ens.py` (`test_mod1_rate_endpoints_match_rm_rate_128`,
+/// `test_fx_mod1_dense_matches_rm_and_lfo_laws`). The Hz scale itself stays EMPIRICAL from entry 1
+/// up (within 2 %, see `RM_HZ_PER_WORD`); entry 0 follows the same word law.
 pub const RING_MOD_CARRIER_RANGE_HZ: (f32, f32) = (
     (0x0003_8400_u32 as f64 * RM_HZ_PER_WORD) as f32,
     (0x0fb6_3b00_u32 as f64 * RM_HZ_PER_WORD) as f32,

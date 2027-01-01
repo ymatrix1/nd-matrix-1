@@ -4,7 +4,7 @@ import pytest
 import release_package as rp
 import release_runtime_sources as rrs
 import release_verify as rv
-from test_release_package import LIN, MAC, NOTICES_OK, WIN, make_tree
+from test_release_package import LIN, MAC, MAC_X64, NOTICES_OK, WIN, make_tree
 
 README_OK = "This plugin has NOT been verified in any DAW yet."
 
@@ -165,6 +165,7 @@ def test_windows_archive_ok(tmp_path):
 def test_linux_and_macos_archives_ok(tmp_path):
     assert rv.verify(build(tmp_path / "l", LIN)) == []
     assert rv.verify(build(tmp_path / "m", MAC)) == []
+    assert rv.verify(build(tmp_path / "mx", MAC_X64)) == []
 
 
 def test_windows_missing_export_detected(tmp_path):
@@ -231,6 +232,7 @@ def test_sha256_mismatch_and_crlf_detected(tmp_path):
 
 def test_detect_platform_from_name_and_unknown(tmp_path):
     assert rv.detect_platform(tmp_path / "x-v1-macos-arm64.tar.gz") is MAC
+    assert rv.detect_platform(tmp_path / "x-v1-macos-x86_64.tar.gz") is MAC_X64
     assert rv.detect_platform(tmp_path / "x", "x86_64-pc-windows-msvc") is WIN
     with pytest.raises(ValueError):
         rv.detect_platform(tmp_path / "unknown.zip")

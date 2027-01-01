@@ -326,6 +326,7 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "mod_call_rate",
         "piano_key_up",
         "piano_stream_edges",
+        "program_performance",
         "pump_clock_law",
         "settled_rates",
         "spring_color",
@@ -334,6 +335,7 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
         "synth_fixed_osc_ctrl",
         "synth_fw_osc_ctrl",
         "synth_glide_law",
+        "synth_layer_pan",
         "synth_mono_return_law",
         "synth_pure_waves",
         "synth_sustain_pedal",
@@ -347,31 +349,23 @@ def test_no_rule_names_a_switch_that_is_on_by_default():
             assert not on & set(rule.optin.replace(",", " ").split()), rule.key
 
 
-def test_performance_switches_are_read_per_layer():
+def test_the_program_pitch_stick_is_no_longer_a_gap():
     rec = record("organ_a", "piano_a", "synth_a")
-    assert not {"organ.pstick", "piano.pstick", "synth.pstick", "synth.kb_hold"} & keys(rec)
     rec["program"]["global"] |= {
-        "performance": {
-            "organ_pstick": True,
-            "piano_pstick": [True, False],
-            "synth_pstick": [True, True, True],
-            "synth_range_index": [1, 1, 1],
-            "kb_hold": True,
-            "synth_hold_layer": [False, True, True],
-        },
+        "performance": {"organ_pstick": True, "synth_range_index": [4, 1, 1]},
         "global_fx": {"compressor": False, "delay": True, "reverb": False},
     }
     found = keys(rec)
-    assert {"organ.pstick", "piano.pstick", "fx.global_flags"} <= found
-    assert "synth.pstick" not in found
-    rec["program"]["global"]["performance"]["synth_range_index"][0] = 4
-    assert "synth.pstick" in keys(rec)
+    assert not {"organ.pstick", "piano.pstick", "synth.pstick"} & found
+    assert "fx.global_flags" in found
 
 
-def test_pan_drive_and_extra_voice_rules():
+def test_pan_drive_and_piano_class_rules():
     s = synth(pan=-4.0, filter_drive=3.0)
-    assert {"synth.layer_pan", "synth.filter.drive_off"} <= keys(record("synth_a", synth_a=s))
+    found = keys(record("synth_a", synth_a=s))
+    assert "synth.filter.drive_off" in found and "synth.layer_pan" not in found
     rec = record("piano_a", piano_a=piano(category="Electric", string_res=True))
-    assert {"piano.extra_voice", "piano.type_gating"} <= keys(rec)
+    # the extra first voice is muted by default since D1486: no gap
+    assert "piano.type_gating" in keys(rec) and "piano.extra_voice" not in keys(rec)
     rec["sounds"]["piano_a_class"] = 7
-    assert "piano.harpsichord_touch" in keys(rec) and "piano.extra_voice" not in keys(rec)
+    assert "piano.harpsichord_touch" in keys(rec)
