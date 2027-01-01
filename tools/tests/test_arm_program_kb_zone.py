@@ -1,5 +1,4 @@
 import csv
-import re
 from pathlib import Path
 
 import arm_program_fields as apf
@@ -65,10 +64,19 @@ def test_edit_ids_match_firmware_table():
             assert (row["min"], row["max"], row["default"]) == ("0", "11", "5"), f.name
 
 
-def test_layer_offsets_match_the_rust_table():
-    source = Path(__file__).parents[2] / "crates/nord-core/src/cbin/kb_zone.rs"
-    table = re.search(r"const FIELDS:[^=]*= \[(.*?)\];", source.read_text(encoding="utf-8"), re.S)
-    assert table is not None
-    rust = [tuple(int(v) for v in m) for m in re.findall(r"\((\d+), (\d+), (\d+)\)", table[1])]
-    layers = [f for f in akz.DEFAULT_FIELDS if f.kind != "any"]
-    assert rust == [(f.section, f.block_bit, f.field_bit) for f in layers]
+def test_layer_offsets_are_read_from_the_rust_table(tmp_path):
+    rows = ", ".join(f"({i}, {i * 10}, {i + 2})" for i in range(1, 8))
+    source = tmp_path / "kb_zone.rs"
+    source.write_text(f"const FIELDS: [T; N] = [{rows}];", encoding="utf-8")
+    layers = [f for f in akz.default_fields(source) if f.kind != "any"]
+    assert [(f.section, f.block_bit, f.field_bit) for f in layers] == [
+        (i, i * 10, i + 2) for i in range(1, 8)
+    ]
+
+
+def test_layer_bits_equal_the_recorded_recall():
+    path = Path(__file__).parents[2] / "docs/research/data/kb-zone-recall.csv"
+    with path.open(encoding="utf-8") as fh:
+        recorded = {r["field"]: int(r["bit"]) for r in csv.DictReader(fh)}
+    for f in akz.DEFAULT_FIELDS:
+        assert recorded[f.name] == f.payload_bit, f.name
