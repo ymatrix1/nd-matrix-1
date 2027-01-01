@@ -40,7 +40,7 @@ First echo was not measured separately: the tap times are in core calls, so they
 
 ## 3. The 2-frame piano routine
 
-`0x1211C1` is the same core call on frames 0 and 1 with no fs/4 filter banks, then `out = in * c[-28] + wet`, times `c[42]`, `c[43]`. The core's output goes to the mix at register precision. `tests_fw_rvbm_piano.rs` reproduces the oracle on all ten types, every output word of 3,600 calls of impulse and noise (VERIFIED). The Spring 2-frame call uses the mix already verified in [fx-reverb-leslie](fx-reverb-leslie.md) s6, with the core's output read at 32 bits.
+`0x1211C1` is the same core call on frames 0 and 1 with no fs/4 filter banks, then `out = in * c[-28] + wet`, times `c[42]`, `c[43]`. The core's output goes to the mix at register precision. `tests_fw_rvbm_piano.rs` reproduces the oracle on all ten types, every output word of 3,600 calls of impulse and noise (VERIFIED). The Spring 2-frame call mixes the core's output as the registers hold it ([fx-reverb-leslie](fx-reverb-leslie.md) s6), and `tests_fw_rvb_piano.rs` reproduces the oracle on 8 cases of 3000 calls. **Fixed 2027-01-01:** the 40-bit port had rounded that output to 32 bits first (397 of 12,000 words off by at most 1.5e-8; the default `f32` path is not affected).
 
 ## 4. Why the piano routine is opt-in
 
@@ -50,7 +50,7 @@ The LLE cannot judge it end to end:
 - Fitting `g * dry + s * routine(dry)` to the LLE wet output, the 4-frame routine leaves -19 dB of residual and the 2-frame one -12 to -17 dB (types 2, 4, 8, 10). Which FX row the harness feeds the piano to is not traced, so this decides nothing either way.
 - `kRvbType` 6 delivered to the piano renders the dry signal.
 
-So the switch `--fx-reverb-piano-routine` stays off. **Superseded 2026-12-31:** judged on the same input, it is the default ([fx-reverb-piano-lle](fx-reverb-piano-lle.md)).
+So the switch `--fx-reverb-piano-routine` stays off. **2027-01-01:** judged on the same input in [fx-reverb-piano-lle](fx-reverb-piano-lle.md); it stays off pending the owner ([D2149](../decisions/D2149-piano-reverb-routine-stays-opt-in.md)).
 
 ## 5. Sweep
 

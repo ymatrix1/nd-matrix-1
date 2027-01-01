@@ -41,42 +41,35 @@ Four Room programs (types 4 and 5) have a better residual but one gap over 1 dB 
 
 ## 3. D2026
 
+The switch stays opt-in ([D2149](../decisions/D2149-piano-reverb-routine-stays-opt-in.md)).
+
 | Condition | State |
 |---|---|
-| Algorithm and mapping `VERIFIED` | 2-frame routine word for word on the ten multi-tap types (`tests_fw_rvbm_piano.rs`), Spring mix and call counts ([reverb-call-rate](reverb-call-rate.md)) |
+| Algorithm and mapping `VERIFIED` | multi-tap 2-frame routine word for word on the ten types (`tests_fw_rvbm_piano.rs`, 40-bit path); Spring routine `0x12435C` word for word on 8 cases of 3000 calls (`tests_fw_rvb_piano.rs`, 40-bit path; the test found and fixed a rounding of the core output, [reverb-call-rate](reverb-call-rate.md) s3) |
 | LLE proof, committed | `tools/lle_reverb_piano.py` |
-| Opt-out | `--legacy-reverb-piano-routine` (also `--legacy-fx-ports`, `--legacy-all`) |
-| `render_hash`, sweep, guard | s4; the 17 clip guard was **not run** (no clips in this environment) |
-| Nothing worse | no residual worse; the four secondary gaps of s2 |
+| Opt-out | not needed while opt-in |
+| Nothing worse without a fix | **not met**: the four secondary gaps of s2, no fix |
 
-## 4. Render changes
+## 4. With the switch on
 
-**`render_hash` (Linux x86_64 release, without the OS file for the fx segment):** only the `engine` segment moves: peak 0.783320 to 0.861568 (+0.83 dB), RMS 0.159092 to 0.153204 (-0.33 dB). `synth`, `organ`, `piano` and `fx` are byte identical. After the merge of D1763 (pedal noise) the segment reads peak 0.861568, RMS 0.153267 (from 0.783320, 0.159171); the whole-file value with the OS file is `0e73faea...`. The sweep below was run before that merge.
+Measured with the routine as default, before the merge of D1763 (pedal noise). The default render does not change.
 
-**Factory sweep** (`program_sweep`, 384 programs, main against this change, both modes alike):
-
-| Measure | Before | After |
-|---|---:|---:|
-| NaN, Inf, silent | 0 | 0 |
-| Clipped samples, default mode | 2 | 2 |
-| Frames the master bus clamped, default mode | 4 | 4 |
-
-137 renders change. RMS moves 1 dB or more on one, `Silent Upright` (+2.4 dB, peak +3.9 dB), and 3 dB or more on none.
-
-**`Silent Upright`** also sounds a synth layer, so the run of s2 leaves it out. With the synth section switched off in a temporary copy (one-off, not in the tool), the same check gives: residual 1.2 to -2.9 dB, level -4.6 to -0.2 dB, colour 5.3 to 0.9, tail 2.8 to 0.2, width 2.6 to 0.9. The louder render is the LLE's level.
-
-**CPU:** a piano reverb now runs its core twice as often, as a synth one does since D1725. Not measured: the `ns4 bench` scenarios give the same output hash with and without the opt-out, so they do not reach this path.
+- **`render_hash`:** only the `engine` segment moves (peak +0.83 dB, RMS -0.33 dB).
+- **Factory sweep** (`program_sweep`, 384 programs): 137 renders change, RMS moves 1 dB or more on one (`Silent Upright`, +2.4 dB, peak +3.9 dB) and 3 dB or more on none. NaN, Inf, silent, clipped and clamped counts are unchanged. Only the 64 programs of s2 and `Silent Upright` were compared with the LLE.
+- **`Silent Upright`** also sounds a synth layer, so the run of s2 leaves it out. With the synth section switched off in a temporary copy (one-off, not in the tool): residual 1.2 to -2.9 dB, level -4.6 to -0.2 dB, colour 5.3 to 0.9, tail 2.8 to 0.2, width 2.6 to 0.9.
+- **CPU:** not measured. The reverb core runs twice as often on piano layers.
+- The 17 clip guard was not run (no clips in this environment).
 
 ## Implications
 
-- The default changes for every piano layer with a reverb: the tail halves, as the firmware calls the routine once per DSP pass.
-- Organ layers and the GLOBAL reverb are unchanged.
+- The routine is ready to be the default on the owner's approval.
+- Organ layers and the GLOBAL reverb are not touched by the switch.
 
 ## Follow-ups
 
-1. The 13 programs with two sounding piano layers are not compared.
-2. The late Room tail: align the moving taps, then judge it.
-3. Measure the CPU cost of the piano reverb.
+1. The late Room tail: align the moving taps, then judge the four gaps again.
+2. The 13 programs with two sounding piano layers are not compared.
+3. Measure the CPU cost.
 
 ## Reproduce
 

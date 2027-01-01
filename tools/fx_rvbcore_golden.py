@@ -99,7 +99,13 @@ def case_frames(kind: str, words: int) -> list[list[int]]:
 
 
 def run_case(
-    image: str, binary: Path, rvb_type: int, amount: int, kind: str, colour: int, piano: bool = False
+    image: str,
+    binary: Path,
+    rvb_type: int,
+    amount: int,
+    kind: str,
+    colour: int,
+    piano: bool = False,
 ) -> dict:
     n = 4 if piano else 8
     frames = case_frames(kind, n)

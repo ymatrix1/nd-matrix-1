@@ -44,7 +44,7 @@ pub(in crate::fx) fn wide_available() -> bool {
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,bmi1,bmi2,lzcnt")]
-unsafe fn run_wide<F: Fp>(core: &mut Core<F>, f0: [u32; 2], f2: [u32; 2]) -> [[u32; 2]; 2] {
+unsafe fn run_wide<F: Fp>(core: &mut Core<F>, f0: [u32; 2], f2: [u32; 2]) -> [[F; 2]; 2] {
     core.run_portable(f0, f2)
 }
 
@@ -89,6 +89,12 @@ impl<F: Fp> Core<F> {
     /// One call of the core on frames 0 and 2 of the low-passed block; returns the two frames of
     /// `R12`, `R14` as words.
     pub(super) fn run_flat(&mut self, f0: [u32; 2], f2: [u32; 2]) -> [[u32; 2]; 2] {
+        self.run_regs(f0, f2).map(words)
+    }
+
+    /// [`Core::run_flat`] with `R12`, `R14` as the registers hold them: 40 bits on [`Fp`] formats
+    /// that keep them.
+    pub(in crate::fx) fn run_regs(&mut self, f0: [u32; 2], f2: [u32; 2]) -> [[F; 2]; 2] {
         #[cfg(target_arch = "x86_64")]
         if wide_available() {
             // SAFETY: the CPU reports every feature `run_wide` is compiled for.
@@ -98,7 +104,7 @@ impl<F: Fp> Core<F> {
     }
 
     #[inline(always)]
-    fn run_portable(&mut self, f0: [u32; 2], f2: [u32; 2]) -> [[u32; 2]; 2] {
+    fn run_portable(&mut self, f0: [u32; 2], f2: [u32; 2]) -> [[F; 2]; 2] {
         let c = |k: i32| CTX.wrapping_add(k as u32);
         let (add, sub, mul) = (F::add2, F::sub2, F::mul2);
 
@@ -421,7 +427,7 @@ impl<F: Fp> Core<F> {
         self.fput(c(-32), t13);
         let y14 = mul(e14, out_gain);
         self.fput(c(-30), t15);
-        [words(y12), words(y14)]
+        [y12, y14]
     }
 }
 
@@ -503,7 +509,7 @@ mod tests {
             for call in 0..4_000 {
                 let x = input(call, &mut seed).map(|f| f.map(f32::to_bits));
                 let a = wide.run_flat(x[0], x[1]);
-                let b = portable.run_portable(x[0], x[1]);
+                let b = portable.run_portable(x[0], x[1]).map(words);
                 assert_eq!(a, b, "type {rvb_type} call {call}");
             }
             assert!(wide.mem == portable.mem, "type {rvb_type}");
