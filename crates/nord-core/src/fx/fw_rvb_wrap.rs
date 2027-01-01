@@ -96,10 +96,15 @@ fn mix_frame<F: Fp>(x: Frame, g: f32, w: Frame) -> Frame {
     [0, 1].map(|i| x[i].mul(g).add(w[i]).to_f32())
 }
 
-/// [`mix2`] on the register format `F`.
-pub fn mix2_as<F: Fp>(frames: &mut [Frame; 2], gain: f32, wet: (Frame, Frame)) {
-    frames[0] = mix_frame::<F>(frames[0], gain, wet.0);
-    frames[1] = mix_frame::<F>(frames[1], gain, wet.1);
+/// [`mix2`] with the core's output still in registers of format `F`: the 40 bit port must not
+/// round it to a stored word first.
+///
+/// VERIFIED: checked by `the_spring_piano_routine_reproduces_the_oracle_fingerprints`.
+pub fn mix2_regs<F: Fp>(frames: &mut [Frame; 2], gain: f32, wet: [[F; 2]; 2]) {
+    let gain = F::from_f32(gain);
+    for (frame, wet) in frames.iter_mut().zip(wet) {
+        *frame = [0, 1].map(|c| F::from_f32(frame[c]).mul(gain).add(wet[c]).to_f32());
+    }
 }
 
 /// `0x12435C`: two frames, `wet` is the core's `(R12, R14)`.

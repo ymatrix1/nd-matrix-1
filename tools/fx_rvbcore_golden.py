@@ -11,6 +11,9 @@ inputs through the Rust port and compares the words.
 
     python tools/fx_rvbcore_golden.py SRAM/core2_sram.bin > crates/nord-core/src/fx/tests_fw_rvb_golden_data.rs
 
+With `--piano` it runs the 2-frame routine `0x12435C` on the first 4 input words of each call and
+prints the table of `tests_fw_rvb_piano.rs`.
+
 The sign of a zero is not compared (the oracle prints `-0` for a flushed underflow).
 """
 
@@ -28,6 +31,8 @@ import fx_rvbcore_gen as gen
 import fx_rvbreal as rr
 
 CALLS = 3000
+#: The 2-frame routine of the piano units (`fx-reverb-leslie.md` s6).
+PIANO_PC = 0x12435C
 SEED = 0x2545F491
 #: (type, kRvbAmt, input kind, kRvbColor); amount 127 = wet only, 64 = a real mix
 CASES = (
@@ -88,14 +93,29 @@ def fnv(words) -> int:
     return h
 
 
-def run_case(image: str, binary: Path, rvb_type: int, amount: int, kind: str, colour: int) -> dict:
-    frames = (impulse_words if kind == "impulse" else noise_words)(CALLS)
+def case_frames(kind: str, words: int) -> list[list[int]]:
+    """The input of a case: `words` per call, 8 for the 4-frame routine, 4 for the 2-frame one."""
+    return [f[:words] for f in (impulse_words if kind == "impulse" else noise_words)(CALLS)]
+
+
+def run_case(
+    image: str,
+    binary: Path,
+    rvb_type: int,
+    amount: int,
+    kind: str,
+    colour: int,
+    piano: bool = False,
+) -> dict:
+    n = 4 if piano else 8
+    frames = case_frames(kind, n)
     mem0 = rr.real_layout(image, rvb_type, amount)
     send, dry = amount_words(amount)
     mem0.update({rr.RCTX + o: w for o, w in ((0x12, send), (0x13, dry), (0x14, send), (0x15, dry))})
     mem0.update({rr.RCTX + o: w for o, w in colour_overrides(rvb_type, colour).items()})
-    got = fb.parse_dumps(rr.run_oracle(image, binary, frames, mem0))
-    rows = [[got[k][rr.IN_ADDR + j] for j in range(8)] for k in range(CALLS)]
+    pc = {"pc": PIANO_PC} if piano else {}
+    got = fb.parse_dumps(rr.run_oracle(image, binary, frames, mem0, **pc))
+    rows = [[got[k][rr.IN_ADDR + j] for j in range(n)] for k in range(CALLS)]
     flat = [w for r in rows for w in r]
     nonzero = [k for k, r in enumerate(rows) if any(w & 0x7FFFFFFF for w in r)]
     first = nonzero[0] if nonzero else 0
@@ -155,14 +175,24 @@ def rust(cases: list[dict]) -> str:
     return "\n".join(out)
 
 
+def piano_rows(cases: list[dict]) -> str:
+    """The table of `tests_fw_rvb_piano.rs`."""
+    return "".join(
+        f"    ({c['type']}, {c['color']}, {c['send']:#010x}, {c['dry']:#010x}, "
+        f"{str(c['kind'] == 'noise').lower()}, {c['hash']:#018x}, {c['nonzero']}, {c['first']}),\n"
+        for c in cases
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("image")
     p.add_argument("--bin")
+    p.add_argument("--piano", action="store_true", help="the 2-frame routine `0x12435C`")
     a = p.parse_args(argv)
     binary = fb.find_binary(a.bin)
-    cases = [run_case(a.image, binary, *case) for case in CASES]
-    sys.stdout.write(rust(cases))
+    cases = [run_case(a.image, binary, *case, piano=a.piano) for case in CASES]
+    sys.stdout.write(piano_rows(cases) if a.piano else rust(cases))
     return 0
 
 

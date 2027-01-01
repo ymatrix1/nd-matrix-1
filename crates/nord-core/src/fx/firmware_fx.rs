@@ -252,8 +252,11 @@ pub struct FirmwareFx {
     /// `FX_PORT_NAMES`; on in `ALL`.
     pub reverb_call_rate: bool,
     /// Opt-in (`--fx-reverb-piano-routine`): the piano layers' reverb runs the firmware's 2-frame
-    /// routine. Not in `FX_PORT_NAMES`, not in `ALL`: the routine and its call count are
-    /// verified, but no piano oracle render confirms the sound (`reverb-call-rate.md` s4).
+    /// routine. Not in `FX_PORT_NAMES`, not in `ALL`: closer to the LLE on 61 of 64 programs and
+    /// farther on none in residual (`fx-reverb-piano-lle.md`), but four have a secondary gap over
+    /// 1 dB larger, so D2026 asks the owner (D2149).
+    ///
+    /// Check: `tools/lle_reverb_piano.py`.
     pub reverb_piano_routine: bool,
     /// Opt-in: what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
