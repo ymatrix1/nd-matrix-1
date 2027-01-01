@@ -40,9 +40,9 @@ pub const LAYER_C_INPUT_OFFSET: u32 = 0x10;
 
 /// First word of the FX1 SPORT receive block that `SMP_FX_PORT` frames are written to.
 ///
-/// VERIFIED (v1.66 `FX/core1_l2.bin` SPORT3B descriptor ring `0x20004260..0x200042EC`, 8 × 10-word
-/// transfers `cfg=0x00044223`, `xcnt=10`, `xmod=4`: `[0]` writes `0x283008D0` = `DM(0xC0234)`, `[2]`
-/// writes `0x283008F8` = `DM(0xC023E)`, `tools/verify_sharc_w18_provenance.py`).
+/// VERIFIED (`tools/verify_sharc_w18_provenance.py`): the v1.66 FX core 1 SPORT3B receive ring at
+/// `0x20004260` (8 blocks of 10 words) writes its first block to the global address of this word
+/// and its third to 10 words after it.
 pub const FX1_SMP_RECEIVE_BASE: u32 = 0xC_0234;
 
 /// Where the frames a pass produced are read.
@@ -151,11 +151,10 @@ fn env_dup_offsets() -> &'static [u32] {
 
 /// Writes four stereo bus frames into the two 10-word FX SPORT receive blocks.
 ///
-/// VERIFIED for the FX1 receive block addresses `DM(0xC0234)` / `DM(0xC023E)` and the 10-word
-/// block width (v1.66 `FX/core1_l2.bin` SPORT3B ring `0x20004260..0x200042EC`,
-/// `tools/verify_sharc_w18_provenance.py`). ASSUMED: chronological bus frames occupy the
-/// first four sample slots; the hardware DMA slot order has not been captured. Confirm with a
-/// hardware trace.
+/// VERIFIED (`tools/verify_sharc_w18_provenance.py`): the 10-word block width, and the block
+/// addresses `DM(0xC0234)` / `DM(0xC023E)` for the FX1 `base`. ASSUMED: chronological bus frames
+/// occupy the first four sample slots; the hardware DMA slot order has not been captured. Confirm
+/// with a hardware trace.
 pub fn write_smp_tdm_frames(core: &mut Core, base: u32, frames: &[Frame]) {
     for (frame, samples) in frames.iter().take(4).enumerate() {
         let block = (frame / 2) as u32 * 10;

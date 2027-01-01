@@ -8,13 +8,13 @@
 //!
 //! DMA addresses in `0x2800_0000..0x2900_0000` are the global byte view of both cores' data memory:
 //! `DM(w)` of core 1 is byte `0x2800_0000 + 4w` and of core 2 byte `0x2880_0000 + 4w` (word address
-//! `0x0A00_0000 + w` and `0x0A20_0000 + w`). VERIFIED against v1.66 L2 descriptors
-//! (`tools/verify_sharc_w18_provenance.py`): the 6 FX 2D RX descriptors (`FX/core1_l2.bin`
-//! `0x200040C8..0x20004154`, `cfg=0x04064223`, `x=2`, `y=40`) all step by `xmod = 0x80_0000` bytes
-//! (`WINDOW_WORDS = 0x20_0000` words = `CORE_BASE[1] - CORE_BASE[0]`), and the PNO/ORG 2D TX
-//! descriptors (`0x200040C8`/`E4`, `0x200040A0`/`BC`) target `GLOBAL`. [`global_to_dm`] maps such
-//! an address onto the memory of the core that owns the channel, or onto the other core's window
-//! address (served by the device store and the LLE core alias, D287) otherwise.
+//! `0x0A00_0000 + w` and `0x0A20_0000 + w`). VERIFIED (`tools/verify_sharc_w18_provenance.py`,
+//! v1.66 FX images): at start each FX core sets `DM(0xC02C0)` and polls the other core's flag, core
+//! 2 at `0x2800_0000 + 4w` and core 1 at `0x2880_0000 + 4w`; the six FX 2D receive descriptors step
+//! `0x80_0000` bytes between their two cores. ASSUMED: the window ends at `0x2900_0000` (no
+//! firmware read bounds it). [`global_to_dm`] maps such an address onto the memory of the core
+//! that owns the channel, or onto the other core's window address (served by the device store and
+//! the LLE core alias, D287) otherwise.
 //!
 //! Tag: the descriptor decoding is the existing list/2D model of `dma.rs` (EMPIRICAL there); the
 //! one-unit-per-clock pacing and the global mapping of other chips' memory are ASSUMED.
@@ -22,11 +22,14 @@ use super::dma::Port;
 use std::collections::VecDeque;
 use std::ops::Range;
 
-/// Global byte window of the two cores' data memory (VERIFIED, `tools/verify_sharc_w18_provenance.py`).
+/// Global byte window of the two cores' data memory. VERIFIED: the start
+/// (`tools/verify_sharc_w18_provenance.py`). ASSUMED: the end (module docs).
 pub const GLOBAL: Range<u32> = 0x2800_0000..0x2900_0000;
-/// Word address of `DM(0)` of core 1 and core 2 in the global word map (VERIFIED, `tools/verify_sharc_w18_provenance.py`).
+/// Word address of `DM(0)` of core 1 and core 2 in the global word map, the byte address / 4.
+/// VERIFIED (`tools/verify_sharc_w18_provenance.py`).
 pub const CORE_BASE: [u32; 2] = [0x0A00_0000, 0x0A20_0000];
-/// Words of one core's data memory window.
+/// Words of one core's data memory window. VERIFIED: the distance of the two cores
+/// (`tools/verify_sharc_w18_provenance.py`); ASSUMED: that the whole distance is one window.
 const WINDOW_WORDS: u32 = 0x20_0000;
 
 /// Word queues of one SPORT channel.
