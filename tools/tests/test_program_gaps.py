@@ -290,6 +290,7 @@ def test_rules_for_behaviour_already_checked_against_the_firmware_are_gone():
     assert rule_ids.isdisjoint({"synth.tune", "synth.osc.shape_tri", "synth.arp.gate_hardness"})
     # Program clock sync (D1678a) and KB Hold (D1678) are applied by default.
     assert rule_ids.isdisjoint({"synth.lfo.clock", "synth.lfo.shape", "synth.kb_hold"})
+    assert "synth.envelope.attack" not in rule_ids  # matches the LLE (synth-amp-env-lle)
     # The full machine does not scale the amp attack by velocity (synth-amp-env-lle.md).
     assert "synth.envelope.attack" not in keys(record("synth_a"))
 
