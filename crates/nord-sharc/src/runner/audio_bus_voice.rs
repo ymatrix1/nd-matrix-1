@@ -26,9 +26,11 @@ mod dump;
 use super::audio_bus::Frame;
 use crate::core::Core;
 
-/// First stage output word of channel 0: the record base minus 13. VERIFIED across all 16
-/// voice table slots of `ORG/core1_sram.bin`, `ORG/core2_sram.bin`, and `PNO/core2_sram.bin`
-/// (v1.66, 144/144 entries exact, `uv run python tools/verify_nord_sharc_pt2.py`).
+/// First stage output word of channel 0: the record base minus 13. VERIFIED (v1.66,
+/// `tools/verify_nord_sharc_pt2.py`: `audio_bus_voice_table`): the voice table at DM word `0xC0B6A`
+/// (16 slots of `0x26` words) of ORG core 1, ORG core 2 and PNO core 2 holds, in slot `c`, the
+/// record base `VOICE_BASE + 13 + c * VOICE_STRIDE` in word 0 and `VOICE_BASE + c * VOICE_STRIDE`
+/// in words 4 and 5.
 pub const VOICE_BASE: u32 = 0xC_1F89;
 /// Words between channel records (`0x36`). VERIFIED
 /// (`the_tone_images_hold_the_output_pointer_and_voice_record_words`), see the module note.
@@ -44,8 +46,9 @@ pub const VOICE_CHANNELS: usize = 8;
 const WORDS: usize = 8;
 
 /// First word of the strip 0 bus (`DM(0xB135C + 8 s)`). VERIFIED for strip 0
-/// (`tools/synth_voice_stage.py`, and 16/16 voice table slots in each of `ORG/core1_sram.bin`,
-/// `ORG/core2_sram.bin`, and `PNO/core2_sram.bin` via `tools/verify_nord_sharc_pt2.py`).
+/// (`tools/synth_voice_stage.py`; words 2 and 3 of every slot of the same voice table,
+/// `tools/verify_nord_sharc_pt2.py`: `audio_bus_voice_table`). EMPIRICAL (listing,
+/// `org-stage-map.md` s3): the pointer table steps it by 8 per strip.
 pub const BUS_BASE: u32 = 0xB_135C;
 /// Strip buses read. EMPIRICAL, see the module note.
 pub const BUS_STRIPS: u32 = 6;
