@@ -447,6 +447,10 @@ pub struct FirmwareOptions {
     /// `--organ-key-click on|off` (`None` = the engine default, click on): the ASSUMED contact
     /// bounce burst of `organ/keyclick.rs`, see `render_opts_organ_click`.
     pub organ_key_click: Option<bool>,
+    /// `--b3-weight-step on|off` (default off): a B3 weight path key event writes its wheel
+    /// weights in one sample and plays no noise burst (opt-in, D1979; not part of
+    /// `--firmware-all`).
+    pub b3_weight_step: bool,
     /// `--b3-wheel-law on|off` (`None` = off): the firmware tonewheel leakage and Click Level curve
     /// on the `B3Wheels` drawbar weights (`organ/b3_wheel_law.rs`, D500; needs `NS4_WAVE_TABLES`).
     /// [`Self::from_args`] turns it on when that variable names a readable file (D1152).
@@ -932,7 +936,8 @@ pub struct FirmwareOptions {
     /// `--synth-osc-stage-rate`: `SynthLayer::fw_osc_stage_rate` (the saw and PURE stages take
     /// the increment per stage sample, `docs/research/synth-osc-stage-rate.md`).
     pub synth_osc_stage_rate: bool,
-    /// `--synth-layer-pan`: `SynthLayer::layer_pan_law` (the program's synth layer pan is heard).
+    /// `--legacy-synth-layer-pan` turns it off: `SynthLayer::layer_pan_law` (the program's synth
+    /// layer pan is heard). On by default; `--synth-layer-pan` is still accepted.
     pub synth_layer_pan: bool,
     /// `--synth-voice-channels`: `SynthLayer::voice_channels` (poly Analog layers start on the
     /// firmware's shared voice channels).
@@ -1115,6 +1120,7 @@ impl Default for FirmwareOptions {
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
             organ_key_click: None,
+            b3_weight_step: false,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1254,7 +1260,7 @@ impl Default for FirmwareOptions {
             synth_drive_filter_off: false,
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
-            synth_layer_pan: false,
+            synth_layer_pan: true,
             synth_voice_channels: false,
             synth_fw_shape: false,
             synth_osc_env_linear_attack: false,
@@ -1460,6 +1466,7 @@ impl FirmwareOptions {
             synth_chain: Some(SynthChain::FirmwareStrip),
             b3_tail: None,
             organ_key_click: None,
+            b3_weight_step: false,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1600,7 +1607,7 @@ impl FirmwareOptions {
             synth_drive_filter_off: false,
             synth_filter_2f: false,
             synth_osc_stage_rate: false,
-            synth_layer_pan: false,
+            synth_layer_pan: true,
             synth_voice_channels: false,
             synth_fw_shape: false,
             synth_osc_env_linear_attack: false,
@@ -1691,6 +1698,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--organ-key-click") {
             o.organ_key_click = Some(parse_on_off("--organ-key-click", v)?);
+        }
+        if let Some(v) = value("--b3-weight-step") {
+            o.b3_weight_step = parse_on_off("--b3-weight-step", v)?;
         }
         if let Some(v) = value("--vox-key-queue") {
             o.vox_key_queue = Some(parse_on_off("--vox-key-queue", v)?);
@@ -2154,6 +2164,9 @@ impl FirmwareOptions {
         o.synth_filter_2f |= has("--synth-filter-2f");
         o.synth_osc_stage_rate |= has("--synth-osc-stage-rate");
         o.synth_layer_pan |= has("--synth-layer-pan");
+        if has("--legacy-synth-layer-pan") {
+            o.synth_layer_pan = false;
+        }
         o.synth_voice_channels |= has("--synth-voice-channels");
         if o.synth_stage_unison {
             // a named but unusable OS update file is an error, as for the WAVE tables; an unset
@@ -2611,6 +2624,7 @@ impl FirmwareOptions {
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
+        crate::render_opts_organ_click::apply_b3_weight_step(engine, self.b3_weight_step);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -2838,6 +2852,7 @@ impl FirmwareOptions {
         apply_b3_percussion_soft_dry(engine, self.b3_percussion_soft_dry);
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
+        crate::render_opts_organ_click::apply_b3_weight_step(engine, self.b3_weight_step);
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
@@ -3414,6 +3429,9 @@ impl FirmwareOptions {
         if self.appendix_cc {
             parts.push("firmware-appendix-cc".into());
         }
+        if self.b3_weight_step {
+            parts.push("b3-weight-step".into());
+        }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());
         }
@@ -3622,8 +3640,8 @@ impl FirmwareOptions {
         if self.sample_map_gain {
             parts.push("sample-map-gain".into());
         }
-        if self.synth_layer_pan {
-            parts.push("layer-pan".into());
+        if !self.synth_layer_pan {
+            parts.push("legacy-synth-layer-pan".into());
         }
         if self.legacy_synth_stage_unison {
             parts.push("legacy-synth-stage-unison".into());
@@ -3956,13 +3974,17 @@ mod tests {
     }
 
     #[test]
-    fn the_layer_pan_flag_reaches_the_three_synth_layers() {
-        assert!(!from_args_no_env(&[]).unwrap().synth_layer_pan);
-        let o = from_args_no_env(&args(&["--synth-layer-pan"])).unwrap();
-        assert!(o.synth_layer_pan && o.summary().contains("layer-pan"));
+    fn the_layer_pan_is_on_by_default_and_has_a_legacy_opt_out() {
+        assert!(from_args_no_env(&[]).unwrap().synth_layer_pan);
+        assert!(FirmwareOptions::firmware_all().synth_layer_pan);
+        assert!(!FirmwareOptions::legacy_all().synth_layer_pan);
+        let e = Stage4Engine::new(48_000.0);
+        assert!(e.synth_a.layer_pan_law && e.synth_b.layer_pan_law && e.synth_c.layer_pan_law);
+        let o = from_args_no_env(&args(&["--legacy-synth-layer-pan"])).unwrap();
+        assert!(!o.synth_layer_pan && o.summary().contains("legacy-synth-layer-pan"));
         let mut e = Stage4Engine::new(48_000.0);
         o.apply_to(&mut e);
-        assert!(e.synth_a.layer_pan_law && e.synth_b.layer_pan_law && e.synth_c.layer_pan_law);
+        assert!(!e.synth_a.layer_pan_law && !e.synth_b.layer_pan_law && !e.synth_c.layer_pan_law);
     }
 
     #[test]

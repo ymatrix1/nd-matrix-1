@@ -476,7 +476,8 @@ pub struct SynthLayer {
     pub(crate) channel_slot: Option<usize>,
     /// Stored layer pan of the program, -60 (left) to 60 (right).
     pub layer_pan: i8,
-    /// Opt-in `--synth-layer-pan`: `layer_pan` is heard (`layer_pan.rs`).
+    /// `layer_pan` is heard (`layer_pan.rs`). On by default, `--legacy-synth-layer-pan` turns it
+    /// off; a [`SynthLayer::legacy`] layer starts with it off.
     pub layer_pan_law: bool,
     /// Start phases of the voice channels from the OS update file (`p_start_phases.rs`), set with
     /// the switch above; `None` keeps the ASSUMED spread.
@@ -973,6 +974,7 @@ impl SynthLayer {
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: false,
+            layer_pan_law: false,
             fw_stage3: false,
             firmware_velocity: false,
             arp_firmware_walk: false,
@@ -1035,7 +1037,7 @@ impl SynthLayer {
             next_channel: None,
             channel_slot: None,
             layer_pan: 0,
-            layer_pan_law: false,
+            layer_pan_law: true,
             stage_unison_phases: None,
             ladder_makeup: None,
             strip_stage: None,

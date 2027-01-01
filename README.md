@@ -51,7 +51,7 @@ not that every value in it was checked.
 | 2026-12-23 | 2,627 (39 %) | 4,074 (60 %) | 52 (1 %) |
 | 2026-12-28 | 5,670 (76 %) | 1,770 (24 %) | 0 (0 %) |
 
-The jump in the last row comes mostly from bringing the classification table up to date: the same renders rated with the previous table give 45 percent. It was measured with the Nord OS v1.68 update file loaded; without it the share is estimated at 70 percent, by re-rating the same data rather than rendering again. It also depends on judgement calls: the same data reads from 46 to 87 percent ([other readings](docs/research/program-coverage.md)). **Unmodelled 0 does not mean nothing is missing:** the count covers only the paths this sweep tracks. By default the engine still ignores the program's GLOBAL effect flags (45 programs), synth layer pan (35) and pitch stick settings, and the [feature gap census](docs/research/feature-gap-census.md) of 2026-12-27 lists 202 of 384 programs with at least one unmodelled feature (some of its rows may be out of date).
+The jump in the last row comes mostly from bringing the classification table up to date: the same renders rated with the previous table give 45 percent. It was measured with the Nord OS v1.68 update file loaded; without it the share is estimated at 70 percent, by re-rating the same data rather than rendering again. It also depends on judgement calls: the same data reads from 46 to 87 percent ([other readings](docs/research/program-coverage.md)). **Unmodelled 0 does not mean nothing is missing:** the count covers only the paths this sweep tracks. By default the engine still ignores the program's GLOBAL effect flags (45 programs), and the [feature gap census](docs/research/feature-gap-census.md) of 2026-12-27 lists 202 of 384 programs with at least one unmodelled feature (some of its rows may be out of date).
 
 ```mermaid
 xychart-beta
@@ -123,7 +123,7 @@ Read the full specification suite in [`docs/`](docs/README.md):
 
 Tagged releases ship `ns4` (CLI), `nd-matrix-1` (GUI), `nd-matrix-1-standalone`, and the CLAP + VST3 DAW plugins in multiple formats (all with `.sha256` checksums):
 - **Windows (x86_64):** `-setup.exe` installer (with selectable GUI, CLI, VST3 & CLAP components) and portable `.zip`
-- **macOS (arm64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
+- **macOS (arm64 and x86_64):** `.pkg` installer (selectable app, VST3 & CLAP), `.dmg` disk image, and portable `.tar.gz`
 - **Linux (x86_64):** `.deb` package, portable `.AppImage` (run with `--install-plugins` to copy CLAP/VST3 to `~/.clap` and `~/.vst3`), and `.tar.gz`
 
 All builds are unsigned and provided **AS IS, without warranty or support of any kind**. The plugin has been checked by hand in SoundCraft 0.20.1 (VST3, program load and bounce) and FL Studio (top bar and program load) on Windows; no other host is verified ([docs/HOST_COMPATIBILITY.md](docs/HOST_COMPATIBILITY.md) section 7). Maintainers: see [docs/RELEASING.md](docs/RELEASING.md).
