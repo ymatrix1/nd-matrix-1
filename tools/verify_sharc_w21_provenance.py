@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Verify Wave 21 `VERIFIED` provenance tags in `crates/nord-sharc`.
+"""Compare `crates/nord-sharc` constants with CCES and Windows SDK headers.
 
     python tools/verify_sharc_w21_provenance.py [--cces DIR] [--winsdk DIR] [--root DIR]
 
 Reads constants, ranges, `Channel::read` offsets and register name tables from the Rust sources and
 checks them against the CCES 2.12.1 ArchDef XMLs and `sys/ADSP_21571*.h` headers, and the Windows
 SDK `um/WinBase.h` and `um/winnt.h`.
+
+No source comment cites this tool: it has not been run against installed headers. It is for a
+machine that has them.
 
 CCES: `--cces`, else `NS4_CCES`, else `.reference/cces`. Windows SDK include directory of one
 version: `--winsdk`, else `NS4_WINSDK`, else `.reference/winsdk`, else the newest under
@@ -421,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"DIFF: {e}", file=sys.stderr)
         return 1
     if ran:
-        print(f"OK: Wave 21 provenance verified ({ran} source group(s), 0 differences)")
+        print(f"OK: constants match the headers ({ran} source group(s), 0 differences)")
     required = os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1"
     return 1 if skipped and required else 0
 

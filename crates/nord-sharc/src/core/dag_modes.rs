@@ -13,12 +13,9 @@
 //! set and `CB7I`/`CB15I` (vectors 30/31) is latched. The wrap is noted while the address is
 //! computed (`Core::cb_wrap`) and latched when the instruction ends.
 //!
-//! Provenance: the bit positions `MODE1_BDCST9`, `MODE1_BDCST1`, `CB7S` and `CB15S` VERIFIED
-//! (`tools/verify_sharc_w21_provenance.py`) against CCES 2.12.1 `ADSP-214xx-core.xml`
-//! (`MODE1.BDCST9`/`BDCST1`, `STKYX.CB7Sx`/`CB15Sx`) and `ADSP-215xx-core.xml`
-//! (`MODE1.BDCST9`/`BDCST1`, `STKYX.CB7S`/`CB15S`). Semantics are PRM text (Table A-1); not
-//! measured on hardware (ASSUMED for the exact trigger on a wrap with `L = 0`, the PRM says the
-//! interrupt then occurs at every change of `I7` after it crossed `B7`: not modelled).
+//! Provenance: MODE1 bit numbers and semantics are PRM text (Table A-1); not measured on
+//! hardware (ASSUMED for the exact trigger on a wrap with `L = 0`, the PRM says the interrupt
+//! then occurs at every change of `I7` after it crossed `B7`: not modelled).
 use super::vectors::Event;
 use super::Core;
 

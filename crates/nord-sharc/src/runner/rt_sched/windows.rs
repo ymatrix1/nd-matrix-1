@@ -5,24 +5,23 @@
 //! other dependencies here, and its MIT/Apache-2.0 terms are in `about.toml`'s accepted list, so
 //! switching later is possible). `avrt.lib` ships with the Windows SDK.
 //!
-//! Provenance: constant values VERIFIED (`tools/verify_sharc_w21_provenance.py`, exact match)
-//! against Windows SDK headers `WinBase.h` and `winnt.h`. The Windows CI job compiles and links
-//! this file and runs the pure tests below; the Win32 calls themselves were never exercised on
-//! Windows here.
+//! Provenance: ASSUMED. The constants are the documented Win32 values, typed from memory of the
+//! headers; the Windows CI job compiles and links this file and runs the pure tests below, but
+//! no test reads the values back from the OS. A cross-check against
+//! `windows_sys::Win32::System::Threading` would justify an upgrade (not done: the crate is not a
+//! direct dependency). The Win32 calls were never exercised on Windows.
 use super::{PriorityClass, SchedError, ThreadPriority};
 
-/// VERIFIED: value in `WinBase.h` (`tools/verify_sharc_w21_provenance.py`).
+/// ASSUMED: `NORMAL_PRIORITY_CLASS` = 0x20 (`processthreadsapi.h`), from memory.
 pub const NORMAL_PRIORITY_CLASS: u32 = 0x20;
-/// VERIFIED: value in `WinBase.h` (`tools/verify_sharc_w21_provenance.py`).
-/// `REALTIME_PRIORITY_CLASS` is deliberately not defined.
+/// ASSUMED: `HIGH_PRIORITY_CLASS` = 0x80, from memory. `REALTIME_PRIORITY_CLASS` (0x100) is
+/// deliberately not defined.
 pub const HIGH_PRIORITY_CLASS: u32 = 0x80;
-/// VERIFIED: value in `WinBase.h` (`tools/verify_sharc_w21_provenance.py`).
+/// ASSUMED: `THREAD_PRIORITY_NORMAL` = 0, from memory.
 pub const THREAD_PRIORITY_NORMAL: i32 = 0;
-/// VERIFIED: `THREAD_BASE_PRIORITY_MAX` (`WinBase.h` / `winnt.h`,
-/// `tools/verify_sharc_w21_provenance.py`).
+/// ASSUMED: `THREAD_PRIORITY_HIGHEST` = 2, from memory.
 pub const THREAD_PRIORITY_HIGHEST: i32 = 2;
-/// VERIFIED: `THREAD_BASE_PRIORITY_LOWRT` (`WinBase.h` / `winnt.h`,
-/// `tools/verify_sharc_w21_provenance.py`).
+/// ASSUMED: `THREAD_PRIORITY_TIME_CRITICAL` = 15, from memory.
 pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;
 
 pub fn class_value(c: PriorityClass) -> u32 {
