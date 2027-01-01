@@ -22,3 +22,8 @@ String Res is audible by default and follows the firmware.
 
 ## Out of Scope
 The invented modal resonators.
+
+## 2027-01-01
+
+Rerun on White Grand: no change against s12. New check `tools/arm_piano_resonance_damp.py`: voice reuse also cuts resonance voices at releases. Nothing ported; the next step is still the firmware's voice allocator (114 slots, level cache, steal order). `docs/research/piano-resonance-voices.md` s13.
+
