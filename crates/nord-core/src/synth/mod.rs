@@ -105,6 +105,8 @@ mod press_order;
 mod render;
 mod render_va;
 mod run_switches;
+mod sample_level;
+pub(crate) use sample_level::key_levels as sample_key_levels;
 mod sample_dyn;
 mod sample_eq;
 mod sample_fade_in;
@@ -664,6 +666,9 @@ pub struct SynthLayer {
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
     /// (`cbin::sample_tail`, which tags the selector and the filter and names their checks; D1317).
     pub sample_deemphasis: bool,
+    /// Opt-in `--sample-map-gain`: a sample note's level is the map gains of its file
+    /// (`sample_level.rs`) instead of the stroke gain.
+    pub sample_map_gain: bool,
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. On by default since D1769; `--legacy-sample-loop` turns it off.
     pub sample_loop_fw: bool,
@@ -990,6 +995,7 @@ impl SynthLayer {
             mono_restart: false,
             sample_zone_fw: false,
             sample_deemphasis: false,
+            sample_map_gain: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
             sample_eq: None,
@@ -1083,6 +1089,7 @@ impl SynthLayer {
             sample_slots_fw: false,
             firmware_restrike: false,
             sample_deemphasis: true,
+            sample_map_gain: false,
             sample_loop_fw: true,
             sample_eq: None,
             sample_vel: None,

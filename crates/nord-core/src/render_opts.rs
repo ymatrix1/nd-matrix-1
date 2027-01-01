@@ -1061,6 +1061,10 @@ pub struct FirmwareOptions {
     /// 1-pole tail filter (`cbin::sample_tail`, VERIFIED; D1317). On by default since D1314b.
     /// Checked by `tests::the_pairs_are_the_arm_literal_pool`.
     pub sample_deemphasis: bool,
+    /// `--sample-map-gain`: `SynthLayer::sample_map_gain` (a sample note's level is its file's
+    /// map gains, not the stroke gain). Opt-in: the sample path's absolute level is not matched
+    /// (`docs/research/sample-map-gain.md`).
+    pub sample_map_gain: bool,
     /// `--firmware-synth-velocity` / `--legacy-synth-velocity`: `SynthLayer::firmware_velocity` (amp
     /// and filter-envelope velocity laws of the ORG core 2 pass, EMPIRICAL against `sharc-org`; file
     /// bits EMPIRICAL by the program recall, the multiply inside the voice ASSUMED). On by default
@@ -1291,6 +1295,7 @@ impl Default for FirmwareOptions {
             sample_unison_fw: false,
             sample_slots_fw: false,
             sample_deemphasis: true,
+            sample_map_gain: false,
             synth_velocity_fw: true,
             firmware_routing: true,
             amp_path: None,
@@ -1437,6 +1442,7 @@ impl FirmwareOptions {
             piano_hold_decay: false,
             piano_harpsichord_touch: false,
             sample_deemphasis: false,
+            sample_map_gain: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
             pipe2_wave: Some(false),
@@ -1636,6 +1642,7 @@ impl FirmwareOptions {
             sample_unison_fw: false,
             sample_slots_fw: false,
             sample_deemphasis: true,
+            sample_map_gain: false,
             synth_velocity_fw: true,
             firmware_routing: true,
             amp_path: None,
@@ -2304,6 +2311,7 @@ impl FirmwareOptions {
         o.sample_unison_fw |= has("--sample-unison-fw");
         o.sample_slots_fw |= has("--sample-octave-slots-fw");
         o.sample_deemphasis |= has("--sample-deemphasis");
+        o.sample_map_gain |= has("--sample-map-gain");
         o.firmware_routing |= has("--firmware-routing");
         if has("--legacy-routing") {
             o.firmware_routing = false;
@@ -2986,6 +2994,9 @@ impl FirmwareOptions {
         engine.synth_a.sample_deemphasis = self.sample_deemphasis;
         engine.synth_b.sample_deemphasis = self.sample_deemphasis;
         engine.synth_c.sample_deemphasis = self.sample_deemphasis;
+        engine.synth_a.sample_map_gain = self.sample_map_gain;
+        engine.synth_b.sample_map_gain = self.sample_map_gain;
+        engine.synth_c.sample_map_gain = self.sample_map_gain;
         engine.synth_a.firmware_velocity = self.synth_velocity_fw;
         engine.synth_b.firmware_velocity = self.synth_velocity_fw;
         engine.synth_c.firmware_velocity = self.synth_velocity_fw;
@@ -3629,6 +3640,9 @@ impl FirmwareOptions {
         }
         if self.synth_voice_channels {
             parts.push("synth-voice-channels".into());
+        }
+        if self.sample_map_gain {
+            parts.push("sample-map-gain".into());
         }
         if !self.synth_layer_pan {
             parts.push("legacy-synth-layer-pan".into());
@@ -4444,6 +4458,20 @@ mod tests {
                 && !e.synth_b.firmware_velocity
                 && !e.synth_c.firmware_velocity
         );
+    }
+
+    #[test]
+    fn the_sample_map_gain_is_opt_in_and_reaches_every_synth_layer() {
+        assert!(!FirmwareOptions::default().sample_map_gain);
+        assert!(!FirmwareOptions::legacy_all().sample_map_gain);
+        let e = Stage4Engine::new(48_000.0);
+        assert!(!e.synth_a.sample_map_gain && !e.synth_c.sample_map_gain);
+        let on = FirmwareOptions::from_args(&["--sample-map-gain".into()]).unwrap();
+        assert!(on.sample_map_gain && on.summary().contains("sample-map-gain"));
+        let mut e = Stage4Engine::new(48_000.0);
+        on.apply_to(&mut e);
+        assert!(e.synth_a.sample_map_gain && e.synth_b.sample_map_gain);
+        assert!(e.synth_c.sample_map_gain);
     }
 
     #[test]

@@ -32,3 +32,7 @@ Sty velocity fields, peaking EQ (ns4-sq7e); changing default Unison voice gains/
 ## Triage 2026-12-29
 
 State at main `d8a26f510`: loader offsets verified by `test_map_gains_arm_offsets_v166`; Unison voice builder reads `0x506`, `0x507` (unsigned), `0x508..0x50F`, `0x510..0x512`, `0x517`, `0x51A`, `0x51D`, and `0x523`, while `0x513..0x516` and `0x520` (`+0x298`) are not read there and `+0x7D0` is unread in `0xC01C0000..0xC01F5000`. Factory census of all 195 `.nsmp4` files confirms `0x517/0x51A/0x520` are constant `0x804DD` (`-6 dB`) while `0x50A` (`15` in 186, `20/0/30` in 9) and `0x50C` (`40` in 182, `30/50/0/60` in 13) match `synth/sample_unison.rs` `DETUNE_2_CENTS = 0.573` and `DETUNE_3_CENTS = 1.525`. Bean stays open until consumers of `0x513..0x516`, `0x520`, and `+0x7D0` are confirmed and the remaining fields are applied or recorded as unused.
+
+## Sample level (2026-12-30)
+
+The header gain times the gain of the sounding key set the level of a sample note on the LLE; the stroke gain does not ([sample-map-gain](../docs/research/sample-map-gain.md)). Ported as the opt-in `--sample-map-gain`; the sample path's absolute level is still open (bean `ns4-slvl`).

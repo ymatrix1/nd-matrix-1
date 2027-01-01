@@ -100,6 +100,7 @@ impl SynthLayer {
         self.sample_unison_fw = old.sample_unison_fw;
         self.sample_slots_fw = old.sample_slots_fw;
         self.sample_deemphasis = old.sample_deemphasis;
+        self.sample_map_gain = old.sample_map_gain;
         self.sample_loop_fw = old.sample_loop_fw;
         self.keep_sample_voice_eq(old);
         self.keep_sample_vel_filter(old);
