@@ -18,9 +18,9 @@ pub const SH_SEEDS: [u32; 3] = [0x1267, 0x1269, 0x126B];
 /// VERIFIED (image word, record word 4 of the ORG core 2 LFO pass): the smoothing coefficient.
 /// Checked by `lfo_and_glide_words_are_the_image_words` (`DM(0xC13AA)` of ORG core 2).
 const SMOOTH_COEF: u32 = 0x3F7D_A3C2;
-/// ASSUMED: the smoother of the ORG core 2 LFO pass runs once per two SY frames. That is the rate
-/// at which the ARM's increment words give the displayed free-running Hz of the PNO core 1
-/// generator; the core 2 pass itself was not timed.
+/// VERIFIED: the smoother of the ORG core 2 LFO pass runs once per two SY frames, for both lanes of
+/// all three layers (LLE, `tools/lle_lfo_smoother_rate.py`: 21,700 stores per second against
+/// 21,701.2, `docs/research/synth-lfo-smoother-rate.md`).
 const PASS_RATE_HZ: f32 = SY_FRAME_RATE_HZ / 2.0;
 /// VERIFIED: Master Clock phase multiplier of the 17 divisions `4/1` to `1/64`
 /// (`tools/synth_lfo_law.py clock`, all 128 stored rate values).

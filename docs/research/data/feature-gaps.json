@@ -126,16 +126,6 @@
    "ref": "docs/decisions/D1621"
   },
   {
-   "key": "synth.lfo.smoother",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 105,
-   "uses": 140,
-   "label": "LFO: firmware generator, smoother rate assumed",
-   "optin": "",
-   "ref": "docs/decisions/D1678a"
-  },
-  {
    "key": "synth.unison.stage",
    "area": "synth",
    "status": "unmodelled",
