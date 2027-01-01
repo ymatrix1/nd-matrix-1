@@ -166,9 +166,10 @@ pub(super) fn render(
     loop_rate: Option<f32>,
 ) -> (f32, f32) {
     let heads = loop_rate.map(|rate| (&mut v.loop_heads, rate));
+    let map_law = v.sample_map_law;
     let positions = &mut v.uni_sample_pos;
     let (out, alive) = mix(
-        sound, plan, positions, kernels, step, gain, kernel, deemphasis, heads,
+        sound, plan, positions, kernels, step, gain, kernel, deemphasis, heads, map_law,
     );
     v.active &= alive;
     // Keep the dry head with the first voice, so turning Unison off continues the recording.
@@ -188,6 +189,7 @@ pub(super) fn mix(
     kernel: Option<usize>,
     deemphasis: bool,
     mut heads: Option<(&mut [LoopHead; 4], f32)>,
+    map_law: bool,
 ) -> ((f32, f32), bool) {
     let mut acc = (0.0f32, 0.0f32);
     let mut any_alive = false;
@@ -210,6 +212,7 @@ pub(super) fn mix(
             }),
         );
         any_alive |= alive;
+        let gain = gain * super::sample_level::zone_gain(zone, map_law);
         acc.0 += l * gain * voice.left;
         acc.1 += r.unwrap_or(l) * gain * voice.right;
     }

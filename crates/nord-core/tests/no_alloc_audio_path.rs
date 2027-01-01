@@ -8,7 +8,7 @@
 //! (engine creation, lazy tables, the first warm-up blocks) runs unarmed; the measured region is
 //! exactly the audio callback body: MIDI handling, `process_block` and the telemetry publish.
 
-use nord_core::engine::{Stage4Engine, TelemetryCell};
+use nord_core::engine::{PedalSource, Stage4Engine, StateMask, TelemetryCell};
 use nord_core::midi::MidiEvent;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -340,6 +340,81 @@ fn the_wired_delay_and_response_words_never_touch_the_heap() {
     });
     assert_eq!(calls, 0, "{calls} allocator calls");
     assert!(peak.is_finite() && peak > 0.0);
+}
+
+/// D1763: the standalone applies `SetFirmwareOptions` in the audio callback, so switching the
+/// pedal noise voicing (default, classic, Salamander) must neither allocate nor free.
+#[test]
+fn switching_the_pedal_noise_voicing_never_touches_the_heap() {
+    use nord_core::render_opts::FirmwareOptions;
+    let mut e = Stage4Engine::new(48_000.0);
+    let options = |salamander: bool, classic: bool| FirmwareOptions {
+        salamander_pedal_noise: salamander,
+        classic_pedal_noise: classic,
+        ..FirmwareOptions::default()
+    };
+    let sets = [(false, false), (false, true), (true, false), (true, true)]
+        .map(|(salamander, classic)| options(salamander, classic));
+    let mut left = vec![0.0f32; 256];
+    let mut right = vec![0.0f32; 256];
+    // Warm-up (unarmed): one-time initialisation of the other switches may allocate here.
+    for set in &sets {
+        set.apply_exact(&mut e);
+        e.process_block(&mut left, &mut right);
+    }
+    let mut flips = 0;
+    let calls = count_allocator_calls(|| {
+        // Every ordered pair of the four settings, the pedal pressed and released under each.
+        for from in &sets {
+            for to in &sets {
+                for set in [from, to] {
+                    set.apply_exact(&mut e);
+                    // The classic switch wins over the Salamander one.
+                    let classic = set.classic_pedal_noise;
+                    assert_eq!(e.piano_a.classic_pedal_noise(), classic);
+                    let salamander = set.salamander_pedal_noise && !classic;
+                    assert_eq!(e.piano_a.salamander_pedal_noise(), salamander);
+                    for value in [127, 0] {
+                        e.set_sustain_cc(PedalSource::Global, value);
+                        e.process_block(&mut left, &mut right);
+                    }
+                    flips += 1;
+                }
+            }
+        }
+    });
+    assert_eq!(flips, 32);
+    assert_eq!(calls, 0, "switching made {calls} allocator calls");
+}
+
+/// D1763: `swap_state` (Undo, paste, recall) runs in the audio callback and hands the incoming
+/// layer the current voicing.
+#[test]
+fn swapping_the_state_across_pedal_noise_voicings_never_touches_the_heap() {
+    let mut e = Stage4Engine::new(48_000.0);
+    let mut state = e.capture_state();
+    let mut left = vec![0.0f32; 256];
+    let mut right = vec![0.0f32; 256];
+    e.process_block(&mut left, &mut right);
+    let calls = count_allocator_calls(|| {
+        // The stored layers keep the voicing they left with, so every swap has to switch the
+        // incoming ones: (salamander, classic).
+        let voicings = [(false, true), (false, false), (true, false), (false, false)];
+        for &(salamander, classic) in voicings.iter().cycle().take(8) {
+            for piano in [&mut e.piano_a, &mut e.piano_b] {
+                piano.set_salamander_pedal_noise(salamander);
+                piano.set_classic_pedal_noise(classic);
+            }
+            e.swap_state(&mut state, StateMask::ALL);
+            for piano in [&e.piano_a, &e.piano_b] {
+                assert_eq!(piano.salamander_pedal_noise(), salamander);
+                assert_eq!(piano.classic_pedal_noise(), classic);
+            }
+            e.set_sustain_cc(PedalSource::Global, 127);
+            e.process_block(&mut left, &mut right);
+        }
+    });
+    assert_eq!(calls, 0, "swap_state made {calls} allocator calls");
 }
 
 /// D1775: `apply_exact` runs on the audio thread and moves the program reverb between its two

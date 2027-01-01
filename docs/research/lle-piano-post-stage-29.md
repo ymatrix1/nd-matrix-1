@@ -89,11 +89,51 @@ for s in slugs:
 "
 ```
 
+## 4. Live rerenders of the open programs (2026-12-31)
+
+All 29 programs were rendered again with OS v1.66 images, the factory bank and the second piano of [lle-smp-second-piano](lle-smp-second-piano.md). Data: [lle-piano-post-stage-29-live.csv](data/lle-piano-post-stage-29-live.csv). All four runs use the same native render of 2026-12-31, so differences between them are the LLE side alone. EMPIRICAL, one run each.
+
+| Run | LLE configuration |
+|---|---|
+| `T` | the run before D1768: `lle_full_census run --piano-bus-tap` (piano only: SMP layer bus; mixed: no piano, native without it) |
+| `B` | post stage and firmware routing, both pianos, `kEq` filter bypassed: `NS4_LLE_IIR_ACCEL=0` and `--dsp-message 1000:1:4:W:0x3F800000` for `W` = `0x9403E`, `0x94042`, `0x94046`, `0x9404A` |
+| `C` | the default oracle with layer A's piano only (the census run after D1768) |
+| `A` | the default oracle, both pianos |
+
+Scores use the medians of section 1: `T` 0.8 (`piano`) or 10.1 (`fw`), the others 6.5 or 8.8. `L` is native minus LLE wet level, `C` the wet colour gap, dB. So `T` to `B` is the signal path, `B` to `A` the `kEq` filter, `C` to `A` the second piano.
+
+| Program | `T` | `B` | `C` | `A` | Cause |
+|---|---:|---:|---:|---:|---|
+| `Big_Felt_Pad_Whl` | 2.73 | 1.03 | 8.40 | 1.00 | layer B was not served: `L` 34.0 to 5.8, `C` 22.9 to 1.4 |
+| `J3_Open_Sky` | 1.97 | 0.68 | 2.12 | 0.68 | layer B was not served: `C` 8.5 to 2.7 |
+| `Studio_Keys_1` | 2.20 | 1.00 | 2.05 | 1.06 | layer B was not served: `C` 8.2 to 1.4 |
+| `Pno_Brass_Punch` | 1.00 | 0.82 | 1.10 | 0.82 | layer B was not served: `C` 4.4 to 3.3 |
+| `Dyno_Chorus_Mk_I` | 0.47 | 0.53 | | 1.52 | `kEq` filter: `C` 0.9 to 6.1 |
+| `Velvet_Bop` | 0.53 | 0.50 | | 1.33 | `kEq` filter: `C` 1.4 to 3.9, `L` 8.0 to 2.5 |
+| `Waits_Upright` | 0.47 | 0.57 | | 1.10 | `kEq` filter: `C` 2.0 to 4.4, `L` 8.2 to 4.2 |
+| `Chamber_Upright` | 0.78 | 1.07 | | 1.25 | path (`C` 3.1 to 4.3), then `kEq` (to 5.0) |
+| `Unstable_CP` | 1.23 | 1.47 | | 1.62 | colour gap already in `T` (4.9); path and `kEq` raise it to 6.5 |
+| `Live_CP_Grand` | 1.25 | 1.38 | | 1.50 | colour gap already in `T` (5.0); `kEq` to 6.0 |
+| `Rising_Sun` | 1.70 | 2.30 | | 2.47 | level gap already in `T` (`L` 15.2, now 16.2) against a lower `fw` median (10.1 to 8.8) |
+| `C_and_G` | 1.00 | 1.93 | 1.40 | 1.93 | level term: `L` 0.7 (closer than most) against the `piano` median 6.5; colour `T` 4.0, `B` 6.6, `A` 7.7 |
+| `Koln_Grand` | 0.30 | 0.60 | | 0.75 | at or under 1 in every run; rise is path and `kEq` colour (0.7 to 3.0) |
+| `J3_White_Grand` | 0.31 | 0.48 | | 0.50 | at or under 1 in every run |
+| `Vintage_Pan_Mk_I` | 0.63 | 0.69 | | 0.74 | no longer reproduces (1.45 in the census) with the current native core |
+| `Long_EP_Ondre_J` | 0.97 | 0.72 | | 0.70 | no longer reproduces (1.43 in the census) with the current native core |
+| `Piano_Soft_Orch` | 1.32 | 4.00 | | 3.88 | **not explained**, below |
+
+`Piano_Soft_Orch` (piano and three sample layers). The sample layers are not the source: without the piano the LLE plays -62.6 dBFS, without the samples -32.5 dBFS, the full program -32.4. So the whole gap (`L` 14.4, `C` 15.5 wet) is the piano voice. `kEq` is not the cause (`B` `C` 16.0). Dry, held 16,384 samples from 2,000 after onset, note 60: both sides peak at 262 Hz, but the second harmonic is 21 dB under the fundamental in the LLE and 7 dB under it natively, and the LLE keeps harmonics at 1.6 to 2.1 kHz that the native render lacks. The ARM names strokes 464 and 455 at note on. Which strokes and filter the native core uses here was not compared. `T` did not include the piano (mixed program), so the gap is newly measured, not new.
+
+The verdicts "`kEq` filter" rest on `B` against `A`, which also differ by the gate words written at tick 1,000. Which row the instrument's filter plays stays open (OQ95).
+
 ## Implications
 
+Before section 4:
+
 - **12** of the 29 programs are explained: median rescoring (3), mixed `fw` whose `wet_level` moved closer to 0 dB but further below both `fw` medians (6), and explained stand-in rerenders already in [lle-piano-post-stage](lle-piano-post-stage.md) s4 (3).
-- **17** of the 29 programs remain open: `Big_Felt_Pad_Whl` (silent in LLE both ways) and `Piano_Soft_Orch` (colour), both still unexplained, plus **15** not yet re-rendered with a live LLE stand-in (`Pno_Brass_Punch`, 2 mixed `fw`, 5 piano-only colour, and 7 piano-only level). `12 + 17 = 29`.
+- After section 4, **28** have a cause or no longer exceed the limit and 1 (`Piano_Soft_Orch`) is open.
+- Before section 4, **17** of the 29 programs remained open: `Big_Felt_Pad_Whl` (silent in LLE both ways) and `Piano_Soft_Orch` (colour), both still unexplained, plus **15** not yet re-rendered with a live LLE stand-in (`Pno_Brass_Punch`, 2 mixed `fw`, 5 piano-only colour, and 7 piano-only level). `12 + 17 = 29`.
 
 ## Follow-ups
 
-- On a machine with `NS4_LLE_DIR` and the factory backup, re-render the 15 unconfirmed programs with `--smp-gates` / `NS4_LLE_IIR_ACCEL=0` and trace why `Big_Felt_Pad_Whl` is -62.0 dBFS in the LLE and why `Piano_Soft_Orch` changes colour.
+- Compare the native core's strokes and timbre for `Piano_Soft_Orch` with the LLE's strokes 464 and 455.

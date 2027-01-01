@@ -42,6 +42,8 @@ Inspection of the control panel PCB (`12916-Lg.jpg`) and high-resolution panel p
 
 ## 3. Analog Output & D/A Reconstruction Stage (`CS4392` + `LM833` / `LF353`)
 
+The Stage 4 board carries `CS4392-KZZ` at `U81` and `U82` (marking read 2026-12-31, [mainboard-photo-analysis](mainboard-photo-analysis.md)). The filter and buffer parts below are not confirmed on Stage 4.
+
 From the Clavia MainBoard schematic (`MainBoard B vers 1.41`, analog output channels `CH1..CH4` and Headphone out):
 1. **D/A Converter (`Cirrus Logic CS4392`):** 24-bit, 192 kHz multi-bit Delta-Sigma DAC with differential analog outputs (`AOUTL±`, `AOUTR±`).
 2. **Differential Reconstruction Filter (`LM833` Dual Low-Noise Audio Op-Amp):** Active 2nd-order low-pass differential summer ($R = 4.7\text{ k}\Omega$, $C = 820\text{ pF}$, $f_{-3\text{dB}} \approx 41.2\text{ kHz}$).

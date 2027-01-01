@@ -426,6 +426,7 @@ mod tests {
             style: None,
             unison: None,
             fine_tune: 0,
+            key_levels: None,
         });
         apply_audio_command(
             AudioCommand::LoadSynthSample {

@@ -121,9 +121,11 @@ impl LayerFxChain {
         }
 
         // `LP24` / `HP24`: 24 dB/oct (2 cascaded 2nd-order sections), cutoff = EQ Mid Freq knob,
-        // resonance = Mid knob. EMPIRICAL: names `LP24`/`HP24` read by hand from the image (0x2cc6cc), no
-        // check reads them. ASSUMED: Butterworth-4 section Q (0.5412 / 1.3066) with resonance
-        // scaling the second section's Q; real topology unknown.
+        // resonance = Mid knob. VERIFIED: NUL-terminated names `LP24`/`HP24` in OS v1.66
+        // `bank0_CODE.bin` at offsets `0x2cc730` / `0x2cc738` (within the Amp Type string table
+        // starting at `0x2cc6cc`; checked by `tools/verify_core_w21_provenance.py`). ASSUMED:
+        // Butterworth-4 section Q (0.5412 / 1.3066) with resonance scaling the second section's Q;
+        // real topology unknown.
         if self.process_fw_lp24(&mut l, &mut r) {
             // handled by the firmware pair (opt-in `FirmwareFx::lp24`)
         } else if matches!(

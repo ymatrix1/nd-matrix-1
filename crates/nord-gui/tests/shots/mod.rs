@@ -295,7 +295,7 @@ fn read(h: &Harness<'_>, screen: Screen, light: bool, view: View, page: usize) -
 fn shoot(screen: Screen, light: bool, view: View) -> Vec<Shot> {
     let audio = handle();
     let mut modern = ModernUiState::new(true);
-    modern.light_mode = light;
+    modern.set_theme_choice(Some(light));
     modern.persist_paths = false;
     screen.apply(&mut modern);
     let mut state = Stage4PanelState::default();

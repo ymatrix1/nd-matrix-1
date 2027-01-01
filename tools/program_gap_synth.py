@@ -160,10 +160,6 @@ SYNTH_RULES = (
     ),
     # Performance and pan
     _rule(
-        "synth.layer_pan", N, "Synth layer pan: stored, ignored", "synth/layer_pan.rs",
-        lambda s: s["pan"] != 0, "synth_layer_pan",
-    ),
-    _rule(
         "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
         lambda s: not s["filter_on"] and s["filter_drive"] > 0, "synth_drive_filter_off",
     ),

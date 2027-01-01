@@ -47,11 +47,13 @@ pub const GROUP_WORDS: u32 = 65_408;
 /// `tests::the_smp_page_routine_uses_the_bank_windows_and_directory_of_the_flash_model` (`NS4_LLE_DIR`).
 pub const DIR_BASE: u32 = 0xB_237B;
 
-/// The flash image and its address latch.
+/// The flash images and their address latch.
 #[derive(Debug, Default)]
 pub struct SmpFlash {
     bytes: Vec<u8>,
     base: u64,
+    /// Further files ([`SmpFlash::add`]) with the base of each, `None` until placed.
+    more: Vec<(Vec<u8>, Option<u64>)>,
     latch: u32,
     /// Reads served, by bank (1 header words, 3 data words).
     pub reads: BTreeMap<u32, u64>,
@@ -67,9 +69,44 @@ impl SmpFlash {
         }
     }
 
-    /// Words of the image.
+    /// Words of the first image.
     pub fn words(&self) -> u64 {
         self.bytes.len() as u64 / 2
+    }
+
+    /// Adds a further file and returns its number (the first is 0). It serves no read until
+    /// [`SmpFlash::set_file_base`] places it.
+    pub fn add(&mut self, bytes: Vec<u8>) -> usize {
+        self.more.push((bytes, None));
+        self.more.len()
+    }
+
+    /// Words of file `file`, `None` when there is no such file.
+    pub fn file_words(&self, file: usize) -> Option<u64> {
+        match file {
+            0 => Some(self.words()),
+            n => self.more.get(n - 1).map(|f| f.0.len() as u64 / 2),
+        }
+    }
+
+    /// Flash word of word 0 of file `file`; `None` when there is no such file or it is not placed.
+    pub fn file_base(&self, file: usize) -> Option<u64> {
+        match file.checked_sub(1) {
+            None => Some(self.base),
+            Some(n) => self.more.get(n)?.1,
+        }
+    }
+
+    /// Places word 0 of file `file` at flash word `base`; `false` when there is no such file.
+    pub fn set_file_base(&mut self, file: usize, base: u64) -> bool {
+        match file.checked_sub(1) {
+            None => self.base = base,
+            Some(n) => match self.more.get_mut(n) {
+                Some(f) => f.1 = Some(base),
+                None => return false,
+            },
+        }
+        true
     }
 
     pub fn latch(&self) -> u32 {
@@ -104,13 +141,18 @@ impl SmpFlash {
             .find(|b| (*b..*b + BANK_WORDS).contains(&ext))?;
         *self.reads.entry(bank).or_default() += 1;
         let fw = self.flash_word(ext);
-        let i = fw.wrapping_sub(self.base);
-        let at = i
-            .checked_mul(2)
-            .and_then(|a| usize::try_from(a).ok())
-            .filter(|a| a + 2 <= self.bytes.len());
-        Some(match at {
-            Some(a) => u32::from(u16::from_be_bytes([self.bytes[a], self.bytes[a + 1]])),
+        let word = |bytes: &[u8], base: u64| {
+            let a = usize::try_from(fw.wrapping_sub(base).checked_mul(2)?).ok()?;
+            let two = bytes.get(a..a.checked_add(2)?)?;
+            Some(u32::from(u16::from_be_bytes([two[0], two[1]])))
+        };
+        let found = word(&self.bytes, self.base).or_else(|| {
+            self.more
+                .iter()
+                .find_map(|(bytes, base)| word(bytes, (*base)?))
+        });
+        Some(match found {
+            Some(w) => w,
             None => {
                 self.outside += 1;
                 0
@@ -144,6 +186,25 @@ mod tests {
 
     fn flash() -> SmpFlash {
         SmpFlash::new((0u8..=255).collect())
+    }
+
+    #[test]
+    fn a_further_file_serves_reads_once_placed() {
+        let mut f = flash();
+        let n = f.add(vec![0xAB, 0xCD]);
+        assert_eq!((n, f.file_words(n), f.file_words(2)), (1, Some(1), None));
+        f.set_base(1000);
+        assert_eq!(f.read(BANK1), Some(0), "not placed: word 0 is outside");
+        assert_eq!(f.outside, 1);
+        assert_eq!((f.file_base(0), f.file_base(n)), (Some(1000), None));
+        assert!(f.set_file_base(n, 5000));
+        assert_eq!(f.read(BANK1 + 5000), Some(0xABCD));
+        assert_eq!(
+            f.read(BANK1 + 1000),
+            Some(0x0001),
+            "the first file is unchanged"
+        );
+        assert!(!f.set_file_base(2, 0));
     }
 
     #[test]

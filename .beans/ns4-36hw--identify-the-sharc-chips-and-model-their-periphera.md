@@ -4,7 +4,7 @@ title: Identify the SHARC chips and model their peripherals
 status: in-progress
 type: task
 created_at: 2026-11-12T22:36:49Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-31T00:00:00Z
 parent: ns4-trkb
 ---
 
@@ -34,3 +34,5 @@ See the PR.
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: blocked: hardware or recording. SPI2 and peek port timing (silicon or an ARM trace).
+
+2026-12-31: NS4 markings `U4` = `ADSP-21571 KSWZ-4`, `U3` = `ADSP-21489 KSWZ-4B`, one of each photographed ([mainboard-photo-analysis](../docs/research/mainboard-photo-analysis.md)). P1 to P8 are unchanged.

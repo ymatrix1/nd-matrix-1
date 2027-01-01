@@ -1,0 +1,29 @@
+program,engine,layer,share_left,share_right,balance_db
+Bank F/Cute Orchestra,lle,a,0.87,0.90,-0.04
+Bank F/Cute Orchestra,lle,b,0.06,0.06,0.00
+Bank F/Cute Orchestra,lle,c,0.07,0.05,2.02
+Bank F/Cute Orchestra,native,a,0.45,0.47,-0.09
+Bank F/Cute Orchestra,native,b,0.02,0.00,
+Bank F/Cute Orchestra,native,c,0.54,0.54,0.14
+Bank E/Brass and Wind,lle,a,0.72,0.54,2.15
+Bank E/Brass and Wind,lle,b,0.11,0.11,0.79
+Bank E/Brass and Wind,lle,c,0.16,0.35,-2.51
+Bank E/Brass and Wind,native,a,0.57,0.43,2.73
+Bank E/Brass and Wind,native,b,0.13,0.06,5.12
+Bank E/Brass and Wind,native,c,0.31,0.52,-0.84
+Bank D/Vibra Band,lle,a,0.10,0.13,1.80
+Bank D/Vibra Band,lle,b,0.07,0.16,-0.67
+Bank D/Vibra Band,lle,c,-0.09,-0.10,
+Bank D/Vibra Band,native,a,0.02,0.04,-1.14
+Bank D/Vibra Band,native,b,0.12,0.21,-0.45
+Bank D/Vibra Band,native,c,-0.15,-0.00,
+Bank A/Intense Score,lle,a,0.30,0.31,-2.11
+Bank A/Intense Score,lle,b,0.30,0.26,-1.31
+Bank A/Intense Score,lle,c,0.39,0.44,-2.54
+Bank A/Intense Score,native,a,0.23,0.22,-0.16
+Bank A/Intense Score,native,b,0.33,0.25,0.98
+Bank A/Intense Score,native,c,0.44,0.53,-1.08
+Bank D/Sunrise Mello,lle,a,0.16,0.16,0.00
+Bank D/Sunrise Mello,lle,b,0.84,0.84,0.00
+Bank D/Sunrise Mello,native,a,0.28,0.28,0.00
+Bank D/Sunrise Mello,native,b,0.72,0.72,0.00

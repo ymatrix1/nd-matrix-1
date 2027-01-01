@@ -51,7 +51,7 @@ Four Room programs (types 4 and 5) have a better residual but one gap over 1 dB 
 
 ## 4. Render changes
 
-**`render_hash` (Linux x86_64 release, without the OS file for the fx segment):** only the `engine` segment moves: peak 0.783320 to 0.861568 (+0.83 dB), RMS 0.159092 to 0.153204 (-0.33 dB). `synth`, `organ`, `piano` and `fx` are byte identical.
+**`render_hash` (Linux x86_64 release, without the OS file for the fx segment):** only the `engine` segment moves: peak 0.783320 to 0.861568 (+0.83 dB), RMS 0.159092 to 0.153204 (-0.33 dB). `synth`, `organ`, `piano` and `fx` are byte identical. After the merge of D1763 (pedal noise) the segment reads peak 0.861568, RMS 0.153267 (from 0.783320, 0.159171); the whole-file value with the OS file is `0e73faea...`. The sweep below was run before that merge.
 
 **Factory sweep** (`program_sweep`, 384 programs, main against this change, both modes alike):
 

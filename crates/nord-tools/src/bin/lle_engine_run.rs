@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! lle_engine_run --dir DIR [--ticks N] [--runs N] [--note-on TICK:NOTE:VEL]... [--note-off TICK:NOTE]...
-//!                [--npno FILE] [--no-arm] [--wav OUT] [--dump-msgs DIR]
+//!                [--npno FILE [--npno-second FILE]] [--no-arm] [--wav OUT] [--dump-msgs DIR]
 //!                [--arm-tier baseline|sb|sb-native] [--sharc-tier interp|uop|uop-native]
 //!                [--warmup N] [--telemetry FILE] [--check-baseline] [--dsp-threads N]
 //!                [--tick-budget legacy|hardware|N] [--delivery] [--input-mode instant|paced] [--keybed]
@@ -58,6 +58,7 @@
 //!   --delivery  keeps the message log and prints the pass-and-order and content digests and the
 //!            delivery passes (the log grows with the run, so it is off by default)
 //!   --library-layer-second  layer of the second entry (default: that of the first)
+//!   --npno-second  the SMP flash of the `--library-second` piano, at its own directory index
 //!   --library-second  loads a second entry through `select(core, id, 1)`; --no-dsp-ready omits the
 //!            harness's ASSUMED GPIO/status ready hooks; --trace-smp-voice watches the SMP voice
 //!            records (`smp_trace.rs`, OQ50)
@@ -428,13 +429,10 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
         let _ = writeln!(out, "{note}");
     }
     if let Some(p) = &a.npno {
-        let len = std::fs::metadata(p)
-            .map_err(|x| format!("{}: {x}", p.display()))?
-            .len();
-        if len > nord_sharc::runner::live_flash::MAX_BYTES {
-            return Err(format!("{}: {len} bytes exceeds the cap", p.display()));
-        }
-        e.bind_smp(std::fs::read(p).map_err(|x| format!("{}: {x}", p.display()))?)?;
+        e.bind_smp(args::read_npno(p)?)?;
+    }
+    if let Some(p) = &a.npno_second {
+        e.bind_smp_also(args::read_npno(p)?)?;
     }
     let smp_trace_node = if a.trace_smp_voice {
         Some(smp_trace::arm(&mut e)?)
@@ -587,8 +585,12 @@ fn run_once(a: &Args, tiers: EngineTiers, threads: usize, first: bool) -> Result
     if let Some(sr) = e.smp_refill() {
         let _ = writeln!(
             out,
-            "SMP refill: descriptors {}, law ok {}, placed {}, rec11 {:?}",
-            sr.descriptors, sr.law_ok, sr.placed, sr.rec11
+            "SMP refill: descriptors {}, law ok {}, placed {}, rec11 {:?}, files {}",
+            sr.descriptors,
+            sr.law_ok,
+            sr.placed,
+            sr.rec11,
+            sr.files()
         );
     }
     if let Some(i) = smp_trace_node {

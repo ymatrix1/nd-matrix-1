@@ -193,12 +193,14 @@ pub(super) fn fade_out_old(
             kernel,
             deemphasis,
             loop_rate.map(|rate| (&mut fade.heads, rate)),
+            v.sample_map_law,
         );
         alive = playing;
         (l, Some(r))
     } else {
         sound.zones.get(fade.zone).map_or((0.0, None), |zone| {
-            SynthLayer::render_sample_zone_stereo(
+            let zg = super::sample_level::zone_gain(zone, v.sample_map_law);
+            let (l, r) = SynthLayer::render_sample_zone_stereo(
                 kernels,
                 zone,
                 &mut fade.pos,
@@ -210,7 +212,8 @@ pub(super) fn fade_out_old(
                     head: &mut fade.heads[0],
                     rate,
                 }),
-            )
+            );
+            (l * zg, r.map(|r| r * zg))
         })
     };
     let g = fade.left as f32 / fade.len as f32;

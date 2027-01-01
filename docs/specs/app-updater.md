@@ -42,5 +42,6 @@ This detects corruption, not a compromised release: builds and checksums are uns
 ## Limits
 
 - An AppImage keeps its file name, which names the old version.
+- The app's updater does not use the AppImage's update information or `.zsync` ([RELEASING](../RELEASING.md#appimage-update-information)): it downloads the whole file as above. Those are for external AppImage update tools.
 - A failed replace (read-only folder) leaves the old AppImage and shows the error.
 - Not exercised by tests: a real installer run on each OS.

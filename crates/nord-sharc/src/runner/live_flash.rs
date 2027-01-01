@@ -37,6 +37,11 @@ pub fn load(core: &mut Core, path: &str) -> Result<String, String> {
 
 /// `F REC11`: places the loaded file for directory index `rec11` and writes the directory.
 pub fn place(core: &mut Core, rec11: u32) -> Result<String, String> {
+    place_file(core, 0, rec11)
+}
+
+/// [`place`] of file `file` of the flash (`SmpFlash::add`).
+pub fn place_file(core: &mut Core, file: usize, rec11: u32) -> Result<String, String> {
     if rec11 >= MAX_DIR_INDEX {
         return Err(format!("F: directory index {rec11:#x} out of range"));
     }
@@ -45,8 +50,9 @@ pub fn place(core: &mut Core, rec11: u32) -> Result<String, String> {
             .epchain()
             .and_then(|e| e.flash.as_mut())
             .ok_or("F: no flash image loaded (send L first)")?;
-        f.set_base(SmpFlash::base_for(rec11));
-        f.words()
+        let words = f.file_words(file).ok_or("F: no such flash file")?;
+        f.set_file_base(file, SmpFlash::base_for(rec11));
+        words
     };
     let groups = (words + 74).div_ceil(u64::from(GROUP_WORDS)) as u32 + 2;
     let end = rec11
@@ -106,6 +112,24 @@ mod tests {
             );
         }
         assert!(place(&mut c, 7).is_ok());
+    }
+
+    #[test]
+    fn a_second_file_gets_its_own_directory_range() {
+        let mut c = core();
+        c.enable_epchain();
+        c.epchain().unwrap().flash = Some(SmpFlash::new(vec![0; 64]));
+        assert!(place_file(&mut c, 1, 9).is_err(), "no second file yet");
+        c.epchain()
+            .unwrap()
+            .flash
+            .as_mut()
+            .unwrap()
+            .add(vec![1; 64]);
+        place_file(&mut c, 0, 100).unwrap();
+        place_file(&mut c, 1, 9).unwrap();
+        assert_eq!(c.dm_read(DIR_BASE + 100), Ok(100 * GROUP_WORDS));
+        assert_eq!(c.dm_read(DIR_BASE + 9), Ok(9 * GROUP_WORDS));
     }
 
     #[test]

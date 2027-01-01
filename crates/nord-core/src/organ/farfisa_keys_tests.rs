@@ -1,6 +1,7 @@
 //! Tests of the firmware Farfisa stage (`farfisa_keys.rs`).
 
 use super::farfisa_fw::{real_image, FarfisaImage};
+use super::farfisa_key_law::key_weight;
 use super::farfisa_keys::FarfisaKeys;
 use super::*;
 
@@ -48,15 +49,18 @@ fn chord_error_db(image: &FarfisaImage, name: &str) -> (f32, f32) {
         .filter(|f: &Vec<&str>| f[0] == name)
         .collect();
     let mut stage = FarfisaKeys::new(image);
-    for k in rows[0][1].split(' ').map(|k| k.parse::<usize>().unwrap()) {
+    let keys: Vec<usize> = rows[0][1].split(' ').map(|k| k.parse().unwrap()).collect();
+    for &k in &keys {
         stage.note_on(k, k as i32, 1.0);
     }
+    // the oracle run held every key at the one key weight; the processor is linear in the weights
+    let scale = key_weight(keys.len() as u32) / key_weight(1);
     let x = stage.dsp_block(1_200 + 8_192);
     let errs: Vec<f32> = rows
         .iter()
         .map(|f| {
             let hz: f64 = f[2].parse().unwrap();
-            let want: f32 = f[3].parse().unwrap();
+            let want: f32 = f[3].parse::<f32>().unwrap() * scale;
             (20.0 * (hann_line(&x[1_200..], hz, 43_402.6) / want).log10()).abs()
         })
         .collect();
@@ -216,4 +220,51 @@ fn the_vibrato_lfo_bends_the_stage_divider_and_switching_it_off_restores_it() {
         o.scanner_mode = ScannerMode::Off;
     });
     assert_eq!(plain, idle_lfo);
+}
+
+#[test]
+fn a_held_key_gets_quieter_as_more_keys_go_down() {
+    // needs the user's OS update file (`NS4_WAVE_TABLES`); skipped with a note without it
+    let Some(image) = real_image() else { return };
+    let rms = |others: &[usize]| {
+        let mut stage = FarfisaKeys::new(&image);
+        stage.note_on(60, 60, 1.0);
+        for &k in others {
+            stage.note_on(k, k as i32, 1.0);
+        }
+        for &k in others {
+            stage.note_off(k);
+        }
+        let x = stage.dsp_block(8_192);
+        (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
+    };
+    // keys pressed and released again leave the one key level
+    assert!((rms(&[64, 67]) / rms(&[]) - 1.0).abs() < 0.02);
+}
+
+/// With the processor on and its stage built, a Farfisa layer left on the model's own
+/// source (or on `Firmware`, which has no Farfisa bank) takes the firmware path. An explicit
+/// `Legacy` source keeps the native model, and so does a layer without the stage.
+#[test]
+fn the_built_stage_replaces_the_native_model_unless_the_source_is_explicit() {
+    let image = synthetic_image();
+    let on = |source, image| {
+        let mut o = layer(true, image, OrganModel::Farfisa);
+        o.tonewheel_source = source;
+        o.effective_tone_source()
+    };
+    for source in [ToneWheelSource::ModelDefault, ToneWheelSource::Firmware] {
+        assert_eq!(on(source, Some(&image)), ToneWheelSource::FarfisaWheels);
+        assert_eq!(on(source, None), ToneWheelSource::Legacy, "no update file");
+    }
+    assert_eq!(
+        on(ToneWheelSource::Legacy, Some(&image)),
+        ToneWheelSource::Legacy
+    );
+    let mut off = layer(false, Some(&image), OrganModel::Farfisa);
+    off.tonewheel_source = ToneWheelSource::ModelDefault;
+    assert_eq!(off.effective_tone_source(), ToneWheelSource::Legacy);
+    let mut b3 = layer(true, Some(&image), OrganModel::B3);
+    b3.tonewheel_source = ToneWheelSource::ModelDefault;
+    assert_eq!(b3.effective_tone_source(), ToneWheelSource::B3Wheels);
 }

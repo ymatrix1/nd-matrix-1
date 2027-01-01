@@ -1,0 +1,17 @@
+program,render,width_gap_nopan_stroke,width_gap_pan_stroke,width_gap_nopan_map,width_gap_pan_map
+Bank_A__Hybrid_Str_Whl,dry,-9.3,-9.4,-5.1,-3.9
+Bank_A__Intense_Score,dry,-0.2,1.0,0.2,1.3
+Bank_C__Piano_Str_Pad,dry,-0.0,0.1,-0.0,-0.0
+Bank_D__Vibra_Band,dry,1.2,3.2,2.2,5.1
+Bank_E__Brass_and_Wind,dry,1.4,1.9,1.4,1.9
+Bank_F__Cute_Orchestra,dry,-0.4,2.4,-3.5,0.6
+Bank_A__Hybrid_Str_Whl,wet,-9.2,-9.3,-5.3,-4.0
+Bank_A__Intense_Score,wet,-0.1,1.2,0.4,1.6
+Bank_B__FM_Cloud_Whl,wet,4.9,5.2,4.9,5.2
+Bank_B__Gradient_Whl,wet,-1.2,-1.4,-1.5,-1.7
+Bank_D__Calling_Whl,wet,0.1,0.2,0.1,0.2
+Bank_D__Mirror_Image_Pad,wet,-9.6,-10.1,-9.6,-10.1
+Bank_D__Sunrise_Mello,wet,0.0,-0.8,0.1,-0.8
+Bank_D__Vibra_Band,wet,2.8,5.0,2.7,5.7
+Bank_E__Brass_and_Wind,wet,2.4,3.2,2.3,3.2
+Bank_E__Vibra_Spin_Whl,wet,0.2,0.8,0.0,0.7

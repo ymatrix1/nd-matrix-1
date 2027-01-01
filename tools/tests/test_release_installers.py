@@ -428,9 +428,10 @@ def test_build_appimage_passes_pinned_runtime_to_appimagetool(tmp_path, monkeypa
     monkeypatch.setattr(ri, "APPIMAGE_RUNTIME_SHA256", ri.sha256_hex(runtime))
     calls = []
 
-    def fake_run(cmd, env, check):
-        calls.append(cmd)
+    def fake_run(cmd, env, cwd, check):
+        calls.append((cmd, cwd))
         Path(cmd[-1]).write_bytes(b"appimage")
+        (cwd / (Path(cmd[-1]).name + ".zsync")).write_bytes(b"zsync")
 
     monkeypatch.setattr(ri.subprocess, "run", fake_run)
     lib_dir, doc_root = _fake_libs(tmp_path)
@@ -445,21 +446,53 @@ def test_build_appimage_passes_pinned_runtime_to_appimagetool(tmp_path, monkeypa
         [lib_dir],
         doc_root,
     )
-    assert calls == [
-        [
-            "tool",
-            "--runtime-file",
-            str(runtime),
-            str(tmp_path / "work" / "NdMatrix1.AppDir"),
-            str(out),
-        ]
+    command = [
+        "tool",
+        "--runtime-file",
+        str(runtime),
+        "--updateinformation",
+        "gh-releases-zsync|ymatrix1|nd-matrix-1|latest|nd-matrix-1-*-x86_64.AppImage.zsync",
+        str(tmp_path / "work" / "NdMatrix1.AppDir"),
+        str(out),
     ]
+    assert calls == [(command, tmp_path / "dist")]
     assert out.with_name(out.name + ".sha256").exists()
+    zsync = out.with_name(out.name + ".zsync")
+    assert zsync.with_name(zsync.name + ".sha256").read_text(encoding="ascii") == (
+        f"{ri.sha256_hex(zsync)}  {zsync.name}\n"
+    )
     assert out.name == "nd-matrix-1-1.2.3-x86_64.AppImage"
     assert "linux" not in out.name.lower()
     assert (
         tmp_path / "work" / "NdMatrix1.AppDir" / "usr" / "lib" / "libxkbcommon-x11.so.0"
     ).exists()
+
+
+def test_build_appimage_fails_without_the_zsync_file(tmp_path, monkeypatch):
+    root = _make_tree_with_licenses(tmp_path, LIN)
+    runtime = tmp_path / "runtime"
+    runtime.write_bytes(b"runtime")
+    monkeypatch.setattr(ri, "APPIMAGE_RUNTIME_SHA256", ri.sha256_hex(runtime))
+    # appimagetool without zsyncmake succeeds, and a .zsync of an earlier build is not this one's
+    monkeypatch.setattr(
+        ri.subprocess, "run", lambda cmd, **_: Path(cmd[-1]).write_bytes(b"appimage")
+    )
+    stale = tmp_path / "dist" / "nd-matrix-1-1.2.3-x86_64.AppImage.zsync"
+    stale.parent.mkdir()
+    stale.write_bytes(b"old")
+    lib_dir, doc_root = _fake_libs(tmp_path)
+    with pytest.raises(FileNotFoundError, match="zsyncmake"):
+        ri.build_linux_appimage(
+            "v1.2.3",
+            tmp_path / "dist",
+            tmp_path / "work",
+            "tool",
+            root,
+            None,
+            runtime,
+            [lib_dir],
+            doc_root,
+        )
 
 
 def test_main_requires_runtime_for_appimage(tmp_path):

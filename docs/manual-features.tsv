@@ -242,7 +242,7 @@ M19-04	19	Drawbars	LED graphs show the stored drawbar preset after program load	
 M19-05	19	Drawbars	Preset off means Drawbar Live: physical drawbar positions play	tested	crates/nord-core/src/organ/preset_live.rs#live_mode_uses_the_physical_positions	Live uses a separate on-screen bar set
 M19-06	19	Drawbars	Drawbar LEDs are unlit in Drawbar Live	tested	crates/nord-gui/src/modern_ui/bays/organ_tests.rs#the_drawbar_ladders_show_the_preset_and_are_dark_in_drawbar_live	
 M19-07	19	Drawbars	Drawbars are morph destinations in Preset mode	partial	crates/nord-core/src/engine/organ_morph.rs#the_wheel_moves_the_drawbar_only_with_the_switch	Program depths play with --organ-drawbar-morph (off by default, law ASSUMED); not assignable on the panel
-M19-08	19	B3 model	Accurate chorus and vibrato scanner model	partial	crates/nord-core/src/organ/scanner.rs#scanner_off_is_transparent_and_chorus_mixes	Default is own ASSUMED model; firmware scanner opt-in (PR #1827)
+M19-08	19	B3 model	Accurate chorus and vibrato scanner model	partial	crates/nord-core/src/organ/scanner.rs#scanner_off_is_transparent_and_chorus_mixes	With an OS update file ns4 and the standalone run the firmware scanner sections by default (D1827); without it and on the plugin the own ASSUMED model
 M19-09	19	B3 model	Individual contact bounce per harmonic	partial	crates/nord-core/src/organ/b3_bass_alloc.rs	Default path uses one band-pass key click; contact delays only in opt-in stages
 M19-10	19	B3 model	Frequency character of the built-in preamp	tested	crates/nord-core/src/organ/b3_tail.rs#table_matches_the_derived_csv	
 M19-11	19	B3 model	Tonewheel energy robbing compression	partial	crates/nord-core/src/organ/b3_fw_stage.rs	Not in the default path; opt-in processor stage only
@@ -282,7 +282,7 @@ M21-02	21	Farfisa	Program display shows drawbar settings depending on Prog View 
 M21-03	21	Farfisa	Nine voices: Bass16, Strings16, Flute8, Oboe8, Trumpet8, Strings8, Flute4, Strings4, 2 2/3	partial	crates/nord-core/src/organ/farfisa_tabs.rs#a_registration_writes_twenty_one_words_and_picks_rows_by_tab	Voice set only in the opt-in processor; default is a formant approximation
 M21-04	21	Farfisa	V1, V2 and C3 are modelled on the original	partial	crates/nord-core/src/organ/farfisa_lfo.rs	Default uses the generic scanner model; firmware LFO opt-in
 M21-05	21	Farfisa	Farfisa vibrato common to both layers	partial	crates/nord-core/src/engine/organ_modes.rs#vox_and_farf_layers_share_the_vibrato_of_layer_a	Type shared on load; on/off sharing is opt-in
-M21-06	21	Pipe	Pipe 1: all-purpose organ like B3 but without electromechanical behaviour and artifacts	partial	crates/nord-core/src/organ/keyclick.rs#key_click_is_silent_when_idle_and_pipe_model_uses_higher_band	A synthetic key click is still added on Pipe models
+M21-06	21	Pipe	Pipe 1: all-purpose organ like B3 but without electromechanical behaviour and artifacts	partial	crates/nord-core/src/organ/keyclick.rs#key_click_is_silent_when_idle_and_pipe_model_uses_higher_band	A synthetic key click is added on Pipe models by default; `--pipe-key-click off` drops it
 M21-07	21	Pipe	Pipe 2: principal pipe rank model	tested	crates/nord-core/src/organ/pipe2_wave.rs#the_table_changes_pipe2_only	Second wave needs the OS update file
 M21-08	21	Pipe	Pipe Vibrato/Chorus switches to a less precisely tuned model (chorus-like dissonance)	tested	crates/nord-core/src/organ/stereo_lanes.rs#scanner_mode_selects_table_and_lane_count	Own scanner model also runs unless --pipe-vibrato
 M21-09	21	Pipe	Pipe lengths 16 ft to 1 ft as on the B3	tested	crates/nord-core/src/organ/pipe_lines.rs#pipe_lines_match_the_oracle_in_both_weight_modes	
@@ -294,7 +294,7 @@ M21-14	21	Preset and Drawbar Live	All drawbar LEDs unlit in Drawbar Live	tested	
 M21-15	21	Preset and Drawbar Live	SYNC (Shift+Preset) copies the drawbar positions into the preset	tested	crates/nord-gui/src/modern_ui/showback_tests.rs#sync_shows_the_live_drawbars_in_the_preset	Sync chip
 M21-16	21	Preset and Drawbar Live	Press-and-hold PRESET also syncs	partial	crates/nord-gui/src/modern_ui/bays/organ.rs	No hold gesture
 M21-17	21	Swell	Continuous Swell pedal controls organ level	tested	crates/nord-core/src/engine/tests_pedals.rs#swell_scales_the_organ_frames_exactly	
-M21-18	21	Swell	B3 swell also changes the tone character	partial	crates/nord-core/src/organ/output_level.rs#the_b3_chain_swell_switch_acts_on_b3_under_the_chain_law_only	Default is a level law; chain swell behaviour is opt-in
+M21-18	21	Swell	B3 swell also changes the tone character	partial	crates/nord-core/src/organ/output_level.rs#the_b3_chain_swell_switch_acts_on_b3_under_the_chain_law_only	The chain swell behaviour is on by default in ns4 and the app (D1486, `--legacy-b3-chain-swell`); not checked against hardware
 M21-19	21	Swell	Swell pedal jack assigned in the Pedal menu	tested	crates/nord-gui/src/audio/edits/settings/pedal.rs#pedal_items_write_the_pedal_state	
 M21-20	21	Swell	Swell pedal works for all organ models	tested	crates/nord-core/src/engine/control_laws.rs#other_organ_models_take_the_swell_word	
 M21-21	21	Swell	B3 and B3 Bass never reach silence; other models go to zero	tested	crates/nord-core/src/engine/pedals.rs#swell_floors_b3_but_silences_other_models	
@@ -1314,7 +1314,7 @@ M68-24	68	MIDI CC list	CC109 / CC112 Piano Layers Focus Scene I / II	missing		no
 M68-25	68	MIDI CC list	CC35 Piano Octave Shift	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#octave_controllers_move_their_section_within_the_engine_reach	opt-in (--firmware-appendix-cc): received on layer A, held to -2..2; panel moves are not transmitted
 M68-26	68	MIDI CC list	NRPN 2:32-34 Piano Type / Model / Variation	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-27	68	MIDI CC list	NRPN 2:40-44 Piano Unison, Timbre, Dyn Comp, KB Touch, Acoustics	partial	crates/nord-core/src/engine/midi_nrpn.rs#organ_piano_and_synth_numbers_reach_layer_a	received on layer A; panel moves are not transmitted
-M68-28	68	MIDI CC list	CC40 / CC41 / CC36 Synth A / B / C Pan	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#pans_name_their_layer_and_glide_follows_the_program_law	opt-in: received under --firmware-appendix-cc, heard under --synth-layer-pan; panel moves are not transmitted
+M68-28	68	MIDI CC list	CC40 / CC41 / CC36 Synth A / B / C Pan	partial	crates/nord-core/src/engine/appendix_cc/mod.rs#pans_name_their_layer_and_glide_follows_the_program_law	opt-in: received under --firmware-appendix-cc; the pan is heard by default (--legacy-synth-layer-pan turns it off); panel moves are not transmitted
 M68-29	68	MIDI CC list	CC42 / CC5 Synth Section Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-30	68	MIDI CC list	CC61 / CC75 Synth Layers Enable Scene I / II	missing		not received; engine has no dispatch and panel moves are not transmitted
 M68-31	68	MIDI CC list	CC115 / CC119 Synth Layers Focus Scene I / II	missing		CC115 received and ignored, CC119 not handled; no focus state

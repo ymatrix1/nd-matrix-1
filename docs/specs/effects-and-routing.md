@@ -228,7 +228,7 @@ The multi-tap wrapper `0x120FDB` (three biquads, the core, three biquads, the mi
 
 After summing all 7 active layers:
 1. **Master Compressor:** RMS/Peak feed-forward stereo bus compressor (`Amount` $0..10$, `Fast` mode $\tau_{\text{atk}} = 1.5\text{ ms}$ / `Normal` mode $\tau_{\text{atk}} = 12\text{ ms}$, ratio $3.5:1$, automatic makeup gain).
-2. **Post-DAC Reconstruction Filter:** Models the hardware Burr-Brown `PCM1791A` DAC (`U44`/`U45`) + `NJM4580M` dual op-amp active output stage ([research](../research/hardware-architecture.md)).
+2. **Post-DAC Reconstruction Filter:** A gentle low-pass standing for the analog output stage (ASSUMED). The Stage 4 DAC is Cirrus Logic `CS4392-KZZ` (`U81`, `U82`, package marking); the op-amp stage is not traced ([research](../research/mainboard-photo-analysis.md)).
 
 ## 4. Firmware parity of the biquad arithmetic
 

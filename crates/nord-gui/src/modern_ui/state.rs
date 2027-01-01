@@ -328,6 +328,10 @@ pub struct ModernUiState {
 
     // Theme mode: false = Dark Obsidian (default), true = Studio Light
     pub light_mode: bool,
+    /// The user has chosen neither light nor dark: `light_mode` follows the system.
+    pub follow_system_theme: bool,
+    /// The system's preference as `system_theme::detect` found it at start-up.
+    pub system_dark: Option<bool>,
     /// Name of the chosen style, built in or saved (`theme::skin`); empty is the shipped look.
     pub ui_style: String,
     /// `--ui-style`: the style of this run only, over the chosen one.
@@ -359,7 +363,9 @@ impl ModernUiState {
     pub fn new(has_firmware_config: bool) -> Self {
         Self {
             ui_scale: 1.0,
-            light_mode: false,
+            light_mode: true,
+            follow_system_theme: true,
+            system_dark: None,
             ui_style: String::new(),
             ui_style_override: None,
             styles: Default::default(),

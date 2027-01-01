@@ -156,6 +156,7 @@ mod tests {
             deemphasis: None,
             decay_loop: None,
             fast_start: None,
+            stroke_gain: 1.0,
         }
     }
 

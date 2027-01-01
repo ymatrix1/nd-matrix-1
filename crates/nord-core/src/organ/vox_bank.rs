@@ -45,11 +45,14 @@ const COUNTS: f64 = 4_294_967_296.0;
 #[cfg(test)]
 const CYCLE: f64 = COUNTS * COUNTS;
 
-/// EMPIRICAL: cutoff of the note low-pass of group `g` (notes `4g..4g+3` share one coefficient),
-/// in units of the cycles per frame `f0` of the group's lowest note at `m = 0.5`. Derived from
-/// `cA = DM(0x95D26 + 12 g + 4)` as `atan(c / (1 - c)) / pi / f0` and rounded to 4 digits; the
-/// rebuilt coefficients agree with the image within 4.1e-5 relative
+/// VERIFIED: cutoff of the note low-pass of group `g` (notes `4g..4g+3` share one coefficient,
+/// intra-group spread 0.0), in units of the cycles per frame `f0` of the group's lowest note at
+/// `m = 0.5`. Checked against OS v1.66 `lle166/PNO/core1_sram.bin`
+/// `DM(0x95D26 + 12 g + {0..3: cB, 4..7: cA, 8..11: cC} + j)`: `cA == cB` (max diff 0.0),
+/// `cA + cB + cC = 1.0` (max err 5.96e-8), `atan(cA / (1 - cA)) / pi / f0` agrees to 4 digits
+/// (max ratio err 4.44e-5), and rebuilt `c` agrees within 4.09e-5 relative
 /// (`docs/research/organ-post-stage.md` section 3.3, `tools/organ_vox_golden.py cutoffs`).
+/// Check: `python tools/verify_organ_piano_w20_provenance.py`.
 const CUTOFF_RATIO: [f32; 21] = [
     1.9119, 1.8968, 1.8066, 1.9119, 1.8968, 1.8066, 1.4339, 1.3879, 1.3284, 1.0543, 1.2107, 1.3686,
     1.0863, 1.2933, 1.5055, 1.1949, 1.4226, 1.6605, 1.3179, 1.5134, 1.7108,

@@ -2,7 +2,8 @@
 //! `--b3-key-weights on|off` (the firmware key taper,
 //! `organ/b3_key_taper.rs`), `--b3-percussion-weights on|off` (`organ/b3_perc_weights.rs`),
 //! `--b3-wheel-law on|off` (the firmware leakage and Click Level curve, `organ/b3_wheel_law.rs`)
-//! `--vox-vibrato-program on|off` (`engine/vox_vibrato.rs`) and `--vox-key-queue on|off`
+//! `--vox-vibrato-program on|off` (`engine/vox_vibrato.rs`),
+//! `--leslie-program-fields on|off` (`engine/rotary_program.rs`) and `--vox-key-queue on|off`
 //! (`organ/vox_queue.rs`), and `--pipe2-wave on|off` (`organ/pipe2_wave.rs`).
 //!
 //! The native organ adds a bandpass noise burst on note-on / note-off (`organ/keyclick.rs`,
@@ -96,6 +97,20 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--b3-weight-step`: both organ layers (D1979).
+pub fn apply_b3_weight_step(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.b3_weight_step = on;
+    engine.organ_b.b3_weight_step = on;
+}
+
+/// Applies `--pipe-key-click` to both organ layers (`None` leaves the engine untouched).
+pub fn apply_pipe_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.organ_a.pipe_synthetic_click = on;
+        engine.organ_b.pipe_synthetic_click = on;
+    }
+}
+
 /// Applies `--organ-key-click` to both organ layers (`None` leaves the engine untouched).
 pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
@@ -155,6 +170,13 @@ pub fn apply_b3_percussion_weights(engine: &mut Stage4Engine, on: Option<bool>) 
 pub fn apply_vox_vibrato(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
         engine.set_vox_vibrato_from_program(on);
+    }
+}
+
+/// Applies `--leslie-program-fields` (`None` leaves the engine untouched).
+pub fn apply_leslie_program_fields(engine: &mut Stage4Engine, on: Option<bool>) {
+    if let Some(on) = on {
+        engine.set_rotary_program_fields(on);
     }
 }
 
@@ -325,6 +347,26 @@ mod tests {
     }
 
     #[test]
+    fn the_weight_step_is_opt_in_and_apply_exact_restores_the_default() {
+        let parse = |v: &[&str]| FirmwareOptions::from_args(&args(v)).unwrap();
+        for off in [
+            parse(&[]),
+            parse(&["--b3-weight-step", "off"]),
+            parse(&["--firmware-all"]),
+            FirmwareOptions::legacy_all(),
+        ] {
+            assert!(!off.b3_weight_step, "{}", off.summary());
+        }
+        let o = parse(&["--b3-weight-step", "on"]);
+        assert!(o.b3_weight_step && o.summary().contains("b3-weight-step"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.organ_a.b3_weight_step && e.organ_b.b3_weight_step);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.organ_a.b3_weight_step && !e.organ_b.b3_weight_step);
+    }
+
+    #[test]
     fn apply_exact_turns_the_click_off_and_restores_it() {
         let mut e = Stage4Engine::new(48_000.0);
         let off = FirmwareOptions {
@@ -460,6 +502,30 @@ mod tests {
         assert!(!e.organ_a.b3_percussion_weights_loaded());
         assert!(!e.organ_b.b3_percussion_weights_loaded());
     }
+    /// Opt-in: `--farfisa-processor on` brings the generator's vibrato LFO with it, with its own
+    /// off switch; the defaults set neither.
+    #[test]
+    fn the_farfisa_processor_switch_brings_the_lfo_and_the_default_sets_neither() {
+        let parse = |a: &[&str]| {
+            let o = FirmwareOptions::from_args_with_env(&args(a), None).unwrap();
+            (o.farfisa_processor, o.farfisa_vibrato)
+        };
+        assert_eq!(parse(&[]), (None, None));
+        assert_eq!(parse(&["--legacy-all"]), (None, None));
+        assert_eq!(parse(&["--farfisa-processor", "off"]), (Some(false), None));
+        if std::env::var_os("NS4_WAVE_TABLES").is_some() {
+            return; // an explicit `on` checks the named file, not the `None` passed here
+        }
+        assert_eq!(
+            parse(&["--farfisa-processor", "on"]),
+            (Some(true), Some(true))
+        );
+        assert_eq!(
+            parse(&["--farfisa-processor", "on", "--farfisa-vibrato", "off"]),
+            (Some(true), Some(false))
+        );
+    }
+
     /// D1827: unset options take the scanner sections only with a readable file, never under
     /// `--legacy-all`, and an explicit `off` wins.
     #[test]
@@ -489,5 +555,26 @@ mod tests {
         assert!(e.organ_a.b3_scanner_only_on() && e.organ_b.b3_scanner_only_on());
         off.apply_exact(&mut e);
         assert!(!e.organ_a.b3_scanner_only_on());
+    }
+}
+
+#[cfg(test)]
+mod pipe_key_click_tests {
+    use super::*;
+    use crate::render_opts::FirmwareOptions;
+
+    #[test]
+    fn the_option_parses_and_reaches_both_layers() {
+        assert_eq!(FirmwareOptions::default().pipe_key_click, None);
+        let args = |v: &str| vec!["--pipe-key-click".to_string(), v.to_string()];
+        let off = FirmwareOptions::from_args(&args("off")).unwrap();
+        assert!(off.summary().contains("pipe-key-click=off"));
+        assert!(FirmwareOptions::from_args(&args("maybe")).is_err());
+        let mut e = Stage4Engine::new(48_000.0);
+        off.apply_to(&mut e);
+        assert!(!e.organ_a.pipe_synthetic_click && !e.organ_b.pipe_synthetic_click);
+        // the exact set restores the default
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(e.organ_a.pipe_synthetic_click && e.organ_b.pipe_synthetic_click);
     }
 }

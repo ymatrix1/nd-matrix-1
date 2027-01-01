@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-28T19:41:19Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-31T00:00:00Z
 parent: ns4-lle1
 ---
 
@@ -21,7 +21,7 @@ No `ASSUMED` tag is left on a constant the LLE output depends on where firmware,
 - [x] The host edge applies the VERIFIED DAC conversion (or documents why not); a test pins `0x40000000` for 0.25, `0xCCCCCCC0` for -0.2 and `0x7FDF3B80` at the clip
 - [x] A resampler from 43,402.34 Hz to the host rate with a stated filter and error bound
 - [x] The ARM master level writer (`piano-receiver-scale.md` s5) reaches `DM(0xB6518)` in the engine; the level at defaults is documented
-- [ ] The DAC part is identified from a board photo; dBu per DAC fraction is measured with a calibrated input, or listed in `docs/OPEN-QUESTIONS.md`
+- [x] The DAC part is identified from a board photo; dBu per DAC fraction is measured with a calibrated input, or listed in `docs/OPEN-QUESTIONS.md`
 - [ ] OQ20 `2^31` is retagged or kept with the new evidence
 - [x] Every tag touched is changed in the doc comment next to the item and mirrored in its spec in the same PR (`.agents/rules/provenance-in-code.md`); what stays unresolved moves to `docs/OPEN-QUESTIONS.md`
 - [x] The row is removed from the audit note, or its target tag is recorded there
@@ -40,3 +40,5 @@ The HLE `MasterBus`. Host-rate conversion in the plugin beyond the resampler.
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. DAC part and dBu, OQ20 2^31, tag mirroring, audit row A08.
+
+2026-12-31: the DAC part is read from the package marking: CS4392-KZZ at `U81` and `U82` ([mainboard-photo-analysis](../docs/research/mainboard-photo-analysis.md)), so the PCM1791A reading is withdrawn. dBu per DAC fraction stays listed in OQ45 e; OQ20 `2^31` stays `ASSUMED`. `fx/master.rs` still names PCM1791A in a doc comment (docs-only change here).
