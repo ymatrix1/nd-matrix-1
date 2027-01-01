@@ -581,7 +581,7 @@ pub struct FirmwareOptions {
     /// at the sound's own time (opt-in, D1408; not part of `--firmware-all`).
     pub piano_release_time: bool,
     /// `--firmware-piano-keyup-rate`: `PianoLayer::firmware_key_up_rate`, the key-up voice decays
-    /// by its stroke's own rate word (opt-in; not part of `--firmware-all`).
+    /// by its stroke's own rate word (opt-in, D2152; not part of `--firmware-all`).
     pub piano_key_up_rate: bool,
     /// `--firmware-piano-half-pedal`: `PianoLayer::firmware_half_pedal`, the firmware's damping
     /// of a release under a half pedal (opt-in).
