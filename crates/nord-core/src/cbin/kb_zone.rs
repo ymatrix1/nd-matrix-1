@@ -20,11 +20,10 @@ pub const DEFAULT_CODE: u8 = 5;
 
 /// `(program payload byte offset of the section, bit offset of the layer block, bit offset of the field in the block)`.
 ///
-/// EMPIRICAL (order): the firmware field-name table of the layer buffers lists `KbZone` before
-/// `OctaveShift` (`tools/ns4_fw_order_check.py`, 0 problems for the synth layer, `+58`; organ and
-/// piano: edit ids `0x161` / `0x162`, `0x14D` / `0x14E` in `arm-edit-params.csv`, the tool does not
-/// check those two buffers; their field is at `+8`, octave at `+12`). EMPIRICAL (offsets): 384 factory
-/// programs hold only the codes `0..=10` there.
+/// VERIFIED: offsets = OS v1.66 ARM program recall, 7 of 7 layer rows match (`tools/arm_program_kb_zone.py`,
+/// which reads this table; the layer rows are judged by `tools/verify_engine_cbin_w20_provenance.py`).
+/// The tool's two global flag rows (Cmp, Dly) do not match, so its own exit code is 1.
+/// Edit ids (`Edt_*_kKbZone`): `docs/research/arm-edit-params.csv`.
 pub(super) const FIELDS: [(usize, usize, usize); LAYER_COUNT] = [
     (45, 144, 8),
     (45, 392, 8),
