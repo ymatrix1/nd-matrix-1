@@ -9,8 +9,8 @@
 
 use super::b3_key_taper::B3KeyTaper;
 use super::b3_keys::{
-    fold_wheel, footage_column, key_footage_weights, upper_footage_ratio, LEGACY_TOP_WHEEL,
-    TOP_WHEEL, WHEEL_GAIN,
+    fold_wheel, footage_column, key_footage_weights, upper_footage_ratio, wheel_gain_table,
+    LEGACY_TOP_WHEEL, TOP_WHEEL, WHEEL_GAIN,
 };
 use super::b3_perc_weights::B3PercWeights;
 use super::b3_wheel_law::B3WheelLaw;
@@ -50,6 +50,8 @@ pub(super) struct B3Weights {
     /// A key event is pending, and whether it lands as a step (`OrganLayer`, D1979).
     key_event: bool,
     key_step: bool,
+    /// [`WHEEL_GAIN_FW`](super::b3_keys::WHEEL_GAIN_FW) in place of the default amplitudes.
+    fw_gain: bool,
     /// Firmware wheel law (`b3_wheel_law.rs`, needs an OS update file) and the Sound-menu options it follows.
     wheel_law: Option<Arc<B3WheelLaw>>,
     wheel_options: (TonewheelMode, bool),
@@ -77,6 +79,7 @@ impl B3Weights {
             dirty: false,
             key_event: false,
             key_step: false,
+            fw_gain: false,
             wheel_law: None,
             wheel_options: (TonewheelMode::Vintage1, false),
             key_taper: None,
@@ -168,6 +171,12 @@ impl B3Weights {
         self.key_step = on;
     }
 
+    /// Selects the per-wheel amplitudes (`--b3-wheel-gain-fw`) and retargets on a change.
+    pub(super) fn set_fw_gain(&mut self, on: bool) {
+        self.dirty |= on != self.fw_gain;
+        self.fw_gain = on;
+    }
+
     /// `true` while a wheel weight is still moving.
     /// Drops the ramp at once (All Sound Off).
     pub(super) fn cut(&mut self) {
@@ -194,11 +203,22 @@ impl B3Weights {
         octave_shift: i32,
         law: DrawbarLaw,
     ) -> [f32; NUM_TONEWHEELS] {
-        Self::targets_with(None, TOP_WHEEL, held, gains, drawbars, octave_shift, law)
+        Self::targets_with(
+            &WHEEL_GAIN,
+            None,
+            TOP_WHEEL,
+            held,
+            gains,
+            drawbars,
+            octave_shift,
+            law,
+        )
     }
 
     /// [`Self::targets`] with the firmware key taper in place of the captured rows.
+    #[allow(clippy::too_many_arguments)]
     fn targets_with(
+        amp: &[f32; 80],
         taper: Option<&B3KeyTaper>,
         top: i32,
         held: &[bool; 128],
@@ -219,12 +239,9 @@ impl B3Weights {
                 let wheel = fold_wheel(key - 24 + off, top);
                 // the default product keeps its order: a regroup would move the last bit
                 let weighted = match taper {
-                    Some(table) => key_gain * WHEEL_GAIN[wheel - 12] * table.weight(key, j),
+                    Some(table) => key_gain * amp[wheel - 12] * table.weight(key, j),
                     None => {
-                        key_gain
-                            * WHEEL_GAIN[wheel - 12]
-                            * w[footage_column(j)]
-                            * upper_footage_ratio(j)
+                        key_gain * amp[wheel - 12] * w[footage_column(j)] * upper_footage_ratio(j)
                     }
                 };
                 t[wheel] += weighted * drawbar_gain_law(level, law);
@@ -254,7 +271,9 @@ impl B3Weights {
             self.seen_octave = octave;
             self.seen_law = law;
             let taper = self.key_taper.as_deref();
+            let amp = wheel_gain_table(self.fw_gain);
             self.target = Self::targets_with(
+                amp,
                 taper,
                 self.top_wheel,
                 held,
@@ -265,7 +284,7 @@ impl B3Weights {
             );
             if let Some(l) = &self.wheel_law {
                 let (mode, high) = self.wheel_options;
-                l.apply(&mut self.target, mode, high);
+                l.apply_with(amp, &mut self.target, mode, high);
             }
             let ramp = if self.key_event && self.key_step {
                 1
@@ -317,6 +336,7 @@ impl OrganLayer {
         self.b3_weights.set_rate(self.sample_rate);
         self.b3_weights
             .set_key_step(self.key_click_enabled && self.b3_weight_step);
+        self.b3_weights.set_fw_gain(self.b3_wheel_gain_fw);
         self.b3_weights
             .set_law_options(self.globals.tonewheel_mode, self.globals.click_high);
         let drawbars = *self.active_drawbars();
@@ -530,5 +550,22 @@ mod tests {
         };
         let ratio = (level(0.25) / level(1.0)).sqrt();
         assert!((ratio - 0.25).abs() < 0.02, "amplitude ratio {ratio}");
+    }
+
+    #[test]
+    fn the_firmware_amplitudes_reach_the_weights_only_when_on() {
+        // one key per changed wheel pair: 16' of keys 113 and 74 sounds wheels 89 and 50
+        let bus = [1.0; NUM_TONEWHEELS];
+        let sum = |on: bool, note: u8| {
+            let mut o = OrganLayer::new(48_000.0);
+            o.tonewheel_source = crate::organ::ToneWheelSource::B3Wheels;
+            o.percussion_enabled = false;
+            o.b3_wheel_gain_fw = on;
+            o.note_on(note);
+            (0..512).map(|_| o.sum_b3_weights(&bus)).last().unwrap()
+        };
+        // C4 reaches captured wheels only, which both tables hold alike
+        assert_eq!(sum(true, 60).to_bits(), sum(false, 60).to_bits());
+        assert_ne!(sum(true, 74), sum(false, 74));
     }
 }

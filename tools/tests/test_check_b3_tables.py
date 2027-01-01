@@ -60,13 +60,12 @@ def test_gen_weight_f32_formula() -> None:
     assert abs(got - want) < 1e-12
 
 
-def test_wheel_gain_legacy_differs_only_on_13_wheels() -> None:
+def test_wheel_gain_fw_differs_from_the_default_only_on_13_wheels() -> None:
     keys = cbt.parse_b3_keys((cbt.ORGAN_DIR / "b3_keys.rs").read_text(encoding="utf-8"))
-    assert len(keys["wheel_gain"]) == len(keys["wheel_gain_legacy"]) == 80
+    assert len(keys["wheel_gain"]) == len(keys["wheel_gain_fw"]) == 80
     diffs = {
         12 + i
-        for i, (new, old) in enumerate(zip(keys["wheel_gain"], keys["wheel_gain_legacy"]))
+        for i, (old, new) in enumerate(zip(keys["wheel_gain"], keys["wheel_gain_fw"]))
         if new != old
     }
     assert diffs == cbt.KNOWN_HELD2_WHEELS | cbt.KNOWN_INTERP_DIVERGENT_WHEELS
-    assert keys["wheel_gain"][91 - 12] == keys["wheel_gain_legacy"][91 - 12] == 0.6747

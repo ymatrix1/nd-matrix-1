@@ -96,6 +96,12 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--b3-wheel-gain-fw`: both organ layers.
+pub fn apply_b3_wheel_gain_fw(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.b3_wheel_gain_fw = on;
+    engine.organ_b.b3_wheel_gain_fw = on;
+}
+
 /// `--b3-weight-step`: both organ layers (D1979).
 pub fn apply_b3_weight_step(engine: &mut Stage4Engine, on: bool) {
     engine.organ_a.b3_weight_step = on;
@@ -539,5 +545,16 @@ mod tests {
         assert!(e.organ_a.b3_scanner_only_on() && e.organ_b.b3_scanner_only_on());
         off.apply_exact(&mut e);
         assert!(!e.organ_a.b3_scanner_only_on());
+    }
+
+    #[test]
+    fn the_wheel_gain_table_is_opt_in_and_reaches_both_organ_layers() {
+        assert!(!FirmwareOptions::default().b3_wheel_gain_fw);
+        assert!(!FirmwareOptions::legacy_all().b3_wheel_gain_fw);
+        let o = FirmwareOptions::from_args(&["--b3-wheel-gain-fw".into(), "on".into()]).unwrap();
+        assert!(o.b3_wheel_gain_fw && o.summary().contains("b3-wheel-gain-fw"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.organ_a.b3_wheel_gain_fw && e.organ_b.b3_wheel_gain_fw);
     }
 }

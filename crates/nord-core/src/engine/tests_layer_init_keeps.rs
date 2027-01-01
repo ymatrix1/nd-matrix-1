@@ -18,6 +18,7 @@ pub(super) fn opt_ins(synth_p: PSpec) -> FirmwareOptions {
         filter_engine: Some(FilterEngine::Firmware),
         organ_key_click: Some(false),
         b3_weight_step: true,
+        b3_wheel_gain_fw: true,
         b3_tail: Some(false),
         rotary_drive: RotaryDrive::Unity,
         rotary_cabinet: true,

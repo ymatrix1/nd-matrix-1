@@ -301,6 +301,9 @@ pub struct OrganLayer {
     /// Key events on the B3 weight path write their wheel weights in one sample and play no noise
     /// burst (`--b3-weight-step on`, D1979). Off by default.
     pub b3_weight_step: bool,
+    /// The `B3Wheels` amplitudes of every wheel as the OS file computes them
+    /// (`--b3-wheel-gain-fw on`). Off by default.
+    pub b3_wheel_gain_fw: bool,
     /// Global Sound/System menu settings (defaults are exact no-ops).
     pub globals: OrganGlobals,
     /// Pitch stick bend in cents (manual p.18 PSTICK), set with [`Self::set_bend_cents`]. Default
@@ -474,6 +477,7 @@ impl OrganLayer {
             legacy_b3: false,
             key_click_enabled: true,
             b3_weight_step: false,
+            b3_wheel_gain_fw: false,
             globals: OrganGlobals::default(),
             bend_cents: 0.0,
             bend_ratio: 1.0,

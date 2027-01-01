@@ -20,6 +20,7 @@
 //! is applied to the drawbar targets of `b3_weights.rs` only (not percussion, not the B3 Bass or
 //! B3 processor stages). Real-time safe: `apply` uses fixed arrays.
 
+#[cfg(test)]
 use super::b3_keys::WHEEL_GAIN;
 use super::types::NUM_TONEWHEELS;
 use super::OrganLayer;
@@ -119,7 +120,13 @@ impl B3WheelLaw {
 
     /// Applies the law to the per-wheel targets `A[wheel] * w` in place. Clean with Click Level
     /// Normal leaves them bit identical.
-    pub(super) fn apply(&self, t: &mut [f32; NUM_TONEWHEELS], mode: TonewheelMode, high: bool) {
+    pub(super) fn apply_with(
+        &self,
+        gain: &[f32; 80],
+        t: &mut [f32; NUM_TONEWHEELS],
+        mode: TonewheelMode,
+        high: bool,
+    ) {
         let shift = match mode {
             TonewheelMode::Clean => None,
             TonewheelMode::Vintage1 => Some((VINTAGE1_SHIFT, VINTAGE1_REACH)),
@@ -130,7 +137,7 @@ impl B3WheelLaw {
         }
         let mut w = [0.0f32; SLOTS];
         for (i, w) in w.iter_mut().enumerate() {
-            *w = t[i + FIRST_WHEEL] / WHEEL_GAIN[i];
+            *w = t[i + FIRST_WHEEL] / gain[i];
         }
         for i in 0..SLOTS {
             let mut out = w[i];
@@ -144,8 +151,16 @@ impl B3WheelLaw {
             if high {
                 out *= self.high[i];
             }
-            t[i + FIRST_WHEEL] = out * WHEEL_GAIN[i];
+            t[i + FIRST_WHEEL] = out * gain[i];
         }
+    }
+}
+
+#[cfg(test)]
+impl B3WheelLaw {
+    /// [`Self::apply_with`] the default amplitudes.
+    fn apply(&self, t: &mut [f32; NUM_TONEWHEELS], mode: TonewheelMode, high: bool) {
+        self.apply_with(&WHEEL_GAIN, t, mode, high);
     }
 }
 
