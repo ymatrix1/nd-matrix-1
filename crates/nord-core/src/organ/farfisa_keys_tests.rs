@@ -241,3 +241,30 @@ fn a_held_key_gets_quieter_as_more_keys_go_down() {
     // keys pressed and released again leave the one key level
     assert!((rms(&[64, 67]) / rms(&[]) - 1.0).abs() < 0.02);
 }
+
+/// With the processor on and its stage built, a Farfisa layer left on the model's own
+/// source (or on `Firmware`, which has no Farfisa bank) takes the firmware path. An explicit
+/// `Legacy` source keeps the native model, and so does a layer without the stage.
+#[test]
+fn the_built_stage_replaces_the_native_model_unless_the_source_is_explicit() {
+    let image = synthetic_image();
+    let on = |source, image| {
+        let mut o = layer(true, image, OrganModel::Farfisa);
+        o.tonewheel_source = source;
+        o.effective_tone_source()
+    };
+    for source in [ToneWheelSource::ModelDefault, ToneWheelSource::Firmware] {
+        assert_eq!(on(source, Some(&image)), ToneWheelSource::FarfisaWheels);
+        assert_eq!(on(source, None), ToneWheelSource::Legacy, "no update file");
+    }
+    assert_eq!(
+        on(ToneWheelSource::Legacy, Some(&image)),
+        ToneWheelSource::Legacy
+    );
+    let mut off = layer(false, Some(&image), OrganModel::Farfisa);
+    off.tonewheel_source = ToneWheelSource::ModelDefault;
+    assert_eq!(off.effective_tone_source(), ToneWheelSource::Legacy);
+    let mut b3 = layer(true, Some(&image), OrganModel::B3);
+    b3.tonewheel_source = ToneWheelSource::ModelDefault;
+    assert_eq!(b3.effective_tone_source(), ToneWheelSource::B3Wheels);
+}

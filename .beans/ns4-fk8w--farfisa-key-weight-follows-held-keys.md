@@ -24,3 +24,7 @@ Default change, layer B count, Pipe and B3 weights.
 
 ## Summary of Changes
 `organ/farfisa_key_law.rs`, `tools/arm_farfisa_keys.py`, [organ-farfisa-key-count](../docs/research/organ-farfisa-key-count.md).
+
+## Update 2026-12-30
+
+Measured to 63 held keys and on two layers ([organ-farfisa-key-count](../docs/research/organ-farfisa-key-count.md)).

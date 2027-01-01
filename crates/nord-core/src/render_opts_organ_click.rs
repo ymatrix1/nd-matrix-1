@@ -486,6 +486,30 @@ mod tests {
         assert!(!e.organ_a.b3_percussion_weights_loaded());
         assert!(!e.organ_b.b3_percussion_weights_loaded());
     }
+    /// Opt-in: `--farfisa-processor on` brings the generator's vibrato LFO with it, with its own
+    /// off switch; the defaults set neither.
+    #[test]
+    fn the_farfisa_processor_switch_brings_the_lfo_and_the_default_sets_neither() {
+        let parse = |a: &[&str]| {
+            let o = FirmwareOptions::from_args_with_env(&args(a), None).unwrap();
+            (o.farfisa_processor, o.farfisa_vibrato)
+        };
+        assert_eq!(parse(&[]), (None, None));
+        assert_eq!(parse(&["--legacy-all"]), (None, None));
+        assert_eq!(parse(&["--farfisa-processor", "off"]), (Some(false), None));
+        if std::env::var_os("NS4_WAVE_TABLES").is_some() {
+            return; // an explicit `on` checks the named file, not the `None` passed here
+        }
+        assert_eq!(
+            parse(&["--farfisa-processor", "on"]),
+            (Some(true), Some(true))
+        );
+        assert_eq!(
+            parse(&["--farfisa-processor", "on", "--farfisa-vibrato", "off"]),
+            (Some(true), Some(false))
+        );
+    }
+
     /// D1827: unset options take the scanner sections only with a readable file, never under
     /// `--legacy-all`, and an explicit `off` wins.
     #[test]
