@@ -71,6 +71,8 @@ fn loaded(
     let style = skin::active();
     let (audio, _rx) = AudioHandle::new();
     let mut modern = ModernUiState::new(true);
+    // The frames are found by the dark theme's colours.
+    modern.set_theme_choice(Some(false));
     modern.setup_wizard_open = false;
     modern.ui_style = style.id.to_string();
     set(&mut modern);

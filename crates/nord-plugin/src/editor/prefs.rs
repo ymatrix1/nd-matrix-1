@@ -138,14 +138,14 @@ mod tests {
         write_changes(&mut first, &size);
         assert!(!path.exists(), "nothing changed, nothing written");
 
-        first.modern.light_mode = true;
+        first.modern.set_theme_choice(Some(false));
         first.modern.layout = LayoutMode::Stacked;
         first.modern.toggle_favorite("A:14");
         write_changes(&mut first, &size);
 
         let mut second = state();
         restore(&mut second, path.clone());
-        assert!(second.modern.light_mode);
+        assert_eq!(second.modern.theme_choice(), Some(false));
         assert_eq!(second.modern.layout, LayoutMode::Stacked);
         assert!(second.modern.is_favorite("A:14"));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
