@@ -340,3 +340,24 @@ Remaining work for D2026 in `ns4-wlko`: port the full 114-slot ARM/SMP voice rin
   - `chord-together` (`-32.9` dB LLE): dominant freq `659.6 Hz` (E5, held key 52), not C5 (`523 Hz`).
   - `release-struck` (`-37.0` dB LLE vs `-26.4` dB native): C5 cancels in the LLE leaving `1577.5 Hz` decaying `-31.7 -> -44.3 dB`, while native keeps C5 at `-25.2 -> -28.0 dB`.
   - `release-held` (`-48.5` dB LLE vs `-82.2` dB native): LLE dominant freqs `921.9 Hz` and `263.6 Hz` decaying `-42.9 -> -64.1 dB`, native `129.8 Hz` decaying `-76.8 -> -95.6 dB`.
+
+## 13. Rerun on 2027-01-01, and voices cut by reuse
+
+`tools/lle_piano_resonance_compare.py --sounds "White Grand"` on `main` `39e616fd` (all 13 windows, same setup as s11). EMPIRICAL (LLE, not hardware; one run, one sound).
+
+| Window | LLE | `--firmware-piano-resonance-voices` |
+|---|---:|---:|
+| strikes (`strike-48-72`, `-48-60`, `-55-67`) | -21.3, -18.0, -18.1 | -21.0, -17.7, -17.8 |
+| `release-held`, released | -48.5 | -82.2 |
+| `release-one-of-two`, released | -33.0 | -22.2 |
+| `release-struck`, released | -37.0 | -26.4 |
+| `lift` | -73.7 | -24.4 |
+| `lift-after-release` | -8.7 | -28.8 |
+| `chord-together`, `chord-rolled` | -32.9, -20.8 (`spec` 0.01, 0.03) | -21.0, -21.0 |
+
+Nothing changed against s12 beyond 1 dB. Nothing new is ported.
+
+**Reuse cuts resonance voices.** `tools/arm_piano_resonance_damp.py` reads the sample DSP record writes at each release of the `arm_piano_resonance_voices.py` release scenarios (White Grand). At 2 of 15 releases a sounding resonance voice gets the fast damp `F16 = 0.979331` (about 2.2 ms): `[48]` strike 72, off 48 (record 107, the held key's voice), and `[48, 36, 24]` strike 72, off 24 (record 14). VERIFIED (ARM run) that the write happens. Which voice is hit follows the allocator's position, and the harness answers every level read with the quiet word, so this is no rule that the engine can take over: it needs the same allocator as the walk gate of s12 (114 slots, per voice level cache, steal order).
+
+**Why the switch stays opt-in:** as s12. Chords, the pedal lift and the releases disagree, and each rests on the firmware's voice allocator, which the engine does not have. D2026 conditions 1 and 2 are not met.
+
