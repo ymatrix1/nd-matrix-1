@@ -85,3 +85,9 @@ def test_the_held_curve_and_its_report() -> None:
     got = rel.held_report([row], ["default", "far"])
     assert got["default"]["within_0.5db"] == 1 and got["far"]["further"] == 1
     assert rel.held_report([], ["default"]) == {}
+
+
+def test_the_ablation_goes_to_every_native_variant_and_slew_is_one():
+    assert rel.native_flags(["--x"], "pianosolo") == ["--x", "--ablate", "pianosolo"]
+    assert rel.native_flags(["--x"], None) == ["--x"]
+    assert rel.SETS["slew"] == ["--piano-slew-fw"]

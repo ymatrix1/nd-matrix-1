@@ -264,6 +264,14 @@ impl NpnoLevel {
             .is_some_and(|(_, strokes)| strokes.iter().any(|s| s.layer == layer))
     }
 
+    /// Rate word of `note` on stroke `record`, `None` for an unknown record.
+    pub(crate) fn rate_word_of(&self, record: usize, note: u8) -> Option<u32> {
+        self.roots.iter().find_map(|(root, strokes)| {
+            let stroke = strokes.iter().find(|s| usize::from(s.index) == record)?;
+            Some(rate_table::word(&stroke.rates, *root, note))
+        })
+    }
+
     fn level(
         &self,
         note: u8,

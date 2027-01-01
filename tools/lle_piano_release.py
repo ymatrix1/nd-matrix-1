@@ -46,6 +46,10 @@ SETS = {
     "shaped": ["--firmware-piano-shaped-release"],
     "both": ["--firmware-piano-release-time", "--firmware-piano-shaped-release"],
     "unison": ["--piano-unison-fw"],
+    "slew": ["--piano-slew-fw"],
+    "keyup_rate": ["--firmware-piano-keyup-rate"],
+    "keyup_rate_shaped": ["--firmware-piano-keyup-rate", "--firmware-piano-shaped-release"],
+    "keyup_rate_time": ["--firmware-piano-keyup-rate", "--firmware-piano-release-time"],
 }
 #: Variants of a `--hold-ticks` run.
 HOLD_SETS = {
@@ -212,6 +216,11 @@ def selected(row: dict, mixed: bool) -> bool:
     return census.piano_only(row) and row["piano_layer"] == "A" and not row["piano_one_of_two"]
 
 
+def native_flags(flags: list[str], ablate: str | None) -> list[str]:
+    """The options of one native variant, with the ablation of the run."""
+    return [*flags, "--ablate", ablate] if ablate else list(flags)
+
+
 def measure_file(path: Path) -> tuple[dict | None, list[float] | None, dict | None]:
     """Release shape, release curve and onset of one render."""
     x = audio.read_wav(path)
@@ -248,6 +257,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
         ap.add_argument(f"--{name}", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--mixed", action="store_true")
+    ap.add_argument(
+        "--ablate",
+        help="passed to lle_census_native: `pianosolo` measures every "
+        "piano program with its organ and synth layers off, on both sides",
+    )
     ap.add_argument("--hold-ticks", type=int)
     a = ap.parse_args(argv)
     census.TICKS = TICKS
@@ -260,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
         cmd = census.native_command(
             a.bin / "lle_census_native", a.backup, a.work / name, a.jobs, a.entries
         )
-        subprocess.run([*cmd, *flags], check=True, capture_output=True)
+        subprocess.run([*cmd, *native_flags(flags, a.ablate)], check=True, capture_output=True)
     base = a.work / "default"
     index = [r for r in census.load_index(base) if selected(r, a.mixed)]
     exe = (a.bin / "lle_engine_run").resolve()
