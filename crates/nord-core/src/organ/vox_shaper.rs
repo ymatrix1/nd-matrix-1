@@ -17,8 +17,9 @@ use std::sync::{Arc, OnceLock};
 pub const TABLE_POINTS: usize = 1025;
 /// Table half range: the clipped argument `x` in `-1..=1` addresses `fix(x * 512)`.
 pub const TABLE_HALF: i32 = 512;
-/// EMPIRICAL: sinc scale in table steps, fitted to the image table with
-/// `tools/organ_shaper.py` (rms error 1.7e-4, max 3.7e-4; the clean `512 / 3` gives 2.7e-4).
+/// EMPIRICAL: sinc scale in table steps, fitted to the image table (`DM(0xE2512 - 512..=0xE2512 + 512)`
+/// in OS v1.66 `lle166/PNO/core1_sram.bin`) with `tools/organ_shaper.py`; verified rms error
+/// 1.845e-4, max 5.142e-4 at `i = +159` (`python tools/verify_organ_piano_w20_provenance.py`).
 const SINC_SCALE: f64 = 170.58;
 /// EMPIRICAL: half-sample shift of the fit (clean value -0.5).
 const SHIFT: f64 = -0.4638;
