@@ -40,13 +40,20 @@ for _n, _sound in enumerate(SOUND_BLOCKS):
 D1595 = ["--synth-lfo-unipolar", "--synth-stage3", "--synth-filter-drive", "--synth-fw-fm"]
 NATIVE_FLAGS = {
     "stored": [],
-    "fw-cutoff+drive": ["--synth-fw-cutoff", "--synth-filter-drive"],
-    "fw-cutoff": ["--synth-fw-cutoff"],
+    # the firmware cutoff path is the default since D2160; these two name its opt-out
+    "legacy-cutoff+drive": ["--legacy-synth-fw-cutoff", "--synth-filter-drive"],
+    "legacy-cutoff": ["--legacy-synth-fw-cutoff"],
     "drive": ["--synth-filter-drive"],
     "lfo-unipolar": ["--synth-lfo-unipolar"],
     "stage3": ["--synth-stage3"],
     "d1595": D1595,
-    "d1595+law+env": [*D1595, "--synth-filter-law", "1.0", "--synth-fw-env-law"],
+    "d1595+law+env": [
+        *D1595,
+        "--legacy-synth-fw-cutoff",
+        "--synth-filter-law",
+        "1.0",
+        "--synth-fw-env-law",
+    ],
     "filter-off": [],
 }
 # `render-patch` plays at frame 0; the census note is on at tick 1500 and off at 9500 of 24 kHz.

@@ -93,9 +93,10 @@ PLAIN = {
     "env_amount": 0,
 }
 
-FW_ENV = ("--synth-fw-env-law",)
 LEGACY = ("--legacy-synth-fw-cutoff",)
-LAW = ("--synth-filter-law", "1.0", "--synth-knob-words")
+# The default cutoff path (D2160) overrides both laws, so they opt out of it first.
+FW_ENV = LEGACY + ("--synth-fw-env-law",)
+LAW = LEGACY + ("--synth-filter-law", "1.0", "--synth-knob-words")
 #: Gap id to its native variants; `default` is what a user hears today.
 VARIANTS: dict[str, dict[str, tuple[str, ...]]] = {
     # `legacy-cutoff` is the fitted path, the default until D2160

@@ -16,12 +16,14 @@ import sys
 
 import lle_census_variants as cv
 
+# The default cutoff path (D2160) overrides both switches, so each variant opts out of it first.
+LEGACY = ["--legacy-synth-fw-cutoff"]
 LAW = ["--synth-filter-law", "1.0"]
 ENV = ["--synth-fw-env-law"]
 VARIANTS: dict[str, list[str]] = {
-    "synth-filter-law": LAW,
-    "synth-env-law-only": ENV,
-    "synth-filter-law-and-env": LAW + ENV,
+    "synth-filter-law": LEGACY + LAW,
+    "synth-env-law-only": LEGACY + ENV,
+    "synth-filter-law-and-env": LEGACY + LAW + ENV,
 }
 
 

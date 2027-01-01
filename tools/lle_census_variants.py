@@ -41,7 +41,7 @@ SWITCHES: dict[str, list[str]] = {
         "synth-unison-weights "
         "synth-fw-env-law synth-fw-adr-law "
         "synth-settled-rates synth-filter-gain synth-fw-filter "
-        "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
+        "synth-noise-row-oracle synth-sustain-pedal synth-fw-osc-ctrl "
         "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
         "synth-fw-lfo-gen synth-pure-waves synth-unison-sync firmware-piano-shaped-release "
         "synth-osc-env-linear-attack "
@@ -53,7 +53,8 @@ SWITCHES: dict[str, list[str]] = {
         "fx-defaults-firmware firmware-all"
     ).split()
 }
-# On by default, so the census ablates them with their opt-outs.
+# On by default, so the census ablates them with their opt-outs. The default cutoff path (D2160)
+# overrides `synth-fw-env-law` and `synth-knob-words`, which therefore change nothing alone.
 SWITCHES |= {
     f"legacy-synth-{n}": [f"--legacy-synth-{n}"]
     for n in "stage3 lfo-unipolar filter-drive fw-fm fw-cutoff".split()
@@ -78,10 +79,6 @@ SWITCHES |= {
     # the switches that each gained on their own, together
     "synth-combo": [
         f"--synth-{n}" for n in "filter-gain unison-weights fw-env-law knob-words".split()
-    ],
-    "synth-combo-cutoff": [
-        f"--synth-{n}"
-        for n in ("filter-gain unison-weights fw-env-law knob-words fw-cutoff".split())
     ],
     "b3-processor": ["--b3-processor", "on"],
     "b3-scanner": ["--b3-scanner", "on"],

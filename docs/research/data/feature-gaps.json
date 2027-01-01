@@ -13,7 +13,7 @@
   },
   "synth": {
    "programs_using": 289,
-   "with_gap": 279,
+   "with_gap": 220,
    "with_unmodelled": 133
   },
   "fx": {
@@ -22,7 +22,7 @@
    "with_unmodelled": 45
   }
  },
- "with_gap": 383,
+ "with_gap": 379,
  "with_unmodelled": 165,
  "rules": [
   {
@@ -84,16 +84,6 @@
    "label": "Delay line (every delay): engine storage and level",
    "optin": "delay_line",
    "ref": "fx/delay.rs"
-  },
-  {
-   "key": "synth.envelope.attack",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 141,
-   "uses": 253,
-   "label": "Amp envelope on a sample or FM layer: not compared with the full machine",
-   "optin": "",
-   "ref": "docs/research/synth-amp-env-lle.md"
   },
   {
    "key": "fx.piano_fx1_place",
