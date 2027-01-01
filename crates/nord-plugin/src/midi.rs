@@ -41,8 +41,9 @@ pub fn route_plugin_event(
     match mode {
         MidiRoutingMode::OmniSplit => {
             // OmniSplit: translate NoteEvent into CoreMidiEvent and feed engine.handle_midi
-            if let Some(core_event) = to_core_midi_event(&event) {
-                engine.handle_midi(omni(engine, core_event));
+            if let (Some(core_event), Some(source)) = (to_core_midi_event(&event), event.channel())
+            {
+                engine.handle_merged_midi(omni(engine, core_event), source);
             }
             if let NoteEvent::Choke { note, .. } = event {
                 engine.piano_a.damp_top_key(note);
@@ -84,6 +85,12 @@ pub fn route_plugin_event(
                     5 => engine.synth_b.note_off(note),
                     6 => engine.synth_c.note_off(note),
                     _ => {
+                        // A wildcard channel (255) also releases the keys played directly.
+                        if channel >= 16 {
+                            for layer in LayerId::ALL {
+                                release_direct(engine, layer, note);
+                            }
+                        }
                         if let Some(core_event) = to_core_midi_event(&event) {
                             engine.handle_midi(core_event);
                         }
@@ -100,14 +107,14 @@ pub fn route_plugin_event(
                     _ => {
                         for layer in LayerId::ALL {
                             match layer {
-                                LayerId::OrganA => engine.organ_a.note_off(note),
-                                LayerId::OrganB => engine.organ_b.note_off(note),
                                 LayerId::PianoA => choke_piano(&mut engine.piano_a, note),
                                 LayerId::PianoB => choke_piano(&mut engine.piano_b, note),
-                                LayerId::SynthA => engine.synth_a.note_off(note),
-                                LayerId::SynthB => engine.synth_b.note_off(note),
-                                LayerId::SynthC => engine.synth_c.note_off(note),
+                                _ => release_direct(engine, layer, note),
                             }
+                        }
+                        // These channels reach the engine's held keys: release those too.
+                        if let Some(core_event) = to_core_midi_event(&event) {
+                            engine.handle_midi(core_event);
                         }
                     }
                 },
@@ -178,6 +185,19 @@ fn release_layer(engine: &mut Stage4Engine, channel: u8, sound_off: bool) {
             6 => engine.synth_c.note_off(note),
             _ => return,
         }
+    }
+}
+
+/// Note Off on one layer, past the engine's held keys.
+fn release_direct(engine: &mut Stage4Engine, layer: LayerId, note: u8) {
+    match layer {
+        LayerId::OrganA => engine.organ_a.note_off(note),
+        LayerId::OrganB => engine.organ_b.note_off(note),
+        LayerId::PianoA => engine.piano_a.note_off(note),
+        LayerId::PianoB => engine.piano_b.note_off(note),
+        LayerId::SynthA => engine.synth_a.note_off(note),
+        LayerId::SynthB => engine.synth_b.note_off(note),
+        LayerId::SynthC => engine.synth_c.note_off(note),
     }
 }
 
@@ -492,25 +512,82 @@ mod tests {
         }
     }
 
-    /// OmniSplit merges the channels nothing listens to into one keyboard (D2143): the same key
-    /// from two of them is one held key, and the first release ends it.
+    /// OmniSplit merges the channels nothing listens to into one keyboard: the same key from two
+    /// of them stays down until both release it, and one channel that lost a Note Off is still
+    /// cleared by its next strike (D2143).
     #[test]
-    fn omni_split_holds_one_key_for_merged_channels() {
+    fn omni_split_holds_a_merged_key_until_every_channel_releases_it() {
         let params = Stage4Params::default();
         let mut engine = Stage4Engine::new(48_000.0);
         let mut send = |event| {
             route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, event);
             engine.telemetry().held_notes[60 >> 5] & (1 << (60 & 31)) != 0
         };
-        assert!(send(note_on(3)));
-        assert!(send(note_on(4)));
-        assert!(!send(NoteEvent::NoteOff {
+        let off = |channel| NoteEvent::NoteOff {
             timing: 0,
             voice_id: None,
-            channel: 3,
+            channel,
             note: 60,
             velocity: 0.0,
-        }));
+        };
+        assert!(send(note_on(3)));
+        assert!(send(note_on(4)));
+        assert!(send(off(3)), "channel 4 still holds it");
+        assert!(!send(off(4)));
+        assert!(send(note_on(3)));
+        assert!(send(note_on(3)), "lost Note Off, struck again");
+        assert!(!send(off(3)));
+    }
+
+    /// CLAP may release with channel -1 (255 here): it ends the key for every source channel.
+    /// A Choke must also leave no hold behind, or the next press of the key is dropped.
+    #[test]
+    fn wildcard_channel_releases_and_chokes_end_the_key() {
+        let params = Stage4Params::default();
+        let off = |channel| NoteEvent::NoteOff {
+            timing: 0,
+            voice_id: None,
+            channel,
+            note: 60,
+            velocity: 0.0,
+        };
+        let choke = |channel| NoteEvent::Choke {
+            timing: 0,
+            voice_id: None,
+            channel,
+            note: 60,
+        };
+        let omni = MidiRoutingMode::OmniSplit;
+        let multi = MidiRoutingMode::MultitimbralPerLayer;
+        for (mode, sources, release) in [
+            (omni, &[0][..], off(255)),
+            (omni, &[3, 4], off(255)),
+            (omni, &[0], choke(255)),
+            (omni, &[3, 4], choke(255)),
+            (multi, &[9], off(255)),
+            (multi, &[9], choke(255)),
+            (multi, &[9], choke(9)),
+        ] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            for &channel in sources {
+                route_plugin_event(&mut engine, &params, mode, note_on(channel));
+            }
+            route_plugin_event(&mut engine, &params, mode, release);
+            let held = engine.telemetry().held_notes[60 >> 5] & (1 << (60 & 31)) != 0;
+            assert!(!held, "{mode:?} {sources:?} {release:?}");
+        }
+        // A key played directly on a layer channel (Organ A) is released by the wildcard too.
+        for release in [off(255), choke(255)] {
+            let mut engine = Stage4Engine::new(48_000.0);
+            route_plugin_event(&mut engine, &params, multi, note_on(0));
+            assert!(peak(&mut engine) > 1e-4);
+            route_plugin_event(&mut engine, &params, multi, release);
+            for _ in 0..50 {
+                peak(&mut engine);
+            }
+            let tail = peak(&mut engine);
+            assert!(tail < 1e-4, "{release:?} left {tail}");
+        }
     }
 
     fn note(channel: u8) -> CoreMidiEvent {
