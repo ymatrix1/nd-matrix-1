@@ -25,4 +25,4 @@ Tuning to clips; GUI; the 17 clips (not on this machine).
 
 ## Summary of Changes
 
-[synth-filter-gaps](../docs/research/synth-filter-gaps.md): `tools/synth_filter_lle_check.py`, two data files. No default changed: `cutoff` and `env_amount` fail D2026 condition 5 (and the cutoff factor is vetoed, D1467); `drive` and `lp_hp` are already the default with opt-outs. Not done: the Drive stage's oversampling, the programs that move away, the 17 clips.
+[synth-filter-gaps](../docs/research/synth-filter-gaps.md): `tools/synth_filter_lle_check.py`, two data files. No default changed: `cutoff` and `env_amount` fail D2026 condition 5 (and the cutoff factor is vetoed, D1467); `drive` and `lp_hp` are already the default with opt-outs. Not done: the Drive stage's oversampling, `Flautando Pad` and the legacy drive programs that are closer, the 17 clips (the other further programs of `--synth-fw-cutoff` are explained in synth-fw-cutoff s6.1).

@@ -25,25 +25,30 @@ Worst cases: BandPass at knob 100 (`--synth-fw-cutoff`, 1.8); HighPass at envelo
 
 ## 2. Factory programs
 
-233 programs use at least one of the four (cutoff 233, envelope amount 164, drive 80, LP+HP 40). 464 oracle runs, none failed. Each switch is compared with the default on the programs whose audio it changes (effects on). "Closer" and "further": the summed excess over the census limits (level 3, colour 4, tail 10, width 10 dB) moves by more than 0.1.
+233 programs use at least one of the four (cutoff 233, envelope amount 164, drive 80, LP+HP 40). 464 oracle runs, none failed. Each switch is compared with the default on the programs where it moves a level, colour, tail or width gap by 0.3 dB or more (effects on; `MOVED_DB` of `lle_census_variants.py`). The excess of a program is how far each of those gaps is past its limit (3 / 4 / 10 / 10 dB), in units of that limit, summed. "Closer" and "further": the excess moves by more than 0.1, rounded to 6 places first, the rule of [synth-fw-cutoff](synth-fw-cutoff.md) s6 (a change of exactly 0.1 does not count).
 
-| Switch | Changed | Closer | Further | Summed excess | Median abs colour gap, dB |
+| Switch | Moved | Closer | Further | Summed excess, limit units | Median abs colour gap, dB |
 |---|---:|---:|---:|---|---|
-| `--synth-fw-cutoff` | 152 | 64 | 11 | 153.3 to 96.2 | 3.8 to 2.7 |
-| `--synth-filter-law 1.0` | 138 | 47 | 32 | 142.3 to 109.8 | 3.9 to 3.6 |
-| `--synth-fw-env-law` | 82 | 26 | 19 | 80.4 to 73.4 | 3.7 to 3.3 |
-| law and env law | 148 | 60 | 14 | 148.1 to 95.7 | 3.8 to 2.8 |
+| `--synth-fw-cutoff` | 152 | 60 | 11 | 153.3 to 96.2 | 3.8 to 2.7 |
+| `--synth-filter-law 1.0` | 138 | 45 | 32 | 142.3 to 109.8 | 3.9 to 3.6 |
+| `--synth-fw-env-law` | 82 | 25 | 17 | 80.4 to 73.4 | 3.7 to 3.3 |
+| law and env law | 148 | 57 | 14 | 148.1 to 95.7 | 3.8 to 2.8 |
 | `--legacy-synth-filter-drive` | 77 | 22 | 33 | 71.3 to 82.2 | 3.7 to 4.5 |
 | `--legacy-synth-stage3` | 33 | 0 | 25 | 29.8 to 69.4 | 3.9 to 6.9 |
 
-Largest moves away from the LLE: `Rich FM Pad Whl` under `--synth-fw-cutoff` (0.54 to 1.34), `ScissorSplit Whl` under the env law alone (6.40 to 10.03). The individual programs were not explained here.
+Largest moves away from the LLE: `Rich FM Pad Whl` under `--synth-fw-cutoff` (0.54 to 1.34), `ScissorSplit Whl` under the env law alone (6.40 to 10.03).
+
+Two of these switches already had a bank run:
+
+- `--synth-fw-cutoff`: [synth-fw-cutoff](synth-fw-cutoff.md) s6 (2026-12-30) has 59 closer and 11 further; this run has 60 and 11. 10 of the 11 further programs are the same and s6.1 explains them there; none is fixed. `Sidechain String` is further only in s6, `Flautando Pad` only here (added excess 0.17 here, 0.10 there, on the edge of the rule).
+- `--synth-fw-env-law`: [synth-filter-env-amount-vs-lle](synth-filter-env-amount-vs-lle.md), "Over the factory bank", has 25 closer and 17 further, as here. 16 of the 17 further programs are the same; `5th Poly Arp` is further only here and `Sidechain String` only there. [synth-env-law-census](synth-env-law-census.md) s4, on an older `main`, traced most of the programs the law made worse to the fitted cutoff factors staying on top of the longer sweep and left the rest unexplained.
 
 ## 3. D2026
 
 | Gap | Default today | Verdict | Condition that fails |
 |---|---|---|---|
-| cutoff | fitted factors | stays opt-in | 5: 11 programs further, not explained; the clips scored worse before ([synth-fw-cutoff](synth-fw-cutoff.md) s4, [D1743](../decisions/D1743-filter-law-and-env-law-wait-for-the-clip-inputs.md)). The owner's listening veto of the cutoff factor ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md)) keeps it opt-in whatever the numbers say |
-| env_amount | 8 octaves outside Ladder24 | stays opt-in | 5: the env law alone moves 19 programs further. Its better partner is the cutoff factor, vetoed above |
+| cutoff | fitted factors | stays opt-in | 5: 11 programs further, explained in [synth-fw-cutoff](synth-fw-cutoff.md) s6.1 (10 of them), not fixed; the clips scored worse before ([synth-fw-cutoff](synth-fw-cutoff.md) s4, [D1743](../decisions/D1743-filter-law-and-env-law-wait-for-the-clip-inputs.md)). The owner's listening veto of the cutoff factor ([D1467](../decisions/D1467-the-native-default-follows-the-firmware-flip-batch-2.md)) keeps it opt-in whatever the numbers say |
+| env_amount | 8 octaves outside Ladder24 | stays opt-in | 5: the env law alone moves 17 programs further. Its better partner is the cutoff factor, vetoed above |
 | drive | firmware stage (D1595), opt-out exists | nothing to flip | |
 | lp_hp | firmware stage (D1595), opt-out exists | nothing to flip | |
 
@@ -54,12 +59,12 @@ No default changed, so `render_hash` and the 384-program sweep have one state, n
 - `synth.filter.cutoff` and `.env_amount` are ported; what blocks them is a decision and the programs that move away, not missing firmware.
 - `synth.filter.drive`: the stage is within 1.4 dB of the LLE once the cutoff factor is out. Still not ported: the chip's oversampling around the table, and the table itself (the port fits a curve). Aliasing at high notes was not measured.
 - `synth.filter.lp_hp`: one setting is 4.0 dB out at a 48 kHz host. ASSUMED cause: the host-rate form of the stage.
-- `--legacy-synth-filter-drive` is closer on 22 factory programs although the patched program favours the default in every median. The cause was not traced.
+- `--legacy-synth-filter-drive` is closer on 22 factory programs although the patched program favours the default in every median. The cause was not traced here ([audio-remaining](audio-remaining.md) has an earlier sweep of the same stage).
 
 ## Follow-ups
 
-- Owner: whether to hear `--synth-fw-cutoff` again. The veto predates the envelope law that the cutoff switch carries.
-- Explain the programs that move away (11 for `--synth-fw-cutoff`, 22 for the drive default).
+- `--synth-fw-cutoff` reopens only on the owner's request ([synth-fw-cutoff](synth-fw-cutoff.md) s6.2).
+- Explain `Flautando Pad` under `--synth-fw-cutoff` and the 22 programs where the legacy drive path is closer.
 - Port the Drive stage's oversampling (PNO core 2, from pc `0x127CEE`).
 
 ## Reproduce
