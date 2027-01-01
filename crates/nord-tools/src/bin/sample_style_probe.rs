@@ -12,13 +12,14 @@ use serde_json::json;
 use std::fs::File;
 
 /// First bit of the `0x2F` Sound block of layer `i` in the packed Synth block, and its stride.
-/// VERIFIED (matches `synth_usage/raw_bits.rs` and CSV widths for `kSmpDynamic` / `kOctaveShift`,
-/// `tools/verify_plugin_tools_provenance.py`; `kSmpTimbre` is 1 bit in CSV row 384, read as 2 bits
-/// here). The absolute offset comes from the ns4decode map (`docs/specs/cbin-and-presets.md`).
+/// EMPIRICAL: as `synth_usage/raw_bits.rs` (`SOUND_BASE`, `SOUND_STRIDE`); the absolute offset
+/// comes from the ns4decode map (`docs/specs/cbin-and-presets.md`).
 const SOUND_BASE: usize = 1472;
 const SOUND_STRIDE: usize = 384;
 
 /// `kSmpDynamic` (sound `+125`, 2 bits) and `kSmpTimbre` (`+354`, read as 2 bits) of layer `i`.
+/// VERIFIED: the read width, against `arm-edit-params.csv` (`kSmpTimbre` is 1 bit there),
+/// `tools/verify_plugin_tools_provenance.py`. EMPIRICAL: the offsets.
 fn raw_sample_fields(packed: &[u8], i: usize) -> (Option<u32>, Option<u32>) {
     let read = |off: usize| {
         let mut r = BitReader::new(packed);
@@ -30,6 +31,8 @@ fn raw_sample_fields(packed: &[u8], i: usize) -> (Option<u32>, Option<u32>) {
 
 /// `Edt_Syn_kOctaveShift` of layer `i`: the raw 4-bit two's complement word at `0x32` Layer
 /// `+62` (`248 + 408 i`), read from the stored block (the decoder clamps to +-2).
+/// VERIFIED: the width, against `arm-edit-params.csv`, `tools/verify_plugin_tools_provenance.py`.
+/// EMPIRICAL: the offset.
 fn raw_octave(packed: &[u8], i: usize) -> Option<i32> {
     let mut r = BitReader::new(packed);
     r.set_bit_pos(248 + 408 * i + 62).ok()?;

@@ -18,9 +18,11 @@ pub const SOUND_BASE: usize = 1472;
 pub const SOUND_STRIDE: usize = 384;
 
 /// `(key, block, bit offset, width)` of the undecoded fields; `block` is `L` (layer) or `S` (sound).
-/// VERIFIED (widths against `docs/research/arm-edit-params.csv` `w74` and firmware strings in
-/// `bank0_CODE.bin`, `tools/verify_plugin_tools_provenance.py`): `kSmpTimbre` is 1 bit in the CSV
-/// (row 384), 2 bits are read here intentionally so a stray bit shows up.
+/// VERIFIED (widths against `docs/research/arm-edit-params.csv` `w74`,
+/// `tools/verify_plugin_tools_provenance.py`): `kSmpTimbre` is 1 bit in the CSV (row 384), 2 bits
+/// are read here intentionally so a stray bit shows up. EMPIRICAL: names and offsets, equal to the
+/// chain of `tools/ns4_fw_order_check.py` (same tool; only its field order is read from the
+/// firmware).
 const FIELDS: [(&str, char, usize, usize, bool); 5] = [
     ("raw.pstick_enable", 'L', 66, 1, false),
     ("raw.pitch_stick_range", 'L', 67, 4, false),

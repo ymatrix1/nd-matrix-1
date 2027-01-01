@@ -19,9 +19,10 @@ use crate::fx_params::FX_LAYERS;
 use crate::program_overrides::ProgramOverrides;
 
 /// Master Clock delay division (manual p.51: 1/2 to 1/32 with straight, swing, triplet, dotted).
-/// Index `n >= 1` is `DELAY_SYNC_BEATS[n - 1]`. VERIFIED (order and 14 non-swing ratios; 3 swing
-/// entries hold `0.29/0.145/0.0725` whole notes in OS v1.66 `bank0_CODE.bin` at `0x2B9A00` vs
-/// `8/7, 4/7, 2/7` placeholders in `DELAY_SYNC_BEATS`): `tools/verify_plugin_tools_provenance.py`.
+/// Index `n >= 1` is `DELAY_SYNC_BEATS[n - 1]`. VERIFIED (order and the 14 non-swing lengths equal
+/// the ratio table of OS v1.66 `bank0_CODE.bin` at `0x2B9A00`; the 3 swing entries there hold
+/// `0.29/0.145/0.0725` whole notes vs `8/7, 4/7, 2/7` placeholders in `DELAY_SYNC_BEATS`):
+/// `tools/verify_plugin_tools_provenance.py`.
 #[derive(Enum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SyncDivisionSel {
     #[name = "Use Division"]

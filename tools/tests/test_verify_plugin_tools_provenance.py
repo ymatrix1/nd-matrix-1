@@ -1,214 +1,227 @@
+"""Tests for tools/verify_plugin_tools_provenance.py.
+
+The Rust sources, firmware image and CSV of these tests are made up: invented divisions,
+addresses, offsets and widths.
+"""
+
 from __future__ import annotations
 
 import struct
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
+import pytest
+import testskip
+import verify_plugin_tools_provenance as v
 
-import verify_plugin_tools_provenance as v  # noqa: E402
-
-FW_SIZE = 0x2C_0000
 BASE = v.CODE_BASE
+IMAGE_SIZE = 0x8000
+VTABLE, RATIOS = BASE + 0x80, 0x100
+KIND_WORD, KIND_BYTE, INFO_FLAG = 0x2024, 0x3010, 0x3044
+
+LABELS = [
+    *sorted(v.PUSH_FIRST),
+    *sorted(v.REFERENCED),
+    v.BRANCH_TARGET,
+    v.INFO_COPY,
+    v.KIND_WRITE,
+    *(f"{v.CALLER_PREFIX} {i}" for i in range(3)),
+    *v.RETURNS,
+]
+AT = {label: BASE + 0x1000 + 0x100 * i for i, label in enumerate(LABELS)}
+for _ret, _entry in v.RETURNS.items():
+    AT[_ret] = AT[_entry] + 0x40
+
+FIELDS = {  # key -> (block, offset, CSV width)
+    "raw.pstick_enable": ("L", 11, 3),
+    "raw.pitch_stick_range": ("L", 14, 5),
+    "raw.kb_hold_layer": ("L", 40, 2),
+    "raw.smp_dynamic": ("S", 60, 3),
+    "raw.smp_timbre": ("S", 90, 2),
+}
+OCTAVE = ("L", 23, 6)
 
 
-def _put_u32(buf: bytearray, addr: int, val: int) -> None:
-    struct.pack_into("<I", buf, addr - BASE, val)
+def _push() -> int:
+    return 0xE92D0000 | 1 << 14 | 1 << 4  # STMDB sp!, {r4, lr}
 
 
-def _encode_bl(pc: int, target: int) -> int:
-    diff = (target - (pc + 8)) >> 2
-    return 0xEB00_0000 | (diff & 0x00FF_FFFF)
+def _pop() -> int:
+    return 0xE8BD0000 | 1 << 15 | 1 << 4  # LDMIA sp!, {r4, pc}
 
 
-def _make_synthetic_fw() -> bytearray:
-    buf = bytearray(FW_SIZE)
-    # DIVISION table at 0x2B9800 (128 u32 covering 0..=16)
-    for i in range(128):
-        struct.pack_into("<I", buf, v.DIVISION_OFF + i * 4, min(16, i * 17 // 128))
-    # RATIO_BITS table at 0x2B9A00 (17 f32 matching EXPECTED_BEATS order)
-    beats = list(v.EXPECTED_BEATS.values())
-    for i, b in enumerate(beats):
-        struct.pack_into("<f", buf, v.RATIO_BITS_OFF + i * 4, b / 4.0)
+def _branch(pc: int, target: int, link: bool) -> int:
+    return (0xEB000000 if link else 0xEA000000) | ((target - pc - 8) >> 2) & 0xFFFFFF
 
-    # WATCH prologues
-    watch_pcs = {
-        0xC00B_64D8,
-        0xC006_CCBC,
-        0xC008_5630,
-        0xC00B_C7AC,
-        0xC009_4EA0,
-        0xC009_6264,
-        0xC00B_A74C,
-        0xC00B_A1F8,
-        0xC00B_A99C,
-        0xC00A_AA58,
-        0xC00B_6948,
-        0xC00A_9274,
-        0xC00B_C8AC,
-        0xC00A_1EB4,
-    }
-    for pc in watch_pcs:
-        _put_u32(buf, pc, 0xE92D_4FF0)
 
-    # MANAGER_VTABLE[0] -> loader dispatch
-    _put_u32(buf, v.MANAGER_VTABLE, 0xC00C_0444)
+def _add(rd: int, rn: int, value: int) -> int:
+    return 0xE2800000 | rn << 16 | rd << 12 | 10 << 8 | value >> 12  # ADD rd, rn, #value
 
-    # 3 BL select callers -> 0xC00A_AA58
-    for pc in (0xC00B_B4D4, 0xC00B_B610, 0xC011_FDF8):
-        _put_u32(buf, pc, _encode_bl(pc, 0xC00A_AA58))
 
-    # Offset instructions
-    _put_u32(buf, 0xC00B_8784, 0xE5C4_1F0E)
-    _put_u32(buf, 0xC00B_8990, 0xE5D4_3EA2)
-    _put_u32(buf, 0xC00B_8998, 0xE586_3424)
+def _mem(load: bool, byte: bool, rd: int, rn: int, off: int) -> int:
+    return 0xE5800000 | load << 20 | byte << 22 | rn << 16 | rd << 12 | off
 
-    # Unique epilogues
-    _put_u32(buf, 0xC009_642C, 0xE8BD_8FF0)
-    _put_u32(buf, 0xC009_5004, 0xE8BD_8FF0)
 
-    # Field name strings
-    pos = 0x1000
-    for s in (b"kPStickEnable", b"kPitchStickRange", b"kSmpDynamic", b"kSmpTimbre"):
-        buf[pos : pos + len(s)] = s
-        pos += 32
+def _image() -> bytearray:
+    buf = bytearray(IMAGE_SIZE)
 
+    def put(addr: int, word: int) -> None:
+        struct.pack_into("<I", buf, addr - BASE, word)
+
+    struct.pack_into("<3f", buf, RATIOS, 0.25, 0.3, 1 / 12)
+    for label in v.PUSH_FIRST:
+        put(AT[label], _push())
+    for i, label in enumerate(sorted(v.REFERENCED)):
+        put(AT[label] + 4, _push())
+        put(BASE + 0x200 + 4 * i, _branch(BASE + 0x200 + 4 * i, AT[label], True))
+    put(BASE + 0x240, _branch(BASE + 0x240, AT[v.BRANCH_TARGET], False))
+    put(VTABLE, AT[v.DISPATCH])
+    for i in range(3):
+        pc = AT[f"{v.CALLER_PREFIX} {i}"]
+        put(pc, _branch(pc, AT[v.CORE_SELECT], True))
+    info = AT[v.INFO_COPY]
+    put(info - 16, _add(9, 8, 0x3000))
+    put(info, _mem(False, True, 2, 9, INFO_FLAG - 0x3000))
+    kind = AT[v.KIND_WRITE]
+    put(kind - 24, _add(9, 8, 0x3000))
+    put(kind - 20, _add(10, 8, 0x2000))
+    put(kind - 8, _mem(True, True, 2, 9, KIND_BYTE - 0x3000))
+    put(kind, _mem(False, False, 2, 10, KIND_WORD - 0x2000))
+    for ret in v.RETURNS:
+        put(AT[ret], _pop())
     return buf
 
 
-def _make_synthetic_csv(path: Path) -> None:
-    rows = [
-        "index,id,domain,name,min,max,default,w70;w74;w78",
-        "304,0xf5,0x11,Edt_Syn_kOctaveShift,-6,6,0,1;4;0",
-        "305,0xf6,0x11,Edt_Syn_kPStickEnable,0,1,1,1;1;0",
-        "306,0xf7,0x11,Edt_Syn_kPitchStickRange,0,9,1,1;4;0",
-        "326,0xfc,0x11,Edt_Syn_kKbdHoldEnableLayer,0,1,1,1;1;0",
-        "361,0x14b,0x12,Edt_Syn_kSmpDynamic,0,3,0,1;2;0",
-        "384,0x14c,0x12,Edt_Syn_kSmpTimbre,0,1,0,1;1;0",
-    ]
-    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+def _sources(root: Path) -> None:
+    returns = ", ".join(hex(AT[r]) for r in v.RETURNS)
+    watch = "".join(f'    ({AT[label]:#x}, "{label}"),\n' for label in LABELS)
+    fields = "".join(
+        f"    (\"{k}\", '{b}', {o}, {w + v.EXTRA_BITS.get(v.RAW_FIELD_MAP[k], 0)}, false),\n"
+        for k, (b, o, w) in FIELDS.items()
+    )
+    names = "".join(f'    #[name = "{n}"]\n    X{i},\n' for i, n in enumerate(("1/4", "1/4 S")))
+    files = {
+        v.FX_RS: "/// the entries hold `0.3` whole notes vs `9/7` placeholders\n"
+        'pub enum SyncDivisionSel {\n    #[name = "Use Division"]\n    Off,\n'
+        f'{names}    #[name = "1/8 T"]\n    Y,\n}}\n',
+        v.TABLES_RS: "pub const DELAY_SYNC_BEATS: [f32; 3] = [\n    1.0,\n    9.0 / 7.0,\n"
+        "    1.0 / 3.0,\n];\n",
+        v.WATCH_RS: f"pub const WATCH: [(u32, &str); {len(LABELS)}] = [\n{watch}];\n"
+        f"pub const KIND_WORD: u32 = {KIND_WORD:#x};\n"
+        f"pub const KIND_BYTE: u32 = {KIND_BYTE:#x};\n"
+        f"pub const INFO_FLAG: u32 = {INFO_FLAG:#x};\n"
+        f"pub const CAPTURE_PCS: [u32; 2] = [{returns}];\n",
+        v.RAW_RS: "const SOUND_BASE: usize = 800;\nconst SOUND_STRIDE: usize = 96;\n"
+        f"/// one bit (row 7)\nconst FIELDS: [F; 5] = [\n{fields}];\n",
+        v.STYLE_RS: "const SOUND_BASE: usize = 800;\nconst SOUND_STRIDE: usize = 96;\n"
+        "fn raw_sample_fields() {\n    r.read_bits(3);\n    (read(60), read(90))\n}\n"
+        "fn raw_octave() {\n    r.set_bit_pos(8 + 9 * i + 23);\n    r.read_bits(6);\n}\n",
+    }
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    widths = {v.RAW_FIELD_MAP[k]: f[2] for k, f in FIELDS.items()}
+    widths["Edt_Syn_kOctaveShift"] = OCTAVE[2]
+    rows = ["index,name,w70;w74;w78"]
+    for i, (name, w) in enumerate(widths.items()):
+        rows.append(f"{7 if name == 'Edt_Syn_kSmpTimbre' else 100 + i},{name},1;{w};0")
+    (root / "params.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
-def _stage_sources(tmp: Path) -> None:
-    for rel in (
-        "crates/nord-plugin/src/fx_sharing_params.rs",
-        "crates/nord-tools/src/bin/arm_sound_probe/watch.rs",
-        "crates/nord-tools/src/synth_usage/raw_bits.rs",
-        "crates/nord-tools/src/bin/sample_style_probe.rs",
-    ):
-        dst = tmp / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_text((ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+@pytest.fixture
+def made_up(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    chain = {v.RAW_FIELD_MAP[k]: f for k, f in FIELDS.items()}
+    chain["Edt_Syn_kOctaveShift"] = OCTAVE
+    monkeypatch.setattr(v, "MANAGER_VTABLE", VTABLE)
+    monkeypatch.setattr(v, "RATIO_BITS_OFF", RATIOS)
+    monkeypatch.setattr(v, "chain_fields", lambda: chain)
+    monkeypatch.setattr(v, "check_firmware", lambda _fw: {})
+    _sources(tmp_path)
+    (tmp_path / "fw.bin").write_bytes(_image())
+    return tmp_path
 
 
-def test_synthetic_fixture_passes(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    fw = tmp_path / "bank0_CODE.bin"
-    fw.write_bytes(_make_synthetic_fw())
-    csv_p = tmp_path / "arm-edit-params.csv"
-    _make_synthetic_csv(csv_p)
-
-    rc = v.main(["--root", str(tmp_path), "--firmware", str(fw), "--csv", str(csv_p)])
-    assert rc == 0
-
-
-def test_skip_when_default_firmware_absent(tmp_path: Path) -> None:
-    rc = v.main(["--root", str(tmp_path)])
-    assert rc == 0
-
-
-def test_exit_2_when_explicit_flags_missing(tmp_path: Path) -> None:
-    assert v.main(["--root", str(tmp_path), "--firmware", str(tmp_path / "nope.bin")]) == 2
-    fw = tmp_path / "bank0_CODE.bin"
-    fw.write_bytes(_make_synthetic_fw())
-    assert (
-        v.main(
-            [
-                "--root",
-                str(tmp_path),
-                "--firmware",
-                str(fw),
-                "--csv",
-                str(tmp_path / "nope.csv"),
-            ]
-        )
-        == 2
+def _run(root: Path) -> int:
+    return v.main(
+        [
+            "--root",
+            str(root),
+            "--firmware",
+            str(root / "fw.bin"),
+            "--csv",
+            str(root / "params.csv"),
+        ]
     )
 
 
-def test_negative_mutation_ratio_bits(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    fw = _make_synthetic_fw()
-    struct.pack_into("<f", fw, v.RATIO_BITS_OFF + 4 * 4, 0.99)
-    errs = v.check_sync_divisions(tmp_path, bytes(fw))
-    assert errs
+def _mutate(root: Path, rel: str, old: str, new: str) -> str:
+    p = root / rel
+    src = p.read_text(encoding="utf-8")
+    assert old in src, (rel, old)
+    p.write_text(src.replace(old, new, 1), encoding="utf-8")
+    return src
 
 
-def test_negative_mutation_sync_division_order(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    p = tmp_path / "crates/nord-plugin/src/fx_sharing_params.rs"
-    txt = p.read_text(encoding="utf-8")
-    swapped = (
-        txt.replace('"1/2"', '"__TMP__"', 1)
-        .replace('"1/4"', '"1/2"', 1)
-        .replace('"__TMP__"', '"1/4"', 1)
-    )
-    p.write_text(swapped, encoding="utf-8")
-    fw = _make_synthetic_fw()
-    assert v.check_sync_divisions(tmp_path, bytes(fw))
+def test_made_up_inputs_pass(made_up: Path) -> None:
+    assert _run(made_up) == 0
 
 
-def test_negative_mutation_bl_target(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    fw = _make_synthetic_fw()
-    _put_u32(fw, 0xC00B_B4D4, _encode_bl(0xC00B_B4D4, 0xC00A_AA5C))
-    errs = v.check_arm_sound_probe(tmp_path, bytes(fw))
-    assert any("BL target" in e for e in errs)
+def test_every_watch_address_shifted_by_one_instruction_fails(made_up: Path) -> None:
+    for label in LABELS:
+        for step in (-4, 4):
+            entry = f'({AT[label]:#x}, "{label}")'
+            original = _mutate(made_up, v.WATCH_RS, entry, f'({AT[label] + step:#x}, "{label}")')
+            assert _run(made_up) == 1, (label, step)
+            (made_up / v.WATCH_RS).write_text(original, encoding="utf-8")
 
 
-def test_negative_mutation_extra_epilogue(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    fw = _make_synthetic_fw()
-    _put_u32(fw, 0xC009_6300, 0xE12F_FF1E)
-    errs = v.check_arm_sound_probe(tmp_path, bytes(fw))
-    assert any("single epilogue" in e for e in errs)
+@pytest.mark.parametrize(
+    ("rel", "old", "new"),
+    [
+        (v.TABLES_RS, "    1.0,", "    3.0,"),
+        (v.TABLES_RS, "9.0 / 7.0", "8.0 / 7.0"),
+        (v.FX_RS, '"1/8 T"', '"1/8"'),
+        (v.FX_RS, "`0.3`", "`0.31`"),
+        (v.WATCH_RS, f"{KIND_WORD:#x}", f"{KIND_WORD + 0x1000:#x}"),
+        (v.WATCH_RS, f"{KIND_BYTE:#x}", f"{KIND_BYTE + 0x1000:#x}"),
+        (v.WATCH_RS, f"{INFO_FLAG:#x}", f"{INFO_FLAG + 1:#x}"),
+        (v.RAW_RS, "'L', 11,", "'L', 99,"),
+        (v.RAW_RS, "'L', 14, 5", "'L', 14, 4"),
+        (v.RAW_RS, "(row 7)", "(row 8)"),
+        (v.STYLE_RS, "read_bits(3)", "read_bits(2)"),
+        (v.STYLE_RS, "read_bits(6)", "read_bits(5)"),
+        (v.STYLE_RS, "read(60)", "read(61)"),
+        (v.STYLE_RS, "+ 23)", "+ 24)"),
+        (v.STYLE_RS, "800", "808"),
+    ],
+)
+def test_mutated_source_value_fails(made_up: Path, rel: str, old: str, new: str) -> None:
+    _mutate(made_up, rel, old, new)
+    assert _run(made_up) == 1
 
 
-def test_negative_mutation_kind_offset(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    p = tmp_path / "crates/nord-tools/src/bin/arm_sound_probe/watch.rs"
-    p.write_text(p.read_text(encoding="utf-8").replace("0x6424", "0x6428"), encoding="utf-8")
-    fw = _make_synthetic_fw()
-    errs = v.check_arm_sound_probe(tmp_path, bytes(fw))
-    assert any("KIND_WORD" in e for e in errs)
+def test_a_second_return_in_a_captured_function_fails(made_up: Path) -> None:
+    ret = next(iter(v.RETURNS))
+    image = _image()
+    struct.pack_into("<I", image, AT[ret] - 8 - BASE, _pop())
+    (made_up / "fw.bin").write_bytes(image)
+    assert _run(made_up) == 1
 
 
-def test_negative_mutation_raw_bits_width(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    p = tmp_path / "crates/nord-tools/src/synth_usage/raw_bits.rs"
-    p.write_text(
-        p.read_text(encoding="utf-8").replace(
-            "(\"raw.pitch_stick_range\", 'L', 67, 4, false)",
-            "(\"raw.pitch_stick_range\", 'L', 67, 5, false)",
-        ),
-        encoding="utf-8",
-    )
-    csv_p = tmp_path / "arm-edit-params.csv"
-    _make_synthetic_csv(csv_p)
-    errs = v.check_raw_bits_and_style_probe(
-        tmp_path, bytes(_make_synthetic_fw()), v.load_csv_widths(csv_p)
-    )
-    assert any("raw.pitch_stick_range" in e for e in errs)
+def test_absent_default_input_skips_and_fails_only_when_images_are_required(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("NS4_REQUIRE_IMAGES", raising=False)
+    assert v.main(["--root", str(tmp_path)]) == 0
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", "1")
+    assert v.main(["--root", str(tmp_path)]) == 1
 
 
-def test_negative_mutation_sound_base_mismatch(tmp_path: Path) -> None:
-    _stage_sources(tmp_path)
-    p = tmp_path / "crates/nord-tools/src/bin/sample_style_probe.rs"
-    p.write_text(p.read_text(encoding="utf-8").replace("1472", "1480"), encoding="utf-8")
-    csv_p = tmp_path / "arm-edit-params.csv"
-    _make_synthetic_csv(csv_p)
-    errs = v.check_raw_bits_and_style_probe(
-        tmp_path, bytes(_make_synthetic_fw()), v.load_csv_widths(csv_p)
-    )
-    assert any("SOUND_BASE" in e for e in errs)
+def test_missing_explicit_input_exits_2(made_up: Path) -> None:
+    assert v.main(["--firmware", str(made_up / "nope.bin")]) == 2
+    assert v.main(["--firmware", str(made_up / "fw.bin"), "--csv", str(made_up / "nope")]) == 2
+
+
+def test_local_firmware() -> None:
+    if not (v.ROOT / v.DEFAULT_FW).is_file():
+        testskip.skip("no v1.66 bank0_CODE.bin")
+    assert v.main([]) == 0
