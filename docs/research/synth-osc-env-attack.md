@@ -67,3 +67,24 @@ uv run python tools/lle_census_variants.py --work "$W" --backup BK.ns4b --only s
 ## Follow-ups
 
 - Run the D22 clip guard with both switches, then decide both defaults.
+
+## 5. Remeasured on `main` of 2027-01-01
+
+The 14 factory programs that either switch changes, against the LLE, `NS4_WAVE_TABLES` set, note 60, velocity 100 ([data/synth-shape-saw-remeasure.csv](data/synth-shape-saw-remeasure.csv), `EMPIRICAL`, one run). Level is native minus LLE; the reference is the median of the synth-only programs, 9.1 dB. Colour gaps in dB, effects off.
+
+| Switch | Closer | Further |
+|---|---|---|
+| `--synth-osc-env-linear-attack` | colour: `Syn Flute` 12.2 to 0.2, `Lyle Lead J3` 3.1 to 0.5, `Coral Whl` 3.2 to 0.6, `Synth Clarinet` 1.8 to 0.1, `Moving Chords` 2.8 to 2.2 | colour: `FM Harpies` 9.3 to 10.6 |
+| plus `--synth-fw-shape` | colour: `Forever Split` 6.4 to 2.0, `Calling Whl` 3.0 to 2.4 | level: `Hybrid Strings 2` 0.0 to 1.2 dB from the reference, `Leaky Stabs II` 0.1 to 0.7 |
+
+Both stay opt-in (D2026 condition 5). `FM Harpies` is not explained: its probed envelope chain is full 11 ticks after the key (`1.8 ms` displayed, [data/synth-osc-env-attack-fm-harpies.csv](data/synth-osc-env-attack-fm-harpies.csv)), which neither the straight line nor the exponential gives, and its layers are FM. `Leaky Stabs II` is also a D22 guard clip, which was not run.
+
+```bash
+export NS4_WAVE_TABLES=OS-UPDATE-FILE
+uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --only-file 14.txt
+target/release/lle_census_native BK.ns4b W2 --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 \
+  --only-file 14.txt --synth-fw-shape --synth-osc-env-linear-attack   # then copy W/lle and W/oracle.stamp into W2
+uv run python tools/lle_census_metrics.py measure --work W2 --out X.csv
+uv run python tools/synth_osc_env_attack.py --work W --lle-dir DIR --out X.csv --program Bank_F__FM_Harpies:1.8
+```
+
