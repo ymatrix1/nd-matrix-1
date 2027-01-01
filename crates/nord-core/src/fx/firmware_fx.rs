@@ -251,11 +251,9 @@ pub struct FirmwareFx {
     /// piano layers and the GLOBAL reverb are unchanged. Not in
     /// `FX_PORT_NAMES`; on in `ALL`.
     pub reverb_call_rate: bool,
-    /// On by default under D2026 (`--legacy-reverb-piano-routine`, `--legacy-fx-ports` and
-    /// `--legacy-all` turn it off): the piano layers' reverb runs the firmware's 2-frame routine
-    /// (`fx-reverb-piano-lle.md`: same input against the LLE). Not in `FX_PORT_NAMES`; on in `ALL`.
-    ///
-    /// Check: `tools/lle_reverb_piano.py`.
+    /// Opt-in (`--fx-reverb-piano-routine`): the piano layers' reverb runs the firmware's 2-frame
+    /// routine. Not in `FX_PORT_NAMES`, not in `ALL`: the routine and its call count are
+    /// verified, but no piano oracle render confirms the sound (`reverb-call-rate.md` s4).
     pub reverb_piano_routine: bool,
     /// Opt-in: what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
@@ -572,7 +570,7 @@ impl FirmwareFx {
         delay_time_fade: false,
         delay_fb_unit_rate: true,
         reverb_call_rate: true,
-        reverb_piano_routine: true,
+        reverb_piano_routine: false,
         delay_analog_fw: false,
         delay_ping_pong: true,
         delay_ping_pong_analog: false,

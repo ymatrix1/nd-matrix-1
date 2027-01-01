@@ -60,7 +60,6 @@ pub const GROUPS: [(&str, Revert); GROUP_COUNT] = [
         o.fx.reverb_ring_words = d.fx.reverb_ring_words;
         o.fx.reverb_f32 = d.fx.reverb_f32;
         o.fx.reverb_call_rate = d.fx.reverb_call_rate;
-        o.fx.reverb_piano_routine = d.fx.reverb_piano_routine;
     }),
     ("fx_eq", |o, d| {
         o.fx.eq = d.fx.eq;
@@ -371,12 +370,11 @@ mod tests {
                 mod2_variation_words: false, // D1314b, outside the Mod 2 group
                 mod2_fw_rate: false, // flip batch 2, outside the Mod 2 group
                 mod2_unit_words: false,
-                chorus_ext40: false,         // outside the Mod 2 group
-                spring_color: false,         // part of `fx_reverb`, the group left out
-                reverb_ring_words: false,    // part of `fx_reverb` too
-                reverb_f32: false,           // and this one
-                reverb_call_rate: false,     // part of `fx_reverb` too
-                reverb_piano_routine: false, // and this one
+                chorus_ext40: false,      // outside the Mod 2 group
+                spring_color: false,      // part of `fx_reverb`, the group left out
+                reverb_ring_words: false, // part of `fx_reverb` too
+                reverb_f32: false,        // and this one
+                reverb_call_rate: false,  // part of `fx_reverb` too
                 ..FirmwareFx::PARITY
             }
         );

@@ -689,7 +689,6 @@ mod tests {
                 o.fx.eq_unit_calls,
                 o.fx.reverb_ring_words,
                 o.fx.reverb_call_rate,
-                o.fx.reverb_piano_routine,
                 o.fx.compressor_response,
                 o.synth_glide_law,
                 o.synth_arp_accent_law,
@@ -703,7 +702,6 @@ mod tests {
             "--legacy-eq-unit-calls",
             "--legacy-reverb-ring-words",
             "--legacy-reverb-call-rate",
-            "--legacy-reverb-piano-routine",
             "--legacy-compressor-response",
             "--legacy-glide-law",
             "--legacy-arp-accent-law",
@@ -714,9 +712,9 @@ mod tests {
             for (i, flag) in opt_outs.iter().enumerate() {
                 let mut o = mode;
                 apply_legacy_flags(&mut o, &[]);
-                assert_eq!(state(&o), [true; 11]);
+                assert_eq!(state(&o), [true; 10]);
                 apply_legacy_flags(&mut o, &args(&[flag]));
-                let mut want = [true; 11];
+                let mut want = [true; 10];
                 want[i] = false;
                 assert_eq!(state(&o), want, "{flag}");
             }

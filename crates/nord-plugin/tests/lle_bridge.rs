@@ -233,10 +233,8 @@ fn render_hash(
 /// pedal, from `0x7976_ffaf_745f_ff45`.
 /// D1763: noise bands of the pedal sounds that start quiet now rise as fitted, from
 /// `0x144d_de25_49db_8f90`.
-/// The piano reverb runs the firmware's 2-frame routine (`fx-reverb-piano-lle.md`), from
-/// `0x9710_3de4_1043_101f`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0x1165_65f3_6b77_556f;
+const GOLDEN_HASH: u64 = 0x9710_3de4_1043_101f;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {
