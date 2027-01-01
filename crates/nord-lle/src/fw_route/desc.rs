@@ -6,7 +6,8 @@
 /// Check: `the_descriptors_of_the_images_say_what_the_research_note_says`.
 pub const L2_BASE: u32 = 0x2000_0000;
 /// EMPIRICAL (same note): the descriptor tables of the FX, PNO and ORG images lie in
-/// `0x2000_4000..0x2001_0000`.
+/// `0x2000_4000..0x2001_0000`. `tools/verify_nord_lle_provenance.py` finds no descriptor of the
+/// v1.66 core 1 L2 images outside it; a wider window would pass too, so the bounds are not pinned.
 const TABLE: std::ops::Range<u32> = 0x2000_4000..0x2001_0000;
 /// VERIFIED (`docs/research/lle-fx-stage-install.md`): byte address of `DM(0)` of core 1; core 2
 /// is [`CORE_SPAN`] above.
