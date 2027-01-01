@@ -51,9 +51,9 @@
    "status": "assumed",
    "programs": 240,
    "uses": 258,
-   "label": "Pedal Noise: modelled noise, by ear (heard on pedal edges)",
+   "label": "Pedal Noise: fitted to videos of a Stage 4 (heard on pedal edges)",
    "optin": "salamander_pedal_noise",
-   "ref": "docs/decisions/D1726a"
+   "ref": "docs/decisions/D1763"
   },
   {
    "key": "synth.filter.cutoff",

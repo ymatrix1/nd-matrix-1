@@ -1620,23 +1620,39 @@ impl PianoLayer {
     /// Noise seed of the modelled pedal noise; the engine gives each layer its own.
     pub(crate) fn set_pedal_noise_seed(&mut self, seed: u32) {
         if seed != self.pedal_model.seed() {
-            self.pedal_model = pedal_noise::PedalNoise::new(self.sample_rate, seed);
+            self.pedal_model.reseed(seed);
         }
     }
 
     /// Opt-in pedal noise voicing fitted to the Salamander recordings (not firmware, not the
     /// default): `--salamander-pedal-noise`.
     pub fn set_salamander_pedal_noise(&mut self, on: bool) {
-        self.pedal_model.set_voicing(if on {
-            pedal_noise::Voicing::Salamander
-        } else {
-            pedal_noise::Voicing::Default
-        });
+        self.pedal_model
+            .switch_voicing(pedal_noise::Voicing::Salamander, on);
     }
 
     /// `true` when the Salamander voicing of the pedal noise is on.
     pub fn salamander_pedal_noise(&self) -> bool {
         self.pedal_model.voicing() == pedal_noise::Voicing::Salamander
+    }
+
+    /// Goes back to the classic pedal noise (D1424) instead of the default, which is fitted to
+    /// recordings of a Stage 4 (EMPIRICAL, D1763): `--classic-pedal-noise`. Replaces the
+    /// Salamander voicing.
+    pub fn set_classic_pedal_noise(&mut self, on: bool) {
+        self.pedal_model
+            .switch_voicing(pedal_noise::Voicing::Classic, on);
+    }
+
+    /// `true` when the classic pedal noise is on.
+    #[must_use]
+    pub fn classic_pedal_noise(&self) -> bool {
+        self.pedal_model.voicing() == pedal_noise::Voicing::Classic
+    }
+
+    /// Tells the modelled pedal noise whether this layer is in the playing scene.
+    pub(crate) fn set_pedal_noise_in_scene(&mut self, in_scene: bool) {
+        self.pedal_model.set_in_scene(in_scene);
     }
 
     /// Stops the modelled pedal noise at once (PANIC).
