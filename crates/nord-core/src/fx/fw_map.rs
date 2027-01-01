@@ -22,11 +22,40 @@ pub fn unit_to_ui(x: f32) -> f32 {
     x.clamp(0.0, 1.0) * 127.0
 }
 
-/// Engine EQ gain in dB to the signed UI count of `kAmpBass` / `kAmpMid` / `kAmpTreble`.
-/// ASSUMED: [`EQ_GAIN_DB_PER_COUNT`] (0.25 dB, `tables.rs`) is the count to dB step.
+/// Engine EQ gain in dB (preset-decoded symmetric `0.25 dB/count` field) to the signed UI count
+/// of `kAmpBass` / `kAmpMid` / `kAmpTreble`.
+/// ASSUMED: [`EQ_GAIN_DB_PER_COUNT`] (0.25 dB, `tables.rs`) is the preset count-to-dB step. For
+/// converting a signed count to the firmware's **actual** shelf gain in dB (cuts `0.25 dB/count`,
+/// boosts `0.25 * 63 / 64 dB/count`), use [`counts_to_eq_db`].
 #[inline]
 pub fn db_to_counts(db: f32) -> f32 {
     (db / EQ_GAIN_DB_PER_COUNT).clamp(-60.0, 60.0)
+}
+
+/// Firmware boost-side EQ shelf gain step in dB per count: `0.25 * 63 / 64 = 0.246_093_75`.
+///
+/// VERIFIED: matches the committed `kAmpTreble` (`ctx=-27`) and `kAmpBass` (`ctx=-32`) captures in
+/// `docs/research/data/fx-param-fits.csv` (at `+60`, `20 log10(1 + F) = +14.765624 dB`, i.e.
+/// `60 * 0.25 * 63 / 64 = 14.765625 dB`, error `< 1e-6 dB`) and the closed-form law
+/// `10^(c * 63 / (64 * 80)) - 1` in `fx::fw_eq_words::shelf_gain` (`docs/research/fx-eq-words.md`
+/// s9). Cuts remain exact at [`EQ_GAIN_DB_PER_COUNT`] (`0.25 dB/count`).
+///
+/// Check: `eq_gain_db_asymmetric_matches_captured_nodes`.
+pub const EQ_GAIN_DB_PER_COUNT_BOOST: f32 = EQ_GAIN_DB_PER_COUNT * 63.0 / 64.0;
+
+/// Converts a signed tone count (`-60..=60`) to the firmware's actual EQ shelf gain in dB:
+/// cuts (`c < 0`) use [`EQ_GAIN_DB_PER_COUNT`] (`0.25 dB/count`), while boosts (`c >= 0`) use
+/// [`EQ_GAIN_DB_PER_COUNT_BOOST`] (`0.25 * 63 / 64 dB/count`).
+///
+/// Check: `eq_gain_db_asymmetric_matches_captured_nodes`.
+#[inline]
+pub fn counts_to_eq_db(counts: f32) -> f32 {
+    let c = counts.clamp(-60.0, 60.0);
+    if c < 0.0 {
+        c * EQ_GAIN_DB_PER_COUNT
+    } else {
+        c * EQ_GAIN_DB_PER_COUNT_BOOST
+    }
 }
 
 /// Delay input (send) gain `c[-0x1B]` of `kDlyMix`: `min(1, (v / 64)^2)`. VERIFIED words (11
@@ -248,10 +277,47 @@ pub(super) fn tone_table(table: &[f32; 13], counts: f32) -> f32 {
 /// `F` / `A` shelf gain word for a treble or bass count. EMPIRICAL interpolation between the 13
 /// VERIFIED points (linear in the word between them).
 ///
+/// Note (D2026): linear interpolation in the word overestimates the exponential firmware curve
+/// `10^(exp/80) - 1` between nodes (up to `+9.74%` at count `8`, `+4.83%` at `22.5`, `+3.48%` at
+/// `37.5`, `+2.93%` at `52.5`). Kept on the default path to avoid silently altering `render_hash`
+/// (`golden_render.rs` sweeps `eq_bass_db = 3.0` / count `12` and `eq_treble_db = 2.0` / count
+/// `8`). Use [`tone_shelf_gain_log`] for log/dB interpolation that hits all 13 nodes bit-exactly
+/// and matches the firmware law within `< 0.02%` at interval midpoints, or
+/// `firmware_fx.eq_word_laws` for the closed-form law.
+///
 /// Check: `tone_tables_reproduce_their_captured_nodes_exactly`,
 /// `every_series_is_a_row_of_the_captured_csv`.
 pub fn tone_shelf_gain(counts: f32) -> f32 {
     tone_table(&TONE_SHELF_GAIN, counts)
+}
+
+/// `F` / `A` shelf gain word for a treble or bass count, interpolated linearly in dB (`ln(1 + F)`)
+/// between the 13 VERIFIED nodes of [`TONE_SHELF_GAIN`].
+///
+/// Returns the exact captured node word when `counts` lands on one of the 13 nodes (0.0 error).
+/// Between nodes, reduces midpoint error relative to the firmware closed-form curve
+/// `10^(exp/80) - 1` from up to `+9.74%` (linear [`tone_shelf_gain`]) to `< 0.02%`.
+///
+/// Check: `tone_shelf_gain_log_hits_nodes_and_matches_firmware_law`.
+pub fn tone_shelf_gain_log(counts: f32) -> f32 {
+    let x = counts.clamp(-60.0, 60.0);
+    let hi = TONE_COUNTS
+        .iter()
+        .position(|&c| c as f32 >= x)
+        .unwrap_or(12)
+        .max(1);
+    let (x0, x1) = (TONE_COUNTS[hi - 1] as f32, TONE_COUNTS[hi] as f32);
+    let (y0, y1) = (TONE_SHELF_GAIN[hi - 1], TONE_SHELF_GAIN[hi]);
+    if x == x0 {
+        return y0;
+    }
+    if x == x1 {
+        return y1;
+    }
+    let t = (x - x0) / (x1 - x0);
+    let g0 = (1.0 + y0).ln();
+    let g1 = (1.0 + y1).ln();
+    (g0 + t * (g1 - g0)).exp() - 1.0
 }
 
 /// `E` shelf pole word for a treble count (piano unit).
@@ -317,5 +383,45 @@ mod tests {
         assert!(mid > tone_shelf_gain(1.0) && mid < tone_shelf_gain(15.0));
         assert!(tone_shelf_pole(-60.0) < tone_shelf_pole(10.0));
         assert!(tone_bass_smoother(-60.0) > tone_bass_smoother(10.0));
+    }
+
+    #[test]
+    fn eq_gain_db_asymmetric_matches_captured_nodes() {
+        assert_eq!(counts_to_eq_db(0.0), 0.0);
+        assert_eq!(counts_to_eq_db(-60.0), -15.0);
+        assert!((counts_to_eq_db(60.0) - 14.765_625).abs() < 1e-6);
+        assert_eq!(counts_to_eq_db(-99.0), -15.0);
+        assert_eq!(counts_to_eq_db(99.0), counts_to_eq_db(60.0));
+        for (&c, &w) in TONE_COUNTS.iter().zip(&TONE_SHELF_GAIN) {
+            let captured_db = 20.0 * (1.0 + w).log10();
+            let modeled_db = counts_to_eq_db(c as f32);
+            // Within 0.001 dB at all 13 captured nodes (Q16.16 quantization is ~0.0006 dB at ±1).
+            assert!(
+                (captured_db - modeled_db).abs() < 1e-3,
+                "count {c}: captured {captured_db} vs modeled {modeled_db}"
+            );
+        }
+    }
+
+    #[test]
+    fn tone_shelf_gain_log_hits_nodes_and_matches_firmware_law() {
+        // Bit-exact at all 13 captured nodes.
+        for (&c, &w) in TONE_COUNTS.iter().zip(&TONE_SHELF_GAIN) {
+            assert_eq!(
+                tone_shelf_gain_log(c as f32).to_bits(),
+                w.to_bits(),
+                "c={c}"
+            );
+        }
+        // Clamping.
+        assert_eq!(tone_shelf_gain_log(-99.0), tone_shelf_gain_log(-60.0));
+        assert_eq!(tone_shelf_gain_log(99.0), tone_shelf_gain_log(60.0));
+        // Midpoints match 10^(exp/80) - 1 within 0.02% (linear interp diverges up to +9.74%).
+        for c in [-52.5_f32, -37.5, -22.5, -8.0, 8.0, 22.5, 37.5, 52.5] {
+            let exp = if c < 0.0 { c } else { c * 63.0 / 64.0 };
+            let law = 10.0_f32.powf(exp / 80.0) - 1.0;
+            let rel_err = (tone_shelf_gain_log(c) / law - 1.0).abs();
+            assert!(rel_err < 2e-4, "c={c}: rel_err={rel_err:.6}");
+        }
     }
 }
