@@ -12,7 +12,8 @@
 //! |---|---|
 //! | `FIR0_CTL1` (`0x310C_3000`: `EN` bit 0, `CH` bits 1..=5, `DMAEN` bit 8), `FIR0_DMASTAT` (`0x310C_3004`), `FIR0_CHNPTR` (`0x310C_3070`), `FIR0_CTL2` (`TAPLEN` bits 0..=11, `WINDOW` bits 14..=23) | EMPIRICAL (CCES 2.12.1 `ADSP-21571-registers.xml`) |
 //! | Init at `0x12105B..0x12105E` writes `DM(0x310C_3070) = 0x0A0E_31F2`; every 8th pass (`0x12112C..0x121168`) writes `0x7` (`DMAEN=0`), copies `DM(0xE31F1/ED)` & `DM(0xE35E9/E5)` minus `0x0A00_0000` into `c[-10]/c[-8]`, then writes `0x107` (`EN|CH=3|DMAEN`) | EMPIRICAL (`sharc-disasm` on `PNO/core1_sram.bin`) |
-//! | 13-word TCB word order (`CP, CC, CM, CI, OB, OL, OM, OI, IB, IL, IM, II, CTL2` at `top-12..=top`) and circular chain values (`CC=0x172`, `OL=0x40`, `IL=0x32A`, `CTL2=0x3C171`) | VERIFIED on v1.66 `PNO/core1_sram.bin` (`tools/verify_nord_sharc_provenance.py`: `fir_accel.pno_tcb_chain` 4/4); index save-back (`INIDX`, `OUTIDX`) EMPIRICAL (CCES XML) |
+//! | 13-word TCB word order (`CP, CC, CM, CI, OB, OL, OM, OI, IB, IL, IM, II, CTL2` at `top-12..=top`) and index save-back (`INIDX`, `OUTIDX`) | EMPIRICAL (TCB values in `PNO/core1_sram.bin` + `ADSP-21571-registers.xml` MMR offsets `0x310C_3070..=0x310C_3040`) |
+//! | The chain entered at the `FIR0_CHNPTR` value of the row above is circular over 4 TCBs; in each, `CC` is 370, `OL` 64, `IL` 810, and `CTL2` decodes to 370 taps and a window of 16 samples | VERIFIED on v1.66 PNO core 1 SRAM (`tools/verify_nord_sharc_provenance.py`: `fir_accel.pno_tcb_chain`, `CP` links and these fields at the positions of the word order above) |
 //!
 //! To upgrade: re-read the registers from the CCES XML under a test, and a test that runs
 //! the accelerator set-up on `PNO/core1_sram.bin`.

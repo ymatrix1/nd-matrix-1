@@ -8,8 +8,8 @@
 //! | Fact | Tag |
 //! |---|---|
 //! | `DM(0x310C3000)` is written twice (`7`, then `0x107`) in every 8th pass (42 of 332), nothing else of the pass touches a data register | EMPIRICAL (census) |
-//! | The chain heads hold the records `1, 0xA096634, 0xA0E31A6, 0x40` (left) and `1, 0xA0967FE, 0xA0E359E, 0x40` (right): modify 1, a table address, the second-buffer address `c[-8]` of the Leslie context, count 0x40 | VERIFIED (`tools/verify_nord_sharc_provenance.py`: `ringdma.pno_chain_heads` 2/2 on v1.66 `PNO/core1_sram.bin`) |
-//! | The record reads as "copy the 0x40 words of the table into the second buffer" (the table is 0x0A000000 plus a PNO data address) | ASSUMED (SHARC TCB layout not decoded) |
+//! | The chain heads hold the records `1, 0xA096634, 0xA0E31A6, 0x40` and `1, 0xA0967FE, 0xA0E359E, 0x40` at [`CHAINS`] (first, second) | VERIFIED (`tools/verify_nord_sharc_provenance.py`: `ringdma.pno_chain_heads` on v1.66 PNO core 1 SRAM) |
+//! | The four words are modify, table address, the second-buffer address `c[-8]` of a Leslie context (left first, then right) and count; the record reads as "copy the 0x40 words of the table into the second buffer" (the table is 0x0A000000 plus a PNO data address) | ASSUMED (SHARC TCB layout not decoded) |
 //!
 //! To upgrade: a test that repeats the census on `PNO/core1_sram.bin` (superseded model,
 //! see below).
@@ -28,11 +28,13 @@ pub const RESTART: u32 = 0x310C_3000;
 /// upgrade as for [`RESTART`]).
 pub const ARM_WORD: u32 = 0x7;
 pub const GO_WORD: u32 = 0x107;
-/// Chain heads of the two Leslie contexts in the PNO core 1 image (VERIFIED as v1.66 image values,
-/// `tools/verify_nord_sharc_provenance.py`: `ringdma.pno_chain_heads` 2/2; `0xE31E8` left, `0xE35E0` right).
+/// Chain heads of the two Leslie contexts in the PNO core 1 image. VERIFIED (the records of the module
+/// table sit at these two addresses of the v1.66 image, `tools/verify_nord_sharc_provenance.py`:
+/// `ringdma.pno_chain_heads`). EMPIRICAL: the first is the left context, the second the right one.
 pub const CHAINS: [u32; 2] = [0xE_31E8, 0xE_35E0];
-/// DMA view of internal data memory: word address + this offset (VERIFIED in the PNO core 1 chain
-/// head records, `tools/verify_nord_sharc_provenance.py`: `ringdma.pno_chain_heads`).
+/// DMA view of internal data memory: word address + this offset. VERIFIED: the top byte of both
+/// address words of the two chain head records (`tools/verify_nord_sharc_provenance.py`:
+/// `ringdma.pno_chain_heads`). EMPIRICAL (dump of the chain): that the rest is the word address.
 pub const DMA_BASE: u32 = 0x0A00_0000;
 /// Longest copy the model accepts (the records use 0x40).
 pub const MAX_COUNT: u32 = 0x400;

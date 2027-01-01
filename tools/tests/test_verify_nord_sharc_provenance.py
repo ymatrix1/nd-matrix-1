@@ -1,4 +1,7 @@
-"""Unit tests (positive + negative mutation) for `tools/verify_nord_sharc_provenance.py`."""
+"""Tests for `tools/verify_nord_sharc_provenance.py`.
+
+Every fixture uses made-up values, addresses and layouts, not those of any firmware (D20).
+"""
 
 from __future__ import annotations
 
@@ -9,247 +12,236 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ns4_dsp_ldr  # noqa: E402
+import testskip  # noqa: E402
 import verify_nord_sharc_provenance as v  # noqa: E402
 
-
-def _make_ldr_block(kind: int, address: int, count: int, aux: int, payload: bytes = b"") -> bytes:
-    tag = kind & 0xFFFF
-    hdr = bytearray(struct.pack("<4I", tag, address, count, aux))
-    chk = 0
-    for i, b in enumerate(hdr):
-        if i != 3:
-            chk ^= b
-    hdr[3] = chk
-    return bytes(hdr) + payload
+TAG = 0x4200_0000
 
 
-def _make_synthetic_ldr(entry1: int, entry2: int, l2_zeros: list[tuple[int, int]]) -> bytes:
-    parts = [_make_ldr_block(ns4_dsp_ldr.SECTION, entry1, 0, 16)]
-    for addr, count in l2_zeros:
-        parts.append(_make_ldr_block(ns4_dsp_ldr.ZERO, addr, count, 0))
-    parts.append(_make_ldr_block(ns4_dsp_ldr.SECTION, entry2, 0, 16))
-    parts.append(_make_ldr_block(ns4_dsp_ldr.FINAL, entry2, 0, 0))
-    return b"".join(parts)
+def _block(kind: int, address: int, count: int) -> bytes:
+    hdr = bytearray(struct.pack("<4I", kind, address, count, 0))
+    hdr[3] = ns4_dsp_ldr.header_checksum(bytes(hdr))
+    return bytes(hdr)
 
 
-def _make_synthetic_fx_sram(base: int) -> bytes:
-    words = [0] * 0x100
-    for k in range(v.FX_REVERB_LINES):
-        words[k] = base + v.FX_REVERB_STRIDE * k
-    return struct.pack(f"<{len(words)}I", *words)
-
-
-def _make_synthetic_pno1_sram() -> bytes:
-    buf = bytearray(0xE_4000 * 4)
-    # ringdma chain heads
-    struct.pack_into("<4I", buf, 0xE_31E8 * 4, 1, 0x0A09_6634, 0x0A0E_31A6, 0x40)
-    struct.pack_into("<4I", buf, 0xE_35E0 * 4, 1, 0x0A09_67FE, 0x0A0E_359E, 0x40)
-    # 4-TCB FIR0 circular chain (matches ringdma heads at 0xE31E8 and 0xE35E0)
-    next_tops = (v.FIR_TCB_TOPS[1], v.FIR_TCB_TOPS[2], v.FIR_TCB_TOPS[3], v.FIR_TCB_TOPS[0])
-    specs = (
-        (0x0A09_6634, 0x0A0E_31A6, 0x0A0E_31A6),
-        (0x0A09_6634, 0x0A0E_31A6, 0x0A0E_31A7),
-        (0x0A09_67FE, 0x0A0E_359E, 0x0A0E_359E),
-        (0x0A09_67FE, 0x0A0E_359E, 0x0A0E_359F),
-    )
-    for top, nxt, (ci, ob, oi) in zip(v.FIR_TCB_TOPS, next_tops, specs, strict=True):
-        base = top - 12
-        tcb = [
-            0x0A00_0000 | nxt,
-            0x172,
-            1,
-            ci,
-            ob,
-            0x40,
-            2,
-            oi,
-            0x0A0E_2E08,
-            0x32A,
-            2,
-            0x0A0E_2E08,
-            0x3C171,
+def _ldr(entry1: int, entry2: int, fill1: tuple[int, int], fill2: tuple[int, int]) -> bytes:
+    return b"".join(
+        [
+            _block(ns4_dsp_ldr.SECTION, entry1, 0),
+            _block(ns4_dsp_ldr.ZERO, *fill1),
+            _block(ns4_dsp_ldr.SECTION, entry2, 0),
+            _block(ns4_dsp_ldr.ZERO, *fill2),
+            _block(ns4_dsp_ldr.FINAL, entry2, 0),
         ]
-        struct.pack_into("<13I", buf, base * 4, *tcb)
-    return bytes(buf)
-
-
-def _make_synthetic_bank0(alias: int = 0x8_0000) -> bytes:
-    buf = bytearray(v.EPCHAIN_INIT_OFFSET + 12 + v.EPCHAIN_INIT_WORDS * 4)
-    struct.pack_into(
-        "<3I",
-        buf,
-        v.EPCHAIN_INIT_OFFSET,
-        v.EPCHAIN_INIT_TYPE,
-        v.EPCHAIN_INIT_WORDS,
-        v.EPCHAIN_DM_BASE,
     )
-    words = [0] * v.EPCHAIN_INIT_WORDS
-    for s in range(v.EPCHAIN_SLOTS):
-        i0 = s * v.EPCHAIN_TCBS_PER_SLOT
-        i1 = i0 + 1
-        i2 = i0 + 2
-        words[i0 * 6] = (v.EPCHAIN_DM_BASE + i1 * 6 + 5) - alias
-        words[i1 * 6] = (v.EPCHAIN_DM_BASE + i2 * 6 + 5) - alias
-        words[i2 * 6] = 0
-    struct.pack_into(f"<{v.EPCHAIN_INIT_WORDS}I", buf, v.EPCHAIN_INIT_OFFSET + 12, *words)
-    return bytes(buf)
 
 
-def _make_synthetic_boot_log(path: Path, zone_block: int, zone_stride: int, unity: int) -> None:
-    lines = []
-    for pair in range(v.SY_VOICE_PAIRS):
-        for off in (8, 9):
-            addr = zone_block + zone_stride * pair + off
-            lines.append(json.dumps({"chip": "SY", "core": 0, "dm": hex(addr), "w2": hex(unity)}))
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+def _all_ok(results: list) -> bool:
+    return bool(results) and all(r.ok for r in results)
 
 
-def test_parsers_read_real_rust_sources() -> None:
-    sdram = v.parse_sdram_consts((v.SHARC_SRC / "core" / "sdram.rs").read_text(encoding="utf-8"))
-    assert sdram == {"BASE": 0x0800_0000, "WORDS": 0x4_0000, "LOADER_BASE": 0x2000_0000}
-
-    ring = v.parse_ringdma_consts(
-        (v.SHARC_SRC / "core" / "periph" / "ringdma.rs").read_text(encoding="utf-8")
-    )
-    assert ring["CHAINS"] == [0xE_31E8, 0xE_35E0]
-    assert ring["DMA_BASE"] == 0x0A00_0000
-
-    fir = v.parse_fir_accel_consts(
-        (v.SHARC_SRC / "core" / "periph" / "fir_accel.rs").read_text(encoding="utf-8")
-    )
-    assert fir["DMA_BASE"] == 0x0A00_0000
-    assert fir["TCB_WORDS"] == 13
-
-    ep = v.parse_epchain_consts(
-        (v.SHARC_SRC / "core" / "periph" / "epchain.rs").read_text(encoding="utf-8")
-    )
-    assert ep == {"ADDR_MASK": 0x7_FFFF, "TCB_ALIAS": 0x8_0000}
-
-    pcm = v.parse_pcm_feed_consts(
-        (v.SHARC_SRC / "runner" / "pcm_feed.rs").read_text(encoding="utf-8")
-    )
-    assert pcm == {"ZONE_BLOCK": 0x9_219E, "ZONE_STRIDE": 22, "UNITY_WORD": 0x3D4C_CCCD}
-
-    entries = v.parse_preset_entries(
-        (v.SHARC_SRC / "runner" / "live_presets.rs").read_text(encoding="utf-8"),
-        (v.SHARC_SRC / "runner" / "fx_run.rs").read_text(encoding="utf-8"),
-    )
-    assert entries == {
-        "pno_preset": 0x12_1007,
-        "org_preset": 0x12_5C88,
-        "org1_preset": 0x12_5C88,
-        "FX1": 0x12_11E3,
-        "FX2": 0x12_11E3,
-    }
+def _src(*parts: str) -> str:
+    return v.SHARC_SRC.joinpath(*parts).read_text(encoding="utf-8")
 
 
-def test_sdram_positive_and_mutation() -> None:
-    consts = {"BASE": 0x0800_0000, "WORDS": 0x4_0000, "LOADER_BASE": 0x2000_0000}
+def test_parsers_read_the_doc_claims_of_the_rust_sources() -> None:
+    assert v.parse_sdram(_src("core", "sdram.rs"))["count"] > 0
+    assert len(v.parse_ringdma(_src("core", "periph", "ringdma.rs"))["records"]) == 2
+    assert v.parse_fir_accel(_src("core", "periph", "fir_accel.rs"))["tcbs"] > 0
+    assert v.parse_epchain(_src("core", "periph", "epchain.rs"))["slots"] > 0
+    assert v.parse_pcm_feed(_src("runner", "pcm_feed.rs"))["pairs"] > 0
+    entries = v.parse_preset_entries(_src("runner", "live_presets.rs"), _src("runner", "fx_run.rs"))
+    assert set(entries) >= {"pno_preset", "org_preset", "FX1", "pno_core2_doc"}
+
+
+def test_doc_text_joins_wrapped_comment_lines() -> None:
+    assert v.doc_text("//! a\n//!   b\n/// c\nlet d = 1; // e\n") == "a b c"
+
+
+SDRAM = {
+    "BASE": 0x100,
+    "LOADER_BASE": 0x9000,
+    "bytes": 2 * 8 * 4,
+    "lines": 2,
+    "words": 8,
+    "word_bytes": 4,
+    "zero1": 0x9000 + 4 * 0x10,
+    "zero2": 0x9000 + 4 * 0x40,
+    "ptr1": 0x110,
+    "stride1": 8,
+    "ptr2": 0x140,
+    "stride2": 8,
+    "count": 2,
+}
+
+
+def test_sdram_positive_and_mutations() -> None:
+    ldr = _ldr(1, 2, (SDRAM["zero1"], 64), (SDRAM["zero2"], 64))
+    srams = {1: struct.pack("<2I", 0x110, 0x118), 2: struct.pack("<2I", 0x140, 0x148)}
+    assert _all_ok(v.verify_sdram(SDRAM, ldr, srams))
+    for key, value in SDRAM.items():
+        assert not _all_ok(v.verify_sdram({**SDRAM, key: value + 1}, ldr, srams)), key
+    swapped = _ldr(1, 2, (SDRAM["zero2"], 64), (SDRAM["zero1"], 64))
+    assert not _all_ok(v.verify_sdram(SDRAM, swapped, srams))
+
+
+RING = {
+    "CHAINS": [0x10, 0x20],
+    "DMA_BASE": TAG,
+    "records": [(3, TAG | 5, TAG | 6, 9), (3, TAG | 7, TAG | 8, 9)],
+}
+
+
+def test_ringdma_positive_and_mutations() -> None:
+    sram = bytearray(0x100)
+    for head, rec in zip(RING["CHAINS"], RING["records"], strict=True):
+        struct.pack_into("<4I", sram, head * 4, *rec)
+    assert _all_ok(v.verify_ringdma(RING, bytes(sram)))
+    for bad in (
+        {"DMA_BASE": TAG + 0x0100_0000},
+        {"DMA_BASE": TAG + 4},
+        {"CHAINS": [0x11, 0x20]},
+        {"records": [RING["records"][1], RING["records"][0]]},
+    ):
+        assert not _all_ok(v.verify_ringdma({**RING, **bad}, bytes(sram))), bad
+
+
+ORDER = ["IM", "CTL2", "CP", "CC", "CM", "CI", "OB", "OL", "OM", "OI", "IB", "IL", "II"]
+FIR = {
+    "order": ORDER,
+    "head": TAG | 0x20,
+    "tcbs": 3,
+    "CC": 11,
+    "OL": 5,
+    "IL": 23,
+    "taps": 11,
+    "window": 3,
+    "DMA_BASE": TAG,
+    "DMA_TAG_MASK": 0xFF00_0000,
+    "DMA_WORD_MASK": 0x00FF_FFFF,
+    "TCB_WORDS": 13,
+}
+
+
+def _fir_sram() -> bytes:
+    sram = bytearray(0x400)
+    tops = (0x20, 0x40, 0x60)
+    for top, nxt in zip(tops, tops[1:] + tops[:1], strict=True):
+        words = {name: TAG | 1 for name in ("CP", "CI", "OB", "OI", "IB", "II")}
+        words.update(CP=TAG | nxt, CC=11, OL=5, IL=23, CM=1, OM=1, IM=1)
+        words["CTL2"] = (11 - 1) | ((3 - 1) << 14)
+        struct.pack_into("<13I", sram, (top - 12) * 4, *[words[n] for n in ORDER])
+    return bytes(sram)
+
+
+def test_fir_accel_positive_and_mutations() -> None:
+    sram = _fir_sram()
+    assert _all_ok(v.verify_fir_accel(FIR, sram))
+    swapped = [{"CC": "OL", "OL": "CC"}.get(n, n) for n in ORDER]
+    bad_values = {k: FIR[k] + 1 for k in ("head", "tcbs", "CC", "OL", "IL", "taps", "window")}
+    for key, value in {**bad_values, "order": swapped, "DMA_BASE": 0}.items():
+        assert not _all_ok(v.verify_fir_accel({**FIR, key: value}, sram)), key
+
+
+EP = {
+    "slots": 3,
+    "tcbs": 2,
+    "slot_words": 8,
+    "dm_base": 0x5000,
+    "address": v.LOAD_BASE + 0x40,
+    "type": 9,
+    "nwords": 24,
+    "order": ["CP", "A", "II", "B"],
+    "alias": 0x1000,
+    "links": 3,
+    "total": 6,
+    "ADDR_MASK": 0xFFFF,
+    "TCB_ALIAS": 0x1000,
+}
+
+
+def _ep_bank0() -> bytes:
+    words = [0] * 24
+    for slot in range(3):
+        words[slot * 8] = 0x5000 + (slot * 2 + 1) * 4 + 2 - 0x1000
+    return bytes(0x40) + struct.pack("<3I24I", 9, 24, 0x5000, *words)
+
+
+def test_epchain_positive_and_mutations() -> None:
+    bank0 = _ep_bank0()
+    assert _all_ok(v.verify_epchain(EP, bank0))
+    for key in (k for k in EP if k not in ("order", "ADDR_MASK")):
+        assert not _all_ok(v.verify_epchain({**EP, key: EP[key] + 1}, bank0)), key
+
+
+PCM = {
+    "offsets": (2, 3),
+    "pairs": 4,
+    "unity": 1.5,
+    "ZONE_BLOCK": 0x700,
+    "ZONE_STRIDE": 9,
+    "UNITY_WORD": struct.unpack("<I", struct.pack("<f", 1.5))[0],
+}
+
+
+def test_pcm_feed_positive_and_mutations(tmp_path: Path) -> None:
+    log = tmp_path / "boot_log.jsonl"
+    lines = [
+        json.dumps({"chip": "SY", "dm": hex(0x700 + 9 * p + o), "w2": hex(PCM["UNITY_WORD"])})
+        for p in range(4)
+        for o in (2, 3)
+    ]
+    log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert _all_ok(v.verify_pcm_feed(PCM, log))
+    for key in ("pairs", "ZONE_BLOCK", "ZONE_STRIDE", "UNITY_WORD", "unity"):
+        assert not _all_ok(v.verify_pcm_feed({**PCM, key: PCM[key] + 1}, log)), key
+    assert not _all_ok(v.verify_pcm_feed({**PCM, "offsets": (2, 4)}, log))
+
+
+def test_preset_entries_positive_and_mutations() -> None:
+    fill = (0x10, 4)
     ldrs = {
-        "FX": _make_synthetic_ldr(
-            0x12_11E3,
-            0x12_11E3,
-            [(v.FX_CORE1_L2_ADDR, v.FX_L2_ZERO_BYTES), (v.FX_CORE2_L2_ADDR, v.FX_L2_ZERO_BYTES)],
-        ),
-        "PNO": _make_synthetic_ldr(0x12_1007, 0x12_5C88, [(0x2000_8000, 16)]),
-        "ORG": _make_synthetic_ldr(0x12_5C88, 0x12_5C88, [(0x2008_0000, 16)]),
-    }
-    fx_srams = {
-        1: _make_synthetic_fx_sram(v.FX_CORE1_REVERB_BASE),
-        2: _make_synthetic_fx_sram(v.FX_CORE2_REVERB_BASE),
-    }
-    assert all(r.ok for r in v.verify_sdram(consts, ldrs, fx_srams))
-
-    # Mutation: shift BASE by 1 word -> mapping check must fail
-    bad_base = {**consts, "BASE": 0x0800_0001}
-    assert not all(r.ok for r in v.verify_sdram(bad_base, ldrs, fx_srams))
-
-    # Mutation: shrink WORDS -> L2 bounds check must fail
-    bad_words = {**consts, "WORDS": 0x1_0000}
-    assert not all(r.ok for r in v.verify_sdram(bad_words, ldrs, fx_srams))
-
-
-def test_ringdma_positive_and_mutation() -> None:
-    pno1 = _make_synthetic_pno1_sram()
-    consts = {"CHAINS": [0xE_31E8, 0xE_35E0], "DMA_BASE": 0x0A00_0000}
-    assert all(r.ok for r in v.verify_ringdma(consts, pno1))
-
-    # Mutation: wrong DMA_BASE
-    assert not all(r.ok for r in v.verify_ringdma({**consts, "DMA_BASE": 0x0B00_0000}, pno1))
-    # Mutation: wrong chain head
-    assert not all(r.ok for r in v.verify_ringdma({**consts, "CHAINS": [0xE_31E9, 0xE_35E0]}, pno1))
-
-
-def test_fir_accel_positive_and_mutation() -> None:
-    pno1 = _make_synthetic_pno1_sram()
-    consts = {
-        "DMA_BASE": 0x0A00_0000,
-        "DMA_TAG_MASK": 0xFF00_0000,
-        "DMA_WORD_MASK": 0x00FF_FFFF,
-        "TCB_WORDS": 13,
-    }
-    assert all(r.ok for r in v.verify_fir_accel(consts, pno1))
-
-    # Mutation: wrong DMA_BASE
-    assert not all(r.ok for r in v.verify_fir_accel({**consts, "DMA_BASE": 0x0800_0000}, pno1))
-    # Mutation: corrupt one chain link
-    bad = bytearray(pno1)
-    struct.pack_into("<I", bad, (v.FIR_TCB_TOPS[0] - 12) * 4, 0x0A0E_9999)
-    assert not all(r.ok for r in v.verify_fir_accel(consts, bytes(bad)))
-
-
-def test_epchain_positive_and_mutation() -> None:
-    bank0 = _make_synthetic_bank0(0x8_0000)
-    consts = {"ADDR_MASK": 0x7_FFFF, "TCB_ALIAS": 0x8_0000}
-    assert all(r.ok for r in v.verify_epchain(consts, bank0))
-
-    # Mutation: wrong TCB_ALIAS
-    assert not all(r.ok for r in v.verify_epchain({**consts, "TCB_ALIAS": 0x4_0000}, bank0))
-    # Mutation: corrupt record word count
-    bad = bytearray(bank0)
-    struct.pack_into("<I", bad, v.EPCHAIN_INIT_OFFSET + 4, 1200)
-    assert not all(r.ok for r in v.verify_epchain(consts, bytes(bad)))
-
-
-def test_pcm_feed_positive_and_mutation(tmp_path: Path) -> None:
-    bl = tmp_path / "boot_log.jsonl"
-    consts = {"ZONE_BLOCK": 0x9_219E, "ZONE_STRIDE": 22, "UNITY_WORD": 0x3D4C_CCCD}
-    _make_synthetic_boot_log(bl, 0x9_219E, 22, 0x3D4C_CCCD)
-    assert all(r.ok for r in v.verify_pcm_feed(consts, bl))
-
-    # Mutation: wrong UNITY_WORD
-    assert not all(r.ok for r in v.verify_pcm_feed({**consts, "UNITY_WORD": 0x3F80_0000}, bl))
-    # Mutation: wrong ZONE_STRIDE
-    assert not all(r.ok for r in v.verify_pcm_feed({**consts, "ZONE_STRIDE": 20}, bl))
-
-
-def test_preset_entries_positive_and_mutation() -> None:
-    ldrs = {
-        "FX": _make_synthetic_ldr(0x12_11E3, 0x12_11E3, []),
-        "PNO": _make_synthetic_ldr(0x12_1007, 0x12_5C88, []),
-        "ORG": _make_synthetic_ldr(0x12_5C88, 0x12_5C88, []),
+        "FX": _ldr(0x11, 0x11, fill, fill),
+        "PNO": _ldr(0x22, 0x33, fill, fill),
+        "ORG": _ldr(0x33, 0x33, fill, fill),
     }
     entries = {
-        "pno_preset": 0x12_1007,
-        "org_preset": 0x12_5C88,
-        "org1_preset": 0x12_5C88,
-        "FX1": 0x12_11E3,
-        "FX2": 0x12_11E3,
+        "FX1": 0x11,
+        "FX2": 0x11,
+        "pno_preset": 0x22,
+        "org_preset": 0x33,
+        "org1_preset": 0x33,
+        "pno_core2_doc": 0x33,
     }
-    assert all(r.ok for r in v.verify_preset_entries(entries, ldrs))
+    assert _all_ok(v.verify_preset_entries(entries, ldrs))
+    for key in entries:
+        assert not _all_ok(v.verify_preset_entries({**entries, key: 0x44}, ldrs)), key
 
-    # Mutation: shift PNO core 1 entry
-    bad = {**entries, "pno_preset": 0x12_1008}
-    assert not all(r.ok for r in v.verify_preset_entries(bad, ldrs))
+
+def test_default_paths_follow_ns4_lle_dir(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("NS4_LLE_DIR", raising=False)
+    assert all(p.is_relative_to(v.ROOT / "target") for p in v.default_paths())
+    monkeypatch.setenv("NS4_LLE_DIR", str(tmp_path))
+    assert v.default_paths() == (tmp_path / "arm" / "bank0_CODE.bin", tmp_path / "boot_log.jsonl")
 
 
 def test_cli_missing_explicit_fails(tmp_path: Path) -> None:
-    rc = v.main(["--lle-dir", str(tmp_path / "does_not_exist")])
-    assert rc != 0
+    assert v.main(["--bank0", str(tmp_path / "absent")]) == 2
 
 
-def test_cli_missing_default_skips(monkeypatch, tmp_path: Path, capsys) -> None:
-    monkeypatch.setattr(v, "DEFAULT_LLE_DIR", tmp_path / "absent_lle")
-    rc = v.main([])
-    assert rc == 0
+def test_cli_missing_default_skips_unless_images_are_required(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    monkeypatch.setenv("NS4_LLE_DIR", str(tmp_path / "absent"))
+    monkeypatch.delenv("NS4_REQUIRE_IMAGES", raising=False)
+    assert v.main([]) == 0
     assert "SKIP:" in capsys.readouterr().out
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", "1")
+    assert v.main([]) == 2
+
+
+def test_the_claims_hold_on_the_local_firmware() -> None:
+    missing = [p for p in v.default_paths() if not p.is_file()]
+    if missing:
+        testskip.skip(f"local firmware data absent: {missing[0]}")
+    assert v.main([]) == 0
