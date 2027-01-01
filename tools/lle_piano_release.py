@@ -33,6 +33,7 @@ from pathlib import Path
 
 import lle_census_audio as audio
 import lle_full_census as census
+import lle_piano_release_gaps as gaps
 import numpy as np
 
 #: Run length: the census note off at tick 9,500 and about 1 s after it.
@@ -46,6 +47,10 @@ SETS = {
     "shaped": ["--firmware-piano-shaped-release"],
     "both": ["--firmware-piano-release-time", "--firmware-piano-shaped-release"],
     "unison": ["--piano-unison-fw"],
+    "slew": ["--piano-slew-fw"],
+    "keyup_rate": ["--firmware-piano-keyup-rate"],
+    "keyup_rate_shaped": ["--firmware-piano-keyup-rate", "--firmware-piano-shaped-release"],
+    "keyup_rate_time": ["--firmware-piano-keyup-rate", "--firmware-piano-release-time"],
 }
 #: Variants of a `--hold-ticks` run.
 HOLD_SETS = {
@@ -55,12 +60,6 @@ HOLD_SETS = {
 }
 #: Level under the first window below which held curves are not told apart.
 HOLD_FLOOR_DB = -40.0
-#: Spans of the release curve compared with the LLE, ms after the note off.
-SPANS = {"0_180ms": (0, 180), "100_300ms": (100, 300), "300_600ms": (300, 600)}
-#: Level under the held level below which the curves are not told apart.
-CURVE_FLOOR_DB = -60.0
-#: Change of the mean gap that counts as closer or further.
-MOVED_DB = 1.0
 #: Level of a digitally silent window.
 FLOOR_DB = -120.0
 
@@ -94,13 +93,6 @@ def release_curve(x: np.ndarray, off: int, rate: int = RATE) -> list[float] | No
     return [round(level_db(x[off + k * step : off + (k + 1) * step]) - held, 2) for k in range(100)]
 
 
-def curve_gap(a: list[float], b: list[float], span: tuple[int, int]) -> float:
-    """Mean absolute gap of two release curves over `span` (ms), floored at `CURVE_FLOOR_DB`."""
-    lo, hi = span[0] // 10, span[1] // 10
-    x, y = (np.maximum(np.asarray(c[lo:hi]), CURVE_FLOOR_DB) for c in (a, b))
-    return float(np.mean(np.abs(x - y)))
-
-
 def onset(x: np.ndarray, on: int, off: int, rate: int = RATE) -> dict | None:
     """`rise_ms`: from 10 to 90 % of the peak of the first 250 ms, in 1 ms steps; `held_db`: the
     level while the key is down. `None` when the note is silent."""
@@ -119,21 +111,13 @@ def onset(x: np.ndarray, on: int, off: int, rate: int = RATE) -> dict | None:
 def compare(rows: list[dict], sides: list[str]) -> dict:
     """Per span and variant: median and mean gap to the LLE, and the programs moved closer or
     further than the default."""
-    got = [r for r in rows if r.get("lle_curve") and all(r["curves"].get(s) for s in sides)]
+    table = gaps.gap_table(rows, sides)
     out = {}
-    for name, span in SPANS.items() if got else []:
-        base = [curve_gap(r["curves"]["default"], r["lle_curve"], span) for r in got]
+    for name in gaps.SPANS if table else []:
         out[name] = {}
         for side in sides:
-            gaps = [curve_gap(r["curves"][side], r["lle_curve"], span) for r in got]
-            moved = [g - b for g, b in zip(gaps, base, strict=True)]
-            out[name][side] = {
-                "median": round(statistics.median(gaps), 2),
-                "mean": round(statistics.mean(gaps), 2),
-                "closer": sum(m < -MOVED_DB for m in moved),
-                "further": sum(m > MOVED_DB for m in moved),
-                "n": len(got),
-            }
+            m = gaps.moved(table, "default", side, name)
+            out[name][side] = {k: m[k] for k in ("median", "mean", "closer", "further", "n")}
     return out
 
 
@@ -212,6 +196,11 @@ def selected(row: dict, mixed: bool) -> bool:
     return census.piano_only(row) and row["piano_layer"] == "A" and not row["piano_one_of_two"]
 
 
+def native_flags(flags: list[str], ablate: str | None) -> list[str]:
+    """The options of one native variant, with the ablation of the run."""
+    return [*flags, "--ablate", ablate] if ablate else list(flags)
+
+
 def measure_file(path: Path) -> tuple[dict | None, list[float] | None, dict | None]:
     """Release shape, release curve and onset of one render."""
     x = audio.read_wav(path)
@@ -248,6 +237,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
         ap.add_argument(f"--{name}", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--mixed", action="store_true")
+    ap.add_argument(
+        "--ablate",
+        help="passed to lle_census_native: `pianosolo` measures every "
+        "piano program with its organ and synth layers off, on both sides",
+    )
     ap.add_argument("--hold-ticks", type=int)
     a = ap.parse_args(argv)
     census.TICKS = TICKS
@@ -260,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
         cmd = census.native_command(
             a.bin / "lle_census_native", a.backup, a.work / name, a.jobs, a.entries
         )
-        subprocess.run([*cmd, *flags], check=True, capture_output=True)
+        subprocess.run([*cmd, *native_flags(flags, a.ablate)], check=True, capture_output=True)
     base = a.work / "default"
     index = [r for r in census.load_index(base) if selected(r, a.mixed)]
     exe = (a.bin / "lle_engine_run").resolve()
@@ -292,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs firm
     summary = summarize(rows, ["lle", *SETS])
     summary["compare"] = compare(rows, list(SETS))
     summary["level_gap_db"] = level_gaps(rows)
+    summary["report"] = gaps.report(gaps.gap_table(rows, list(SETS)))
     result = {"summary": summary, "failed": failed, "rows": rows}
     a.json.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(summary, indent=1), f"\nfailed: {len(failed)}")

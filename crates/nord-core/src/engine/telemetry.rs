@@ -326,12 +326,12 @@ impl Stage4Engine {
         for (i, layer) in self.extern_out.layers.iter().enumerate() {
             t.extern_mask |= u8::from(layer.enabled) << i;
         }
-        for notes in self.note_hold_counts.iter() {
+        for notes in self.keys_held.iter() {
             for (n, layers) in notes.iter().enumerate() {
-                for (l, &c) in layers.iter().enumerate() {
-                    if c > 0 {
+                for (l, &held) in layers.iter().enumerate() {
+                    if held {
                         t.held_notes[n >> 5] |= 1 << (n & 31);
-                        t.layer_held[l] = t.layer_held[l].saturating_add(c.min(1));
+                        t.layer_held[l] = t.layer_held[l].saturating_add(1);
                     }
                 }
             }

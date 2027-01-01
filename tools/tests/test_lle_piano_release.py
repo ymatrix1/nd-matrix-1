@@ -29,11 +29,7 @@ def test_the_summary_takes_medians_and_counts_the_jumps():
     assert got == {"lle": {"jump": 5.5, "n": 2, "jump_over_3db": 1}}
 
 
-def test_the_curve_gap_is_floored_and_read_over_its_span():
-    a = [0.0] * 10 + [-80.0] * 90
-    b = [-10.0] * 10 + [-100.0] * 90
-    assert rel.curve_gap(a, b, (0, 100)) == 10.0
-    assert rel.curve_gap(a, b, (100, 300)) == 0.0
+def test_the_release_curve_has_100_windows_and_drops_a_silent_note():
     curve = rel.release_curve(signal(np.full(1100, 0.1)), 1000, rate=1000)
     assert curve[0] == -20.0 and len(curve) == 100
     assert rel.release_curve(np.zeros((3000, 2)), 1000, rate=1000) is None
@@ -85,3 +81,9 @@ def test_the_held_curve_and_its_report() -> None:
     got = rel.held_report([row], ["default", "far"])
     assert got["default"]["within_0.5db"] == 1 and got["far"]["further"] == 1
     assert rel.held_report([], ["default"]) == {}
+
+
+def test_the_ablation_goes_to_every_native_variant_and_slew_is_one():
+    assert rel.native_flags(["--x"], "pianosolo") == ["--x", "--ablate", "pianosolo"]
+    assert rel.native_flags(["--x"], None) == ["--x"]
+    assert rel.SETS["slew"] == ["--piano-slew-fw"]
