@@ -8,6 +8,7 @@ import release_package as rp
 WIN = rp.PLATFORMS["x86_64-pc-windows-msvc"]
 LIN = rp.PLATFORMS["x86_64-unknown-linux-gnu"]
 MAC = rp.PLATFORMS["aarch64-apple-darwin"]
+MAC_X64 = rp.PLATFORMS["x86_64-apple-darwin"]
 
 
 NOTICES_OK = (
@@ -201,6 +202,16 @@ def test_package_tar_sets_exec_bits_and_is_deterministic(tmp_path):
 def test_macos_bundle_layout_packaged(tmp_path):
     root = make_tree(tmp_path, MAC)
     archive = rp.package(MAC.triple, "v1.2.3", tmp_path / "out", root)
+    with tarfile.open(archive, "r:gz") as tf:
+        modes = {m.name.split("/", 1)[1]: m.mode for m in tf.getmembers()}
+    assert modes["nd-matrix-1.clap/Contents/MacOS/nd-matrix-1"] == 0o755
+    assert modes["nd-matrix-1.vst3/Contents/MacOS/nd-matrix-1"] == 0o755
+
+
+def test_macos_x86_64_bundle_layout_packaged(tmp_path):
+    root = make_tree(tmp_path, MAC_X64)
+    archive = rp.package(MAC_X64.triple, "v1.2.3", tmp_path / "out", root)
+    assert archive.name == "nd-matrix-1-v1.2.3-macos-x86_64.tar.gz"
     with tarfile.open(archive, "r:gz") as tf:
         modes = {m.name.split("/", 1)[1]: m.mode for m in tf.getmembers()}
     assert modes["nd-matrix-1.clap/Contents/MacOS/nd-matrix-1"] == 0o755

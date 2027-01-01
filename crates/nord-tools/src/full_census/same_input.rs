@@ -29,7 +29,7 @@ pub const FX_SWITCHES: [&str; 34] = [
     "delay_fb_type_words",
     "no_delay_ping_pong",
     "no_delay_loop_latency",
-    "delay_loop_latency_units",
+    "no_delay_loop_latency_units",
     "no_delay_swing",
     "to_rotary_no_drive",
     "no_clean_drive",
@@ -68,6 +68,7 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
             | "spring_color"
             | "mod1_clock"
             | "delay_loop_latency"
+            | "delay_loop_latency_units"
             | "mod2_fw_rate"
             | "compressor_call_rate"
             | "chorus_ext40" => continue,
@@ -116,7 +117,10 @@ pub fn fx_with(names: &str) -> Result<FirmwareFx, String> {
                 fx.delay_loop_latency = false;
                 continue;
             }
-            "delay_loop_latency_units" => &mut fx.delay_loop_latency_units,
+            "no_delay_loop_latency_units" => {
+                fx.delay_loop_latency_units = false;
+                continue;
+            }
             "to_rotary_no_drive" => &mut fx.to_rotary_no_drive,
             "no_clean_drive" => {
                 fx.clean_drive = false;
@@ -313,7 +317,7 @@ mod tests {
 
     #[test]
     fn the_names_of_switches_that_are_now_on_by_default_still_parse() {
-        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color,mod1_clock,delay_loop_latency,mod2_fw_rate";
+        let old = "pump_clock_law,delay_ping_pong,delay_swing,eq_word_laws,spring_color,mod1_clock,delay_loop_latency,delay_loop_latency_units,mod2_fw_rate";
         assert_eq!(fx_with(old).unwrap(), FirmwareFx::DEFAULT);
     }
 

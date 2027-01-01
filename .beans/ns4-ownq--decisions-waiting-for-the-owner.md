@@ -25,7 +25,7 @@ No decision is lost between sessions.
 - [ ] Keyboard-only recordings (rows marked K in [audio-remaining](../docs/research/audio-remaining.md))
 - [ ] Legal and naming questions (`ns4-0s8y`, [LEGAL](../docs/LEGAL.md))
 - [ ] CrossCore simulator runs that need the owner's PC
-- [ ] PR 1979: the B3 key click step changes the default sound (organ_b3 clip 6.13 to 6.99 dB); approve or keep opt-in
+- [x] PR 1979: the B3 key click step is opt-in (`--b3-weight-step on`), so the default sound does not change (D1979; organ_b3 clip 6.13 to 6.99 dB with the step)
 - [ ] PR 1763: are numbers derived from third-party video audio acceptable ([LEGAL](../docs/LEGAL.md) section 6), and refit the treble filter or not
 - [ ] PR 1984 (synth pan): approve the sound change and decide the pan default
 - [ ] PR 2036: should the CI job be green when only the 10 known factory-bank tests fail

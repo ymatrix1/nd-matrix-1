@@ -55,7 +55,11 @@ pub const DECAY_TAU_FRACTION: f32 = 0.18;
 pub const STRIP_PASS_FRAMES: f32 = 2.0;
 
 /// Strip table index of the cutoff word that gives `R = 0.36083` (`i = 0`); the ramp is
-/// `R(i) = 0.36083 + 0.0079301 i` (`fw_strip_cutoff.rs`, EMPIRICAL closed form, 1.0e-6).
+/// `R(i) = 0.36083 + 0.0079301 i`, VERIFIED against ORG core 2 `DM(0xB0BA2 + i)` in OS v1.66
+/// `bank0_CODE.bin` (156 entries `i = -50..=105`, max error `1.019e-6` with clamp `R_MAX = 1.0111`;
+/// OLS on `-45..=82`: base `0.3608300920`, step `0.0079301072`, max error `7.043e-8`;
+/// `DM(0xB0BA2 - 46) == 0.0`, `DM(0xB0BA2 - 45) == 0.003975270`; checked by
+/// `tools/verify_synth_pblock_strip.py` and `fw_strip_cutoff::tests::the_ramp_is_the_table_of_the_image`).
 const R_BASE: f64 = 0.36083;
 const R_STEP: f64 = 0.0079301;
 

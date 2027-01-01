@@ -21,6 +21,8 @@ pub const ENTRY: u32 = 1;
 pub struct PianoBindAtArm {
     inner: Box<dyn ArmHost>,
     npno: Vec<u8>,
+    /// Layer B's piano, loaded right after layer A's as library entry [`ENTRY`] + 1.
+    second: Option<Vec<u8>>,
     at: u64,
     ticks: u64,
     done: bool,
@@ -33,11 +35,18 @@ impl PianoBindAtArm {
         Self {
             inner,
             npno,
+            second: None,
             at,
             ticks: 0,
             done: false,
             report: None,
         }
+    }
+
+    /// Also binds `npno` on piano layer B, after layer A's.
+    pub fn with_second(mut self, npno: Vec<u8>) -> Self {
+        self.second = Some(npno);
+        self
     }
 
     /// What the bind reported, once it ran.
@@ -50,9 +59,16 @@ impl ArmHost for PianoBindAtArm {
     fn tick(&mut self) -> Result<(), String> {
         if !self.done && self.ticks >= self.at {
             self.done = true;
-            let r = self
+            let mut r = self
                 .inner
                 .bind_piano(&self.npno, ENTRY, PianoLayer::A, 0, true);
+            if let (Ok(first), Some(npno)) = (&r, &self.second) {
+                // select argument 1 as `lle_engine_run --library-second`
+                r = self
+                    .inner
+                    .bind_piano(npno, ENTRY + 1, PianoLayer::B, 1, true)
+                    .map(|second| format!("{first}; {second}"));
+            }
             self.report = Some(r);
         }
         if let Some(Err(e)) = &self.report {
@@ -184,6 +200,22 @@ mod tests {
             "one bind, after 3 inner ticks"
         );
         assert_eq!(a.report(), Some(&Ok("bound".to_string())));
+    }
+
+    #[test]
+    fn a_second_piano_is_bound_on_layer_b_after_the_first() {
+        let (s, seen) = spy(false);
+        let mut a = PianoBindAtArm::new(s, vec![1, 2], 0).with_second(vec![3]);
+        a.tick().unwrap();
+        a.tick().unwrap();
+        assert_eq!(
+            *seen.lock().unwrap(),
+            vec![
+                (0, 2, ENTRY, PianoLayer::A),
+                (0, 1, ENTRY + 1, PianoLayer::B)
+            ]
+        );
+        assert_eq!(a.report(), Some(&Ok("bound; bound".to_string())));
     }
 
     #[test]

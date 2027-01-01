@@ -68,5 +68,5 @@ Triggered on every push to `main`, `v*` tags, `pull_request`, and `workflow_disp
 ### 4.2 Continuous Delivery / Releases (`.github/workflows/release.yml`)
 
 Triggered on version tags (`v*.*.*`) and manual `workflow_dispatch`:
-- Builds `ns4`, `nd-matrix-1`, `nd-matrix-1-standalone` and the CLAP/VST3 bundles for Linux (`x86_64-unknown-linux-gnu`, on `ubuntu-22.04`), Windows (`x86_64-pc-windows-msvc`) and macOS (`aarch64-apple-darwin`).
+- Builds `ns4`, `nd-matrix-1`, `nd-matrix-1-standalone` and the CLAP/VST3 bundles for Linux (`x86_64-unknown-linux-gnu`, on `ubuntu-22.04`), Windows (`x86_64-pc-windows-msvc`) and macOS (`aarch64-apple-darwin` and `x86_64-apple-darwin`).
 - Packages portable archives (`.zip` / `.tar.gz`) and installers (`-setup.exe`, `.pkg`, `.dmg`, `.deb`, `.AppImage`) with `SHA256SUMS.txt`, publishes them to GitHub Releases and verifies the published assets.

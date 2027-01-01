@@ -182,7 +182,7 @@ Numbers and ranges: `VERIFIED` ([midi-cc-firmware](../research/midi-cc-firmware.
 | CC | Setting |
 |---:|---|
 | `12`, `35`, `44` | Organ, Piano, Synth octave shift, `-6..6`, held to the engine's `-2..2` (Synth `-3..3`) |
-| `40`, `41`, `36` | Synth layer A, B, C pan, `-60..60`; heard only under `--synth-layer-pan` |
+| `40`, `41`, `36` | Synth layer A, B, C pan, `-60..60`; ignored under `--legacy-synth-layer-pan` |
 | `47`, `55` | Synth tune fine `-50..50` cents, coarse `-24..24` semitones; each keeps the other |
 | `48` | Glide |
 | `49`, `50`, `51`, `73` | Filter envelope attack, decay, release, amount. A layer whose filter envelope followed the amp envelope starts its own from those values |

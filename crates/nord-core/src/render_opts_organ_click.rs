@@ -96,6 +96,12 @@ pub fn apply_pipe2_wave(engine: &mut Stage4Engine, on: Option<bool>) {
     }
 }
 
+/// `--b3-weight-step`: both organ layers (D1979).
+pub fn apply_b3_weight_step(engine: &mut Stage4Engine, on: bool) {
+    engine.organ_a.b3_weight_step = on;
+    engine.organ_b.b3_weight_step = on;
+}
+
 /// Applies `--organ-key-click` to both organ layers (`None` leaves the engine untouched).
 pub fn apply_organ_key_click(engine: &mut Stage4Engine, on: Option<bool>) {
     if let Some(on) = on {
@@ -325,6 +331,26 @@ mod tests {
     }
 
     #[test]
+    fn the_weight_step_is_opt_in_and_apply_exact_restores_the_default() {
+        let parse = |v: &[&str]| FirmwareOptions::from_args(&args(v)).unwrap();
+        for off in [
+            parse(&[]),
+            parse(&["--b3-weight-step", "off"]),
+            parse(&["--firmware-all"]),
+            FirmwareOptions::legacy_all(),
+        ] {
+            assert!(!off.b3_weight_step, "{}", off.summary());
+        }
+        let o = parse(&["--b3-weight-step", "on"]);
+        assert!(o.b3_weight_step && o.summary().contains("b3-weight-step"));
+        let mut e = Stage4Engine::new(48_000.0);
+        o.apply_to(&mut e);
+        assert!(e.organ_a.b3_weight_step && e.organ_b.b3_weight_step);
+        FirmwareOptions::default().apply_exact(&mut e);
+        assert!(!e.organ_a.b3_weight_step && !e.organ_b.b3_weight_step);
+    }
+
+    #[test]
     fn apply_exact_turns_the_click_off_and_restores_it() {
         let mut e = Stage4Engine::new(48_000.0);
         let off = FirmwareOptions {
@@ -460,6 +486,30 @@ mod tests {
         assert!(!e.organ_a.b3_percussion_weights_loaded());
         assert!(!e.organ_b.b3_percussion_weights_loaded());
     }
+    /// Opt-in: `--farfisa-processor on` brings the generator's vibrato LFO with it, with its own
+    /// off switch; the defaults set neither.
+    #[test]
+    fn the_farfisa_processor_switch_brings_the_lfo_and_the_default_sets_neither() {
+        let parse = |a: &[&str]| {
+            let o = FirmwareOptions::from_args_with_env(&args(a), None).unwrap();
+            (o.farfisa_processor, o.farfisa_vibrato)
+        };
+        assert_eq!(parse(&[]), (None, None));
+        assert_eq!(parse(&["--legacy-all"]), (None, None));
+        assert_eq!(parse(&["--farfisa-processor", "off"]), (Some(false), None));
+        if std::env::var_os("NS4_WAVE_TABLES").is_some() {
+            return; // an explicit `on` checks the named file, not the `None` passed here
+        }
+        assert_eq!(
+            parse(&["--farfisa-processor", "on"]),
+            (Some(true), Some(true))
+        );
+        assert_eq!(
+            parse(&["--farfisa-processor", "on", "--farfisa-vibrato", "off"]),
+            (Some(true), Some(false))
+        );
+    }
+
     /// D1827: unset options take the scanner sections only with a readable file, never under
     /// `--legacy-all`, and an explicit `off` wins.
     #[test]

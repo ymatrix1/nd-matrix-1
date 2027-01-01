@@ -275,6 +275,7 @@ mod tests {
             "linux-x86_64.tar.gz",
             "windows-x86_64.zip",
             "macos-arm64.tar.gz",
+            "macos-x86_64.tar.gz",
         ] {
             names.push(format!("nd-matrix-1-v{v}-{file}"));
         }

@@ -203,9 +203,11 @@ pub struct FirmwareFx {
     ///
     /// Check: `the_extra_length_is_the_captured_number_of_blocks`.
     pub delay_loop_latency: bool,
-    /// Opt-in: the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
-    /// unit's own rate. VERIFIED for the send lag of the routines
-    /// (`docs/research/fx-delay-loop-units.md`). Not in `FX_PORT_NAMES`, not in `ALL`.
+    /// Default (`--legacy-delay-loop-latency-units`, `--legacy-fx-ports` and `--legacy-all` opt
+    /// out): the same on the synth and organ units ([`super::fw_delay_loop`]): two frames of the
+    /// unit's own rate. VERIFIED on the single-routine oracle (`tools/fx_delay_loop_lag.py`) and
+    /// on the full LLE (`tools/lle_delay_loop_lag.py`, `docs/research/fx-delay-loop-units.md`).
+    /// Not in `FX_PORT_NAMES`; in `ALL`.
     ///
     /// Check: `the_extra_length_is_the_captured_number_of_blocks`.
     pub delay_loop_latency_units: bool,
@@ -312,7 +314,8 @@ pub struct FirmwareFx {
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a time glide (75 ms
     /// on the organ units, 94 ms on piano and synth, `fx-delay-pru.md`). Implies the
-    /// `delay_fb_filter` all-passes. No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
+    /// `delay_fb_filter` all-passes. An analog ping-pong delay then takes the firmware send matrix
+    /// (not on organ units). No effect in Digital mode. Not in `FX_PORT_NAMES`, not in
     /// `ALL`, off by default.
     pub delay_analog_fw: bool,
     /// Default since D1314a (D486, `--legacy-delay-ping-pong`): a digital `kDlyFbkPingPong` delay uses the firmware send matrix (input to the left
@@ -551,7 +554,7 @@ impl FirmwareFx {
         pump_clock_kbd_restart: false,
         wide_tempo: false,
         delay_loop_latency: true,
-        delay_loop_latency_units: false,
+        delay_loop_latency_units: true,
         compressor_response: true,
         chorus_ext40: true,
         delay_fb_filter: true,

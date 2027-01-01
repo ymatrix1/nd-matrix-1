@@ -6,7 +6,7 @@ import pytest
 import release_bundle_libs as bl
 import release_installers as ri
 import release_package as rp
-from test_release_package import LIN, MAC, NOTICES_OK, WIN, make_tree
+from test_release_package import LIN, MAC, MAC_X64, NOTICES_OK, WIN, make_tree
 
 
 def _make_tree_with_licenses(tmp_path, platform):
@@ -160,6 +160,30 @@ def test_stage_macos_dmg_and_app_bundle(tmp_path):
     assert (dmg_stage / "THIRD_PARTY_LICENSES.html").exists()
     for name in ("ADDITIONAL-PERMISSIONS.md", "TRADEMARKS.md"):
         assert (dmg_stage / name).exists()
+
+
+def test_stage_macos_x86_64_dmg_and_pkg_host_arch(tmp_path):
+    root = _make_tree_with_licenses(tmp_path, MAC_X64)
+    _, dmg_path = ri.stage_macos_dmg(
+        "v1.2.3",
+        tmp_path / "dist",
+        tmp_path / "work",
+        root=root,
+        create_symlinks=False,
+        triple=MAC_X64.triple,
+    )
+    assert dmg_path.name == "nd-matrix-1-v1.2.3-macos-x86_64.dmg"
+    paths = ri.stage_macos_pkg_roots(
+        "v1.2.3",
+        tmp_path / "dist",
+        tmp_path / "work-pkg",
+        root=root,
+        triple=MAC_X64.triple,
+    )
+    assert paths["pkg_path"].name == "nd-matrix-1-v1.2.3-macos-x86_64.pkg"
+    xml = paths["dist_xml"].read_text(encoding="utf-8")
+    assert 'hostArchitectures="x86_64"' in xml
+    assert 'hostArchitectures="arm64"' in ri.render_macos_distribution_xml("v1.2.3")
 
 
 def test_stage_macos_pkg_roots_and_distribution_xml(tmp_path):
