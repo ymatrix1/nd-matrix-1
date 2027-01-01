@@ -1,4 +1,4 @@
-//! What `kDlyMode` Analog adds to the firmware delay, opt-in with `FirmwareFx::delay_analog_fw`:
+//! What `kDlyMode` Analog adds to the firmware delay (`FirmwareFx::delay_analog_fw`):
 //! a soft asymmetric **saturation** on every sample written into the line, a fixed **low-pass** on
 //! the wet output (its cutoff depends on the engine type of the unit) and a **pole-smoothed delay
 //! time**. Digital mode has none of them (`docs/research/fx-delay-analog.md`).
