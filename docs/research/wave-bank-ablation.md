@@ -103,3 +103,26 @@ What would change the recommendation: the wave id to table map confirmed against
 - OQ22: read the table the ARM uploads for a WAVE program (`DM(0x08030000..)`) and diff it against `tables_from_file`; rerun this ablation afterwards (the command above is unchanged).
 - A native stage dump of the WAVE bank (same note, pre-filter) would allow word statistics against the window (D317 s3 did one by scratch run, not committed).
 - Longer captures (more than 1500 ticks) and several notes would cut the noise of the shape mean.
+
+## Full machine, 2027-01-01
+
+The comparison above read one oscillator window of PNO core 2 with assumed P words. Here the 13 factory programs with a WAVE layer are compared at the output of the full-machine LLE, the native engine with the firmware bank (`NS4_WAVE_TABLES`) and with `--no-synth-wave-bank`, against the same LLE renders (note 60, velocity 100, `main`; [data/wave-bank-full-machine.csv](data/wave-bank-full-machine.csv), `EMPIRICAL`, one run). Gaps in dB.
+
+| Metric | Median, placeholder / bank | Mean, placeholder / bank | Closer / further by over 0.5 dB |
+|---|---|---|---|
+| Colour, effects off | 5.2 / 4.5 | 8.1 / 4.9 | 6 / 1 |
+| Colour, effects on | 3.9 / 3.7 | 6.8 / 3.7 | 6 / 0 |
+| Mid band | 2.5 / 1.9 | 4.7 / 2.9 | 5 / 1 |
+| High band | 2.7 / 2.7 | 4.9 / 3.7 | 1 / 5 |
+| Width | 2.4 / 3.0 | 3.7 / 5.0 | 0 / 4 |
+
+So the bank, the default whenever the OS update file is there (D127, D1259a), is the right default: `Dreamy Syn Tines` goes from 22.4 to 4.7 dB of colour, `90s Organ` from 19.4 to 7.5, `Broken Chip` from 15.4 to 7.9. Not matched: the high band and the stereo width get further on 5 and 4 programs, not traced.
+
+```bash
+export NS4_WAVE_TABLES=OS-UPDATE-FILE
+uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --only-file 13.txt
+target/release/lle_census_native BK.ns4b W2 --ticks 14000 --event 1500:on:60:100 --event 9500:off:60 \
+  --only-file 13.txt --no-synth-wave-bank   # then copy W/lle and W/oracle.stamp into W2
+uv run python tools/lle_census_metrics.py measure --work W2 --out X.csv
+```
+
