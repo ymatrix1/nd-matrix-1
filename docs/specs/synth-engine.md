@@ -410,7 +410,7 @@ phase t in cycles 0..1, one per layer
 triangle  2 |2 frac(t + 0.75) - 1| - 1        starts at 0 and rises
 saw down  1 - 2t          saw up  2t - 1      square  +1 while t < 0.5, then -1
 S&H       state = state * 0x0BB38435 + 0x3619636B when t wraps; output int32(state) / 2^31
-smoother  y = x + c (y - x), c = 0x3F7DA3C2 (0.9908) once per 21,701 Hz pass (rate ASSUMED), about 5 ms
+smoother  y = x + c (y - x), c = 0x3F7DA3C2 (0.9908) once per 21,701 Hz pass (rate VERIFIED on the LLE, [synth-lfo-smoother-rate](../research/synth-lfo-smoother-rate.md)), about 5 ms
 ```
 
 | Item | With the switch on |

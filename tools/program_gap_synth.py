@@ -45,11 +45,6 @@ def mode(s: dict, *names: str) -> bool:
     return s["osc_mode"] in names
 
 
-def lfo(s: dict, dest: str | None = None) -> bool:
-    d = s["lfo_dest"]
-    return (d != "Off" if dest is None else d == dest) and s["lfo_amount"] > 0
-
-
 def mono_or_legato(s: dict) -> bool:
     return s["mono"] or s["legato"]
 
@@ -149,10 +144,6 @@ SYNTH_RULES = (
         lambda s: s["osc_env_amount"] != 0 and s["osc_env_to_pitch"] and mode(s, "Sample"),
     ),
     # LFO and vibrato
-    _rule(
-        "synth.lfo.smoother", A, "LFO: firmware generator, smoother rate assumed",
-        "docs/decisions/D1678a", lfo,
-    ),
     # Performance and pan
     _rule(
         "synth.filter.drive_off", A, "Filter drive with the filter off: ignored", "synth/render.rs",
