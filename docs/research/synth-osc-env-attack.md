@@ -59,6 +59,28 @@ uv run python tools/lle_census_variants.py --work "$W" --backup BK.ns4b --only s
   --out docs/research/data/synth-osc-env-attack-census.csv
 ```
 
+## 5. Remeasured on `main` of 2027-01-01
+
+The 14 factory programs that either switch changes, against the LLE, `NS4_WAVE_TABLES` set, note 60, velocity 100 ([data/synth-shape-saw-remeasure.csv](data/synth-shape-saw-remeasure.csv), `EMPIRICAL`, one run). Level is native minus LLE; the reference is 9.1 dB, the median `dry_level` of the 115 synth-only rows of the committed full census, [data/native-vs-lle-full-sound.csv](data/native-vs-lle-full-sound.csv). Colour gaps in dB, effects off.
+
+| Switch | Closer | Further |
+|---|---|---|
+| `--synth-osc-env-linear-attack` | colour: `Syn Flute` 12.2 to 0.2, `Lyle Lead J3` 3.1 to 0.5, `Coral Whl` 3.2 to 0.6, `Synth Clarinet` 1.8 to 0.1, `Moving Chords` 2.8 to 2.2 | colour: `FM Harpies` 9.3 to 10.6 (effects on 7.0 to 8.4) |
+| plus `--synth-fw-shape` | colour: `Forever Split` 6.4 to 2.0, `Calling Whl` 3.0 to 2.4 | level: `Hybrid Strings 2` 0.0 to 1.2 dB from the reference, `Leaky Stabs II` 0.1 to 0.7; colour with effects on: `Calling Whl` 1.9 to 2.4; tail: `Hybrid Strings 2` 0.1 to 1.5 |
+
+Both stay opt-in (D2026 condition 5). `FM Harpies` is not explained: its probed envelope chain is full 11 ticks after the key (`1.8 ms` displayed, [data/synth-osc-env-attack-fm-harpies.csv](data/synth-osc-env-attack-fm-harpies.csv)), which neither the straight line nor the exponential gives, and its layers are FM. `Leaky Stabs II` is also a D22 guard clip, which was not run.
+
+```bash
+export NS4_WAVE_TABLES=OS-UPDATE-FILE   # 14.txt: the programs of data/synth-shape-saw-remeasure.csv
+uv run python tools/lle_full_census.py run --work W --lle-dir DIR --backup BK.ns4b --only-file 14.txt
+N="target/release/lle_census_native BK.ns4b"; E="--ticks 14000 --event 1500:on:60:100 --event 9500:off:60 --only-file 14.txt"
+$N W2 $E --synth-osc-env-linear-attack                    # linear-attack
+$N W3 $E --synth-osc-env-linear-attack --synth-fw-shape   # fw-shape+linear-attack
+cp -r W/lle W/oracle.stamp W2/ && cp -r W/lle W/oracle.stamp W3/
+for d in W W2 W3; do uv run python tools/lle_census_metrics.py measure --work $d --out $d/census.csv; done
+uv run python tools/synth_osc_env_attack.py --work W --lle-dir DIR --out harpies.csv --program Bank_F__FM_Harpies:1.8
+```
+
 ## Implications
 
 - `--synth-osc-env-linear-attack` ports the law. It is opt-in: it moves default renders and the D22 hardware clips were not available to the run that wrote this note.
