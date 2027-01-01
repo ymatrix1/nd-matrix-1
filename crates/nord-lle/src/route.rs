@@ -1,9 +1,11 @@
 //! ARM message to chip/core routing (port of `tools/arm_dsp_route.py::Router`).
 //!
-//! The comm index is the download order FX 0, PNO 1, ORG 2, SY 3, SMP 4. VERIFIED against
-//! `lle166/boot_log.jsonl` and initial SRAM (`tools/verify_nord_lle_provenance.py`: 80,815 boot
-//! messages with 0 chip/path mismatches; initial DM matches peak on `PNO1=204` with 0 on other
-//! images, `FX1=251`, `FX2=201`). Every routed
+//! The comm index is the download order FX 0, PNO 1, ORG 2, SY 3, SMP 4. VERIFIED
+//! (`tools/verify_nord_lle_provenance.py`, OS v1.66): [`CHIP_NAMES`] are, in order, the chip names
+//! of the name array in the bank 1 image; in the boot capture the comm 0 words match the initial DM
+//! of the FX image best and the comm 1 core 1 words match only the PNO core 1 image; comm 0, 1 and 2
+//! use path 2, comm 3 and 4 path 1. EMPIRICAL: that comm index, download index and name id are one
+//! numbering for ORG, SY and SMP. Every routed
 //! word of comm 0, 1 and 2 lies inside its own image and the SMP stroke descriptors go out on comm 4
 //! (`lle-image-checks.md` s5, `tools/lle_msg_words.py`). Of the
 //! non-zero words the ARM boot log sends to comm 0 / 1 / 2, the ones equal to the initial DM word
@@ -23,11 +25,10 @@ use std::collections::BTreeMap;
 pub const CHIP_NAMES: [&str; 5] = ["FX", "PNO", "ORG", "SY", "SMP"];
 /// Data words in one core window (`0x28000000 + 4 w`, `w < 2^20`).
 ///
-/// VERIFIED: the address map is VERIFIED (`arm-dsp-live-link.md`,
+/// EMPIRICAL: the address map is VERIFIED (`arm-dsp-live-link.md`,
 /// `tests/fw_values_arm.rs`); the `2^20` limit is copied
-/// from `tools/arm_dsp_route.py` and checked by `tools/verify_nord_lle_provenance.py`
-/// (`lle166/boot_log.jsonl`: 0 skipped words, `max_dm = 0xe38db < 0x100000` across 80,815 boot
-/// messages). A sweep of the whole bank was not run.
+/// from `tools/arm_dsp_route.py`. `tools/verify_nord_lle_provenance.py` finds no v1.66 boot word
+/// beyond it, which bounds it from below only. A sweep of the whole bank was not run.
 pub const DM_WORDS: u32 = 0x10_0000;
 const SYS_BASE: u32 = 0x2800_0000;
 const CORE2_BASE: u32 = 0x2880_0000;

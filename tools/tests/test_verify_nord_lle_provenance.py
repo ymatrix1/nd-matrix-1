@@ -1,4 +1,4 @@
-"""Tests for tools/verify_nord_lle_provenance.py (positive, mutation, SKIP, and error paths)."""
+"""Tests for tools/verify_nord_lle_provenance.py. Every value and layout here is made up."""
 
 from __future__ import annotations
 
@@ -7,288 +7,204 @@ import struct
 from pathlib import Path
 
 import pytest
+import testskip
 import verify_nord_lle_provenance as v
 
-
-def _write_synthetic_sources(
-    src_dir: Path,
-    *,
-    chip_names: str = '["FX", "PNO", "ORG", "SY", "SMP"]',
-    dm_words: str = "0x10_0000",
-    table_end: str = "0x2001_0000",
-    sy_slice: str = "0x28",
-    layer_table: str = "0xC000_0100",
-    loader_addr: str = "0xC000_0000",
-    piano_stride: str = "0x176C0",
-    pump_vtable: str = "0xC000_0040",
-    level_start: str = "0x9_2772",
-) -> None:
-    src_dir.mkdir(parents=True, exist_ok=True)
-    (src_dir / "fw_route").mkdir(parents=True, exist_ok=True)
-    (src_dir / "route.rs").write_text(
-        f"""
-pub const CHIP_NAMES: [&str; 5] = {chip_names};
-pub const DM_WORDS: u32 = {dm_words};
-const SYS_BASE: u32 = 0x2800_0000;
-const CORE2_BASE: u32 = 0x2880_0000;
-const L2_LOW: u32 = 0x2000_0000;
+BASE = v.ARM_CODE_BASE
+TABLE, SLOT_LIST, FLAG = 0xC111_0000, 0x120, 0x11C
+MANAGER, TYPE_WORD, RING = 0xC222_0000, 0x4142_4344, 0x5_1000
+LOADER, BINDER = BASE + 0x200, BASE + 0x400
+NAMES = '["FX", "PNO", "ORG", "SY", "SMP"]'
+BOOT_DOC = (
+    "/// phase `boot` holds 7 messages: 1 FX core 1, 1 FX core 2, 2 PNO core 1,\n"
+    "/// 1 PNO core 2, 1 ORG core 1, 1 SY."
+)
+SOURCES = {
+    "route.rs": f"""
+pub const CHIP_NAMES: [&str; 5] = {NAMES};
+pub const DM_WORDS: u32 = 0x1000;
+const SYS_BASE: u32 = 0x3000_0000;
+const CORE2_BASE: u32 = 0x3080_0000;
+const L2_LOW: u32 = 0x1000_0000;
 """,
-        encoding="utf-8",
-    )
-    (src_dir / "fw_route" / "desc.rs").write_text(
-        f"""
-pub const L2_BASE: u32 = 0x2000_0000;
-const TABLE: std::ops::Range<u32> = 0x2000_4000..{table_end};
-const CORE1: u32 = 0x2800_0000;
+    "load/boot_log.rs": f'{BOOT_DOC}\n.filter(|l| json_field(l, "phase") == Some("boot"))\n',
+    "fw_route/desc.rs": """
+pub const L2_BASE: u32 = 0x1000_0000;
+const TABLE: std::ops::Range<u32> = 0x1000_0100..0x1000_0800;
+const CORE1: u32 = 0x3000_0000;
 pub const CORE_SPAN: u32 = 0x0080_0000;
 const WNR: u32 = 1 << 1;
 const TWOD: u32 = 1 << 26;
 """,
-        encoding="utf-8",
-    )
-    (src_dir / "fw_route" / "sy.rs").write_text(
-        f"""
-pub const SLICE: u32 = {sy_slice};
+    "fw_route/sy.rs": """
+pub const SLICE: u32 = 0x6;
 pub const CONSUMERS: [(&str, &str, usize); 3] =
     [("pno2", "PNO", 1), ("org1", "ORG", 0), ("org2", "ORG", 1)];
 """,
-        encoding="utf-8",
-    )
-    (src_dir / "sample_bind.rs").write_text(
-        f"""
-pub const LAYER_TABLE: u32 = {layer_table};
-pub const SAMPLE_MANAGER: u32 = 0xC000_0104;
-pub const SAMPLE_LOADER: u32 = {loader_addr};
-pub const SAMPLE_BIND: u32 = 0xC000_0008;
-pub const SAMPLE_TYPE_WORD: u32 = 0x6E73_6D70;
+    "sample_bind.rs": f"""
+pub const LAYER_TABLE: u32 = {TABLE:#x};
+pub const SLOT_LIST: u32 = {SLOT_LIST:#x};
+pub const FLAG: u32 = {FLAG:#x};
+pub const SAMPLE_MANAGER: u32 = {MANAGER:#x};
+pub const SAMPLE_LOADER: u32 = {LOADER:#x};
+pub const SAMPLE_BIND: u32 = {BINDER:#x};
+pub const SAMPLE_TYPE_WORD: u32 = {TYPE_WORD:#x};
 """,
-        encoding="utf-8",
-    )
-    (src_dir / "sound_bind.rs").write_text(
-        f"""
-const PIANO_CORE_STRIDE: u32 = {piano_stride};
+    "live_return.rs": f"""
+const LEVEL_RING: std::ops::Range<u32> = {RING:#x}..{RING + 5:#x};
+fn f() {{ (0..10).map(|record| record) }}
 """,
-        encoding="utf-8",
-    )
-    (src_dir / "fx_install_at.rs").write_text(
-        f"""
-pub const PUMP_VTABLE: u32 = {pump_vtable};
-pub const PUMP_FN: u32 = 0xC000_0010;
-""",
-        encoding="utf-8",
-    )
-    (src_dir / "live_return.rs").write_text(
-        f"""
-const LEVEL_RING: std::ops::Range<u32> = {level_start}..0x9_27AB;
-""",
-        encoding="utf-8",
-    )
-    (src_dir / "tick_budget.rs").write_text(
-        """
-pub const CPU_HZ: u64 = 456_000_000;
-""",
-        encoding="utf-8",
-    )
+}
 
 
-def _pack_1d_desc(next_addr: int, target_byte: int, xcnt: int, is_rx: bool = True) -> bytes:
-    cfg = (1 << 1) if is_rx else 0
-    return struct.pack("<5I", next_addr, target_byte, cfg, xcnt, 4)
+def write_sources(root: Path, edit: tuple[str, str, str] | None = None) -> Path:
+    for name, text in SOURCES.items():
+        if edit and edit[0] == name:
+            assert edit[1] in text
+            text = text.replace(edit[1], edit[2])
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    return root
 
 
-def _write_synthetic_lle(lle_dir: Path) -> None:
-    lle_dir.mkdir(parents=True, exist_ok=True)
-    # boot_log.jsonl with matching initial DM words and 290 SY messages
+def ldr(rd: int, at: int, pool: int) -> int:
+    return 0xE59F_0000 | rd << 12 | (pool - at - 8)
+
+
+def write_fw(fw: Path) -> Path:
+    code = bytearray(0x800)
+
+    def put(at: int, *words: int) -> None:
+        struct.pack_into(f"<{len(words)}I", code, at, *words)
+
+    put(0x700, TABLE, MANAGER, TYPE_WORD, RING)
+    # table user: ldr r1,=TABLE; ldr r2,[r1,r3,lsl #2]; ldr r4,[r2,#SLOT]; ldr r5,[r4]; ldrb
+    put(0x100, ldr(1, 0x100, 0x700), 0xE791_2103, 0xE592_4000 | SLOT_LIST, 0xE594_5000)
+    put(0x110, 0xE5D2_6000 | FLAG)
+    # loader: push; ldr r1,=MANAGER; ldr r3,=TYPE; cmp r2,r3
+    put(0x200, 0xE92D_4010, ldr(1, 0x204, 0x704), ldr(3, 0x208, 0x708), 0xE152_0003)
+    # binder: push; mov r6,r0; mov r7,r1; ldr r2,=MANAGER; str r3,[r6]
+    put(0x400, 0xE92D_4010, 0xE1A0_6000, 0xE1A0_7001, ldr(2, 0x40C, 0x704), 0xE586_3000)
+    put(0x500, 0xEB00_0000 | ((0x400 - 0x500 - 8) // 4 & 0xFF_FFFF))  # bl binder
+    # ring user: ldr r8,=RING; add r9,r8,r3,asr #1
+    put(0x600, ldr(8, 0x600, 0x70C), 0xE088_90C3)
+    (fw / "bank0_CODE.bin").parent.mkdir(parents=True, exist_ok=True)
+    (fw / "bank0_CODE.bin").write_bytes(code)
+    strings = [b"FXFX", b"PNO", b"ORG", b"SY1SY2", b"SMP"]
+    bank1 = bytearray(0x100)
+    for i, s in enumerate(strings):
+        bank1[0x40 + 8 * i : 0x40 + 8 * i + len(s)] = s
+        struct.pack_into("<I", bank1, 4 * i, BASE + 0x40 + 8 * i)
+    (fw / "bank1_CODE.bin").write_bytes(bank1)
+    return fw
+
+
+def write_lle(lle: Path) -> Path:
+    # (comm, chip, path, core, dm word, value)
+    rows = [
+        (0, "FX", 2, 1, 1, 11),
+        (0, "FX", 2, 2, 2, 12),
+        (1, "PNO", 2, 1, 3, 13),
+        (1, "PNO", 2, 1, 4, 0),
+        (1, "PNO", 2, 2, 5, 14),
+        (2, "ORG", 2, 1, 6, 15),
+        (3, "SY", 1, 0, 7, 16),
+    ]
     lines = [
         {
             "phase": "boot",
-            "comm": 0,
-            "chip": "FX",
-            "path": 2,
-            "core": 1,
-            "w1": "0x28000010",
-            "w2": "0x11111111",
-        },
-        {
-            "phase": "boot",
-            "comm": 0,
-            "chip": "FX",
-            "path": 2,
-            "core": 2,
-            "w1": "0x28800010",
-            "w2": "0x22222222",
-        },
-        {
-            "phase": "boot",
-            "comm": 1,
-            "chip": "PNO",
-            "path": 2,
-            "core": 1,
-            "w1": "0x28000020",
-            "w2": "0x33333333",
-        },
-        {
-            "phase": "boot",
-            "comm": 2,
-            "chip": "ORG",
-            "path": 2,
-            "core": 1,
-            "w1": "0x28000010",
-            "w2": "0x44444444",
-        },
-        {
-            "phase": "boot",
-            "comm": 4,
-            "chip": "SMP",
-            "path": 1,
-            "core": 0,
-            "w1": "0x00092518",
-            "w2": "0x00000001",
-        },
-        {
-            "phase": "settle",
-            "comm": 9,
-            "chip": "BAD",
-            "path": 9,
-            "core": 0,
-            "w1": "0xFFFFFFFF",
-            "w2": "0x0",
-        },
+            "comm": comm,
+            "chip": chip,
+            "path": path,
+            "core": core,
+            "w1": hex((0x3080_0000 if core == 2 else 0x3000_0000) + 4 * dm),
+            "w2": hex(value),
+        }
+        for comm, chip, path, core, dm, value in rows
     ]
-    for _ in range(290):
-        lines.append(
-            {
-                "phase": "boot",
-                "comm": 3,
-                "chip": "SY",
-                "path": 1,
-                "core": 0,
-                "w1": "0x00090000",
-                "w2": "0x1",
-            }
-        )
-    (lle_dir / "boot_log.jsonl").write_text(
-        "\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8"
-    )
-
-    for chip, core, off, val in [
-        ("FX", 1, 0x10, 0x11111111),
-        ("FX", 2, 0x10, 0x22222222),
-        ("PNO", 1, 0x20, 0x33333333),
-        ("PNO", 2, 0x10, 0x44444444),
-        ("ORG", 1, 0x10, 0x44444444),
-        ("ORG", 2, 0x10, 0x44444444),
-    ]:
-        d = lle_dir / chip
-        d.mkdir(parents=True, exist_ok=True)
-        buf = bytearray(0x100)
-        struct.pack_into("<I", buf, off, val)
-        (d / f"core{core}_sram.bin").write_bytes(buf)
-
-    # Synthetic L2 descriptor images (64 KiB each, table at +0x4000)
-    def make_l2(pairs: list[tuple[int, int, int]]) -> bytes:
-        buf = bytearray(0x10000)
-        at = 0x4000
-        for core_idx, dm_byte, xcnt in pairs:
-            a = 0x2000_0000 + at
-            b = a + 20
-            target = 0x2800_0000 + core_idx * 0x0080_0000 + dm_byte
-            buf[at : at + 20] = _pack_1d_desc(b, target, xcnt)
-            buf[at + 20 : at + 40] = _pack_1d_desc(a, target + 0x100, xcnt)
+    lines.append(dict(lines[0], phase="settle 1"))
+    rings = {"FX": [], "PNO": [1], "ORG": [0, 1]}
+    images = {("FX", 1): (1, 11), ("FX", 2): (2, 12), ("PNO", 1): (3, 13)}
+    for chip, cores in rings.items():
+        (lle / chip).mkdir(parents=True, exist_ok=True)
+        l2 = bytearray(0x1000)
+        at = 0x100
+        for core in cores or [0]:
+            words = 12 if cores else 3
+            a, b = 0x1000_0000 + at, 0x1000_0000 + at + 20
+            for here, there, dm in ((at, b, 0x40), (at + 20, a, 0x80)):
+                target = 0x3000_0000 + core * 0x80_0000 + 4 * dm
+                struct.pack_into("<5I", l2, here, there, target, 2, words, 4)
             at += 40
-        return bytes(buf)
+        (lle / chip / "core1_l2.bin").write_bytes(l2)
+        for core in (1, 2):
+            sram = bytearray(0x100)
+            if (chip, core) in images:
+                dm, value = images[(chip, core)]
+                struct.pack_into("<I", sram, 4 * dm, value)
+            (lle / chip / f"core{core}_sram.bin").write_bytes(sram)
+    (lle / "boot_log.jsonl").write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+    return lle
 
-    (lle_dir / "FX" / "core1_l2.bin").write_bytes(make_l2([(0, 0x1000, 10)]))
-    (lle_dir / "PNO" / "core1_l2.bin").write_bytes(make_l2([(1, 0x1000, 80)]))
-    (lle_dir / "ORG" / "core1_l2.bin").write_bytes(make_l2([(0, 0x1000, 80), (1, 0x1000, 80)]))
 
-
-def _write_synthetic_fw(fw_dir: Path) -> None:
-    fw_dir.mkdir(parents=True, exist_ok=True)
-    buf = bytearray(0x400)
-    # Valid ARM STMFD sp! prologues at 0x00, 0x08, 0x10
-    for off in (0x00, 0x08, 0x10):
-        struct.pack_into("<I", buf, off, 0xE92D_4FF0)
-    # PUMP_VTABLE at 0x40: 4 code pointers inside bank0_CODE.bin
-    struct.pack_into("<4I", buf, 0x40, 0xC000_0000, 0xC000_0008, 0xC000_0010, 0xC000_0020)
-    # Literals at 0x100+
-    lits = [
-        0xC000_0100,  # LAYER_TABLE
-        0xC000_0104,  # SAMPLE_MANAGER
-        0x6E73_6D70,  # SAMPLE_TYPE_WORD
-        0x0001_76C0,  # PIANO_CORE_STRIDE
-        0xC000_0040,  # PUMP_VTABLE
-        0x0009_2772,  # LEVEL_RING.start
-        456_000_000,  # CPU_HZ
-        228_000_000,  # CPU_HZ / 2
-    ]
-    for i, val in enumerate(lits):
-        struct.pack_into("<I", buf, 0x100 + 4 * i, val)
-    (fw_dir / "bank0_CODE.bin").write_bytes(buf)
+def run(tmp_path: Path, edit: tuple[str, str, str] | None = None) -> dict[str, bool]:
+    results = v.run_all(
+        write_sources(tmp_path / "src", edit),
+        write_lle(tmp_path / "lle"),
+        write_fw(tmp_path / "fw"),
+    )
+    return {r["check"]: r["ok"] for r in results}
 
 
 def test_synthetic_all_checks_pass(tmp_path: Path) -> None:
-    src, lle, fw = tmp_path / "src", tmp_path / "lle", tmp_path / "fw"
-    _write_synthetic_sources(src)
-    _write_synthetic_lle(lle)
-    _write_synthetic_fw(fw)
-    results = v.run_all(src, lle, fw)
-    assert len(results) == 20
-    assert all(r["ok"] for r in results), [r for r in results if not r["ok"]]
+    results = run(tmp_path)
+    assert len(results) == 15
+    assert all(results.values()), results
 
 
 @pytest.mark.parametrize(
-    ("mut_kwargs", "expected_fail"),
+    ("file", "old", "new", "check"),
     [
-        ({"chip_names": '["WRONG", "PNO", "ORG", "SY", "SMP"]'}, "CHIP_NAMES_and_paths"),
-        ({"dm_words": "0x0001"}, "DM_WORDS_bounds"),
-        ({"table_end": "0x2000_4010"}, "TABLE_bounds_FX"),
-        ({"sy_slice": "0x10"}, "CONSUMERS_rx_ring_pno2"),
-        ({"layer_table": "0xDEAD_BEEF"}, "LAYER_TABLE_literal"),
-        ({"loader_addr": "0xC000_0020"}, "SAMPLE_LOADER_prologue"),
-        ({"piano_stride": "0x99999"}, "PIANO_CORE_STRIDE_literal"),
-        ({"pump_vtable": "0xC000_0200"}, "PUMP_VTABLE_literal_and_ptrs"),
-        ({"level_start": "0x9_2700"}, "LEVEL_RING_start_literal"),
+        ("route.rs", '"FX", "PNO"', '"PNO", "FX"', "CHIP_NAMES_name_array"),
+        ("route.rs", "= 0x1000;", "= 0x4;", "DM_WORDS_bounds"),
+        ("load/boot_log.rs", 'Some("boot")', 'Some("zzz")', "boot_message_counts"),
+        ("load/boot_log.rs", "2 PNO core 1", "3 PNO core 1", "boot_message_counts"),
+        ("fw_route/desc.rs", "0x1000_0800", "0x1000_0110", "TABLE_contains_ORG"),
+        ("fw_route/sy.rs", '("org1", "ORG", 0)', '("org1", "PNO", 0)', "CONSUMERS_rx_rings"),
+        ("sample_bind.rs", f"{TABLE:#x}", f"{TABLE + 4:#x}", "LAYER_TABLE_use"),
+        ("sample_bind.rs", f"{SLOT_LIST:#x}", f"{SLOT_LIST + 4:#x}", "LAYER_TABLE_use"),
+        ("sample_bind.rs", f"{FLAG:#x}", f"{FLAG - 4:#x}", "LAYER_TABLE_use"),
+        ("sample_bind.rs", f"{MANAGER:#x}", f"{MANAGER + 4:#x}", "SAMPLE_LOADER_use"),
+        ("sample_bind.rs", f"{LOADER:#x}", f"{LOADER - 4:#x}", "SAMPLE_LOADER_use"),
+        ("sample_bind.rs", f"{LOADER:#x}", f"{LOADER + 4:#x}", "SAMPLE_LOADER_use"),
+        ("sample_bind.rs", f"{BINDER:#x}", f"{BINDER + 4:#x}", "SAMPLE_BIND_use"),
+        ("sample_bind.rs", f"{BINDER:#x}", f"{BINDER - 4:#x}", "SAMPLE_BIND_use"),
+        ("sample_bind.rs", f"{TYPE_WORD:#x}", f"{TYPE_WORD + 1:#x}", "SAMPLE_TYPE_WORD_compare"),
+        ("live_return.rs", f"= {RING:#x}", f"= {RING + 1:#x}", "LEVEL_RING_base_use"),
+        ("live_return.rs", f"..{RING + 5:#x}", f"..{RING + 6:#x}", "LEVEL_RING_len_is_half"),
     ],
 )
-def test_mutation_causes_failure(
-    tmp_path: Path, mut_kwargs: dict[str, str], expected_fail: str
+def test_mutation_causes_failure(tmp_path: Path, file: str, old: str, new: str, check: str) -> None:
+    results = run(tmp_path, (file, old, new))
+    assert [ok for name, ok in results.items() if name.startswith(check)] == [False]
+
+
+def test_explicit_missing_flag_exits_2(tmp_path: Path) -> None:
+    src = write_sources(tmp_path / "src")
+    assert v.main(["--src-dir", str(src), "--lle-dir", str(tmp_path / "none")]) == 2
+
+
+@pytest.mark.parametrize(("required", "code"), [("0", 0), ("1", 1)])
+def test_absent_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, required: str, code: int
 ) -> None:
-    src, lle, fw = tmp_path / "src", tmp_path / "lle", tmp_path / "fw"
-    _write_synthetic_sources(src, **mut_kwargs)
-    _write_synthetic_lle(lle)
-    _write_synthetic_fw(fw)
-    results = {r["check"]: r for r in v.run_all(src, lle, fw)}
-    assert expected_fail in results
-    assert not results[expected_fail]["ok"]
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", required)
+    monkeypatch.setenv("NS4_LLE_DIR", str(tmp_path / "lle"))
+    assert v.main([]) == code
 
 
-def test_explicit_missing_flags_exit_nonzero(tmp_path: Path) -> None:
-    src = tmp_path / "src"
-    _write_synthetic_sources(src)
-    with pytest.raises(SystemExit) as exc:
-        v.main(
-            [
-                "--src-dir",
-                str(src),
-                "--lle-dir",
-                str(tmp_path / "missing_lle"),
-                "--fw-dir",
-                str(tmp_path / "missing_fw"),
-            ]
-        )
-    assert exc.value.code != 0
-
-
-def test_skip_when_default_paths_absent(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    src = tmp_path / "src"
-    _write_synthetic_sources(src)
-    monkeypatch.setattr(v, "DEFAULT_LLE_DIR", tmp_path / "no_lle1")
-    monkeypatch.setattr(v, "MAIN_REPO_LLE_DIR", tmp_path / "no_lle2")
-    monkeypatch.setattr(v, "DEFAULT_FW_DIR", tmp_path / "no_fw1")
-    monkeypatch.setattr(v, "MAIN_REPO_FW_DIR", tmp_path / "no_fw2")
-    rc = v.main(["--src-dir", str(src)])
-    assert rc == 0
-    assert "SKIP:" in capsys.readouterr().out
+def test_real_images() -> None:
+    lle, fw = v.default_dirs()
+    if missing := v.missing_files(lle, fw):
+        testskip.skip(f"LLE or firmware data absent ({missing[0]}), nord-lle tags not checked")
+    assert v.main([]) == 0

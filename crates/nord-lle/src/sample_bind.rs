@@ -26,9 +26,10 @@ use crate::sound_bind::CALL_BUDGET;
 use nord_sharc::core::periph::epchain::PAGE_DATA;
 
 /// Per-layer synth object table, slot list offset, flag word offset. VERIFIED
-/// (`tools/verify_nord_lle_provenance.py`: `LAYER_TABLE` has 4 literal hits in `bank0_CODE.bin`):
-/// `tools/arm_sample_probe.py` `SYNTH_LAYER_TABLE`, `SLOT_LIST_OFFSET`, `STATUS_OFFSET` (Python
-/// run on v1.66); the Rust boot reads the same words (`tests/sample_layer_gate.rs`).
+/// (`tools/verify_nord_lle_provenance.py`, OS v1.66): ARM code indexes `LAYER_TABLE` by 4 bytes
+/// per entry, then reads the object's word at `SLOT_LIST` (and the word it points to) and its byte
+/// at `FLAG`. EMPIRICAL: what the three mean (`tools/arm_sample_probe.py` `SYNTH_LAYER_TABLE`,
+/// `SLOT_LIST_OFFSET`, `STATUS_OFFSET`; `tests/sample_layer_gate.rs`).
 pub const LAYER_TABLE: u32 = 0xC05B_028C;
 pub const SLOT_LIST: u32 = 0x4C0;
 pub const FLAG: u32 = 0x4BC;
@@ -39,11 +40,12 @@ pub const LAYERS: u32 = 5;
 /// 0, 2 and 4, and a file bound at each changes the stream address of that layer's voices only.
 pub const ENTRIES_PER_LAYER: u32 = 2;
 /// Sample manager word, sample loader `(manager, key_pair, skip_pair)` and the slot binder
-/// `(slot list, id)`. VERIFIED (`tools/verify_nord_lle_provenance.py`: `SAMPLE_MANAGER` has 15
-/// literal hits in `bank0_CODE.bin`; `SAMPLE_LOADER` and `SAMPLE_BIND` start with ARM function
-/// prologues): `arm_sample_probe.py` (`SAMPLE_MANAGER`, `SAMPLE_LOADER`,
-/// `SAMPLE_BIND`), the loader returned 0 "Sample is ok" in the Python run; the Rust run is
-/// `tests/sample_layer_gate.rs`.
+/// `(slot list, id)`. VERIFIED (`tools/verify_nord_lle_provenance.py`, OS v1.66): the loader
+/// address is a function entry whose body loads the manager word and compares a word with
+/// [`SAMPLE_TYPE_WORD`]; the binder address is a called function that loads the manager word, keeps
+/// both arguments and stores through the first. EMPIRICAL: what the two calls do
+/// (`arm_sample_probe.py` `SAMPLE_MANAGER`, `SAMPLE_LOADER`, `SAMPLE_BIND`; the loader returned 0
+/// "Sample is ok" in the Python run; the Rust run is `tests/sample_layer_gate.rs`).
 pub const SAMPLE_MANAGER: u32 = 0xC055_D9B0;
 pub const SAMPLE_LOADER: u32 = 0xC01D_710C;
 pub const SAMPLE_BIND: u32 = 0xC01E_5978;
@@ -51,10 +53,12 @@ pub const SAMPLE_BIND: u32 = 0xC01E_5978;
 /// a program's real sample id would confirm it.
 pub const SAMPLE_ID: u32 = 1;
 /// Sample device header: name bytes, type word at `0x68`, backup bytes from `NSMP` (`0x2C`) at
-/// `0x74`. VERIFIED (`tools/verify_nord_lle_provenance.py`: `SAMPLE_TYPE_WORD` has 2 literal hits
-/// in `bank0_CODE.bin`): `arm_sample_probe.py` `sample_device_image` (disassembly of `0xC0095C0C`).
+/// `0x74`. EMPIRICAL: `arm_sample_probe.py` `sample_device_image` (disassembly of `0xC0095C0C`).
 pub const SAMPLE_HEADER: usize = 0x74;
+/// EMPIRICAL: same source.
 pub const SAMPLE_TYPE_OFFSET: usize = 0x68;
+/// VERIFIED (`tools/verify_nord_lle_provenance.py`, OS v1.66): the sample loader compares a word
+/// with it.
 pub const SAMPLE_TYPE_WORD: u32 = 0x6E73_6D70;
 pub const NSMP_OFFSET: usize = 0x2C;
 /// Directory fields the loader tests in the device directory `[device + 0x60]`. EMPIRICAL: same
