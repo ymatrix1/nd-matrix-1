@@ -13,6 +13,8 @@ Tags follow `.agents/rules/provenance-in-code.md`. Not consulted: the Nord Stage
 | FX, PNO, ORG (two cores each) | **ADSP-2157x** (SC57x family, dual SHARC+, no ARM used), most likely **ADSP-21571** | family **high**, exact part **medium** | Register census matches the CCES 21571/SC573 map exactly; TRU numbers and SPU/RCU placement rule out SC58x (section 2); the board photo shows a SHARC marked `...21571` (section 3) |
 | SY1SY2, SMP | **ADSP-2148x**, most likely **ADSP-21489** | **high** for the family, medium for the part | The images start with the ADI SPI-slave boot kernel of the 2148x (HWR table 24-10), registers `0x1080..0x1084`; photos of the Nord Piano 4 main board show two `ADSP-21489` |
 
+The "medium" above is for which part runs the FX, PNO and ORG images; that a 21571 is on the Stage 4 board is high confidence (section 3).
+
 The earlier ASSUMED line "ADSP-21489 for everything" in [dsp-rx-protocol.md](dsp-rx-protocol.md) is wrong for FX, PNO and ORG and right for SY1SY2 and SMP. The ARM host is the TI `AM1705` seen on the board; the 2157x A5 core is not used (no ARM section in the loader streams).
 
 ## 2. Register evidence (VERIFIED)
