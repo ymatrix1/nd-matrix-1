@@ -38,14 +38,13 @@ impl Default for SplitUi {
     fn default() -> Self {
         Self {
             on: false,
-            // VERIFIED (`docs/research/arm-edit-params.csv`, `tools/verify_gui_panel_provenance.py`):
-            // `Edt_Com_kSplitEnabled` def=0, `EnabledLow/Mid/High` def=0/1/0, `WidthLow/Mid/High`
-            // def=0, `PointFocus` def=1, `PosMid` def=4 (`SPLIT_NOTES[4]` = 60, C4).
-            // DIVERGENCE (left unchanged here): `Edt_Com_kSplitPosLow` def=1 maps to
-            // `SPLIT_NOTES[1]` = 41 (F2, vs 48 here, +7 st) and `PosHigh` def=7 maps to
-            // `SPLIT_NOTES[7]` = 77 (F5, vs 72 here, -5 st).
+            // VERIFIED (`docs/research/arm-edit-params.csv`, `bank0_CODE.bin@0xC02D8370`,
+            // `tools/verify_gui_panel_provenance.py`): `Edt_Com_kSplitEnabled` def=0,
+            // `EnabledLow/Mid/High` def=0/1/0, `WidthLow/Mid/High` def=0, `PointFocus` def=1,
+            // `PosLow` def=1 (`SPLIT_NOTES[1]` = 41, F2), `PosMid` def=4 (`SPLIT_NOTES[4]` = 60,
+            // C4), and `PosHigh` def=7 (`SPLIT_NOTES[7]` = 77, F5).
             enabled: [false, true, false],
-            notes: [48, 60, 72],
+            notes: [41, 60, 77],
             xfade: [
                 CrossfadeWidth::Off,
                 CrossfadeWidth::Off,
@@ -143,6 +142,15 @@ mod tests {
         assert_eq!(cfg.enabled, [true, false, true]);
         assert_eq!(cfg.notes, [41, 65, 89]);
         assert_eq!(cfg.xfade, g.split_crossfades);
+    }
+
+    #[test]
+    fn default_split_points_match_firmware() {
+        let s = SplitUi::default();
+        assert!(!s.on);
+        assert_eq!(s.enabled, [false, true, false]);
+        assert_eq!(s.notes, [41, 60, 77]);
+        assert_eq!(s.point, 1);
     }
 
     #[test]

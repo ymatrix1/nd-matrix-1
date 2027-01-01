@@ -1,11 +1,13 @@
 //! Program naming for STORE AS (manual p.42): ABC / Cat / Ins / Del soft buttons and the dial.
 
-/// Longest program name.
+/// Longest program name in the UI editor.
 ///
-/// ASSUMED: 16 characters, the usual Clavia name length; the manual shows no limit.
-/// DIVERGENCE (factory `.ns4b` RevK v1.66, checked by `tools/verify_gui_panel_provenance.py`):
+/// EMPIRICAL (factory `.ns4b` RevK v1.66, checked by `tools/verify_gui_panel_provenance.py`):
 /// max file stem lengths are `.ns4p` = 17, `.ns4n` = 17, `.ns4y` = 18, `.ns4o` = 16.
-pub const MAX_NAME: usize = 16;
+/// Raised from 16 to 18 so factory names are not truncated; the manual shows no limit, and the
+/// ARM program store record field holds 24 bytes (23 characters + NUL,
+/// `crates/nord-lle/src/program_store.rs`).
+pub const MAX_NAME: usize = 18;
 
 /// Program categories offered by the Cat soft button, full names in firmware order.
 ///
@@ -92,5 +94,13 @@ mod tests {
         assert_eq!(CATEGORIES.len(), 26);
         assert_eq!(&CATEGORIES[24..], ["User", "Undefined"]);
         assert_eq!(CATEGORIES[UNDEFINED_CATEGORY], "Undefined");
+    }
+
+    #[test]
+    fn name_editor_keeps_18_char_factory_names_and_truncates_longer() {
+        let exact = "Encoded Signals Ld";
+        assert_eq!(exact.len(), MAX_NAME);
+        assert_eq!(NameEditor::new(exact).chars.len(), MAX_NAME);
+        assert_eq!(NameEditor::new("1234567890123456789").chars.len(), MAX_NAME);
     }
 }
