@@ -182,11 +182,11 @@ mod tests {
 
         let old = snapshot(&ModernUiState::new(true), None);
         let mut new = old.clone();
-        new.light_mode = true;
+        new.light_mode = Some(true);
         new.ui_scale = 1.16;
         store_changes(&path, &old, &new).unwrap();
         let file = load_from(&path).unwrap();
-        assert!(file.light_mode);
+        assert_eq!(file.light_mode, Some(true));
         assert_eq!(file.ui_scale, 1.16);
         assert_eq!(file.favorites, vec!["A:14".to_string()]);
         assert_eq!(file.window_size, Some([1440.0, 920.0]));
@@ -205,7 +205,7 @@ mod tests {
             .unwrap();
         save_app_prefs(&path, &old, app.clone()).unwrap();
         let mut plugin = old.clone();
-        plugin.light_mode = true;
+        plugin.light_mode = Some(true);
         store_changes(&path, &old, &plugin).unwrap();
         assert_eq!(load_from(&path).unwrap().midi_map, app.midi_map);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
@@ -234,7 +234,7 @@ mod tests {
         picked.audio_buffer_frames = Some(256);
         save_app_prefs(&path, &start, picked).unwrap();
         let mut plugin = start.clone();
-        plugin.light_mode = true;
+        plugin.light_mode = Some(true);
         store_changes(&path, &start, &plugin).unwrap();
         assert_eq!(load_from(&path).unwrap().audio_buffer_frames, Some(256));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());

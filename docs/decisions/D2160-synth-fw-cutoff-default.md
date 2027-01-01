@@ -1,4 +1,4 @@
-### D9999. The firmware filter cutoff path is the default
+### D2160. The firmware filter cutoff path is the default
 
 - **Status:** proposed 2027-01-01 (decided when the pull request is merged)
 - **Decided by:** the repo owner, in the chat of the orchestrating session, 2027-01-01, relayed to the session that wrote this change, which did not see the chat itself. Quoted, translated into English, in order: "I approve the release of the piano and the filter cutoff"; asked again with the old veto by ear and the worse clips: "Yes, if we explain it"; given the explanation (factors fitted on the clips, unknown velocity, laser zap unexplained, 11 factory programs further): "It is enough, you may merge"; then, on the 11 programs: "Let's fix them then".

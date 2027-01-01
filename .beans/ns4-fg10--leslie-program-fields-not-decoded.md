@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: low
 created_at: 2026-12-27T04:00:00Z
-updated_at: 2026-12-29T01:00:00Z
+updated_at: 2026-12-29T17:00:00Z
 ---
 
 ## Context
@@ -15,8 +15,8 @@ updated_at: 2026-12-29T01:00:00Z
 The rotary starts as the program stores it.
 
 ## Acceptance Criteria
-- [ ] Offsets verified on the firmware
-- [ ] Decoded and passed to the engine, or recorded as unused
+- [ ] Offsets verified on the firmware (stop mode `122`, fast `123` and stop preset `115..118` are; mic is EMPIRICAL, angles ASSUMED)
+- [x] Decoded and passed to the engine, or recorded as unused
 
 ## Out of Scope
 Rotary DSP fidelity.
@@ -27,3 +27,7 @@ Decoded `rotary_rotor_angle` (`99..105`, 7b), `rotary_horn_angle` (`106..112`, 7
 ## Triage 2026-12-29
 
 State at main `48c07c6b`: partial. Verify the Leslie field offsets (ASSUMED), pass to the engine or record unused.
+
+## Update 2026-12-29
+
+[leslie-program-fields](../docs/research/leslie-program-fields.md): the ARM recalls the speed from bits `122` / `123`, not from `81..82`. `--leslie-program-fields on` (opt-in) passes speed, stop mode, mic distance and stop preset to the engine; the store writes both bits. Angles recorded as unused.

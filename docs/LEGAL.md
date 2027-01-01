@@ -127,6 +127,7 @@ The product name is **ND Matrix 1**. "Nord", "Clavia" and "Nord Stage" are trade
 
 Videos, courses, recordings and photos or models of the hardware are used only to measure behaviour (levels, timings, layout proportions, colour values). Nothing from them is redistributed: they sit in git-ignored `.reference/`, and only the measured numbers enter the repository.
 
+- One parametric sound is built from third-party recordings: the piano damper pedal noise (frequencies, decays, amplitudes and phases of partials and noise band levels, derived from the audio of two videos; no samples). The owner accepted it with an opt-out to the previous sound ([D1763](decisions/D1763-video-pedal-noise-is-the-default.md)).
 - Art and branding, including photos and models as measurement-only reference: "Art and branding" in [D16](decisions/D016-phase-6b-scope-original-art-functional-or-stub-controls-ha88.md).
 - Course footage: [dsoundman-course-findings](research/dsoundman-course-findings.md) and [dsoundman-course-organ-piano](research/dsoundman-course-organ-piano.md) (sources "local, git-ignored").
 - Video clip comparisons: [grand-pad-vs-video](research/grand-pad-vs-video.md), [b3-vox-video-gap](research/b3-vox-video-gap.md), [pipe-video-gap](research/pipe-video-gap.md), and D22.

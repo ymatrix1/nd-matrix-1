@@ -98,7 +98,7 @@ LEGACY = ("--legacy-synth-fw-cutoff",)
 LAW = ("--synth-filter-law", "1.0", "--synth-knob-words")
 #: Gap id to its native variants; `default` is what a user hears today.
 VARIANTS: dict[str, dict[str, tuple[str, ...]]] = {
-    # `legacy-cutoff` is the fitted path, the default until D9999
+    # `legacy-cutoff` is the fitted path, the default until D2160
     "cutoff": {"default": (), "legacy-cutoff": LEGACY, "law": LAW},
     "env_amount": {
         "default": (),

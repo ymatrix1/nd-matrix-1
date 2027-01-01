@@ -32,7 +32,7 @@ Row factors (`cutoff_scale`): saw 0.85, pulse 0.85 (ASSUMED from saw), SHAPE 1.7
 
 ## 2. The switch
 
-`SynthLayer::fw_cutoff` (default on since [D9999](../decisions/D9999-synth-fw-cutoff-default.md), `--legacy-synth-fw-cutoff` opts out; sections 4 to 6 were written while it was opt-in), strip chain only:
+`SynthLayer::fw_cutoff` (default on since [D2160](../decisions/D2160-synth-fw-cutoff-default.md), `--legacy-synth-fw-cutoff` opts out; sections 4 to 6 were written while it was opt-in), strip chain only:
 
 1. static corner from the firmware word of the stored knob, unclipped on the static term (`fw_cutoff_ratio`), `R` clipped at 1.99 after the whole product;
 2. envelope in semitones (`fw_env_cutoff_hz`), LFO in semitones on top of the word, key tracking unchanged;
@@ -233,7 +233,7 @@ What would unblock it, all of:
 
 ## 7. Default (2027-01-01)
 
-The owner approved the flip ([D9999](../decisions/D9999-synth-fw-cutoff-default.md)), which ends the veto of s6.2. The clip guard was not run again.
+The owner approved the flip ([D2160](../decisions/D2160-synth-fw-cutoff-default.md)), which ends the veto of s6.2. The clip guard was not run again.
 
 ## Implications
 

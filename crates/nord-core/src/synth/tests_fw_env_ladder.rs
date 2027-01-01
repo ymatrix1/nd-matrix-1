@@ -36,7 +36,7 @@ fn kick(model: FilterModel, scoped: bool) -> SynthLayer {
     s.fw_ladder_rate = true;
     s.fw_osc_pre_filter = true;
     s.fw_env_law_ladder = scoped;
-    // the fitted cutoff path (default until D9999) is what this test reads
+    // the fitted cutoff path (default until D2160) is what this test reads
     s.fw_cutoff = false;
     s
 }

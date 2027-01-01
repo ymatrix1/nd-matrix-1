@@ -98,3 +98,44 @@ def test_publishing_leaves_latest_to_the_version_number(tmp_path):
     assert calls[-1] == (
         "api -X PATCH repos/o/r/releases/42 -F draft=false -f make_latest=legacy --silent"
     )
+
+
+def test_the_update_file_is_built_and_uploaded():
+    assert "desktop-file-utils zsync;" in job("build")
+    assert "dist/*.zsync" in job("build")
+    publish = job("publish")
+    upload = publish.index("Upload the AppImage update file")
+    assert publish.index("uses: softprops/action-gh-release") < upload
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs the step with a POSIX shell script stub")
+@pytest.mark.parametrize(("built", "uploaded"), [(True, True), (False, False)])
+def test_only_an_existing_update_file_is_uploaded(tmp_path, built, uploaded):
+    (tmp_path / "artifacts").mkdir()
+    if built:
+        (tmp_path / "artifacts" / "a.AppImage.zsync").write_bytes(b"z")
+    code, calls = run_with_gh(tmp_path, script("Upload the AppImage update file"), "")
+    assert code == 0
+    want = ["release upload v9.9.9 artifacts/a.AppImage.zsync --clobber"]
+    assert calls == (want if uploaded else [])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs the step with a POSIX shell script stub")
+@pytest.mark.parametrize(
+    ("info", "zsync", "ok"),
+    [
+        ("gh-releases-zsync|o|r", True, True),
+        ("gh-releases-zsync|o|r", False, False),
+        ("", False, True),
+    ],
+)
+def test_an_appimage_with_update_information_needs_its_zsync(tmp_path, info, zsync, ok):
+    step = script("Download every asset of the draft, check checksums and asset list")
+    check = step[step.index("missing=0") :]
+    loop = check[check.index("for image in") :]
+    image = tmp_path / "a.AppImage"
+    image.write_text(f"#!/bin/sh\necho '{info}'\n", encoding="utf-8")
+    if zsync:
+        (tmp_path / "a.AppImage.zsync").write_bytes(b"z")
+    code, _ = run_with_gh(tmp_path, "set -euo pipefail\nmissing=0\n" + loop, "")
+    assert (code == 0) == ok

@@ -1,6 +1,6 @@
 # The firmware cutoff path as the default: before, after and every worse case
 
-- **Checked:** 2027-01-01, OS v1.66, release build, `NS4_WAVE_TABLES` set. "Before" is `main` at `9aed13989`, "after" the same with the flip ([D9999](../decisions/D9999-synth-fw-cutoff-default.md)).
+- **Checked:** 2027-01-01, OS v1.66, release build, `NS4_WAVE_TABLES` set. "Before" is `main` at `9aed13989`, "after" the same with the flip ([D2160](../decisions/D2160-synth-fw-cutoff-default.md)).
 - **Sources (local, never committed):** factory backup v1.66, chip images and `lle_engine_run` (oracle renders of [synth-filter-gaps](synth-filter-gaps.md)). Data (numbers and program names only, D20, D128): [synth-fw-cutoff-default-bank.csv](data/synth-fw-cutoff-default-bank.csv), [synth-fw-cutoff-layers.csv](data/synth-fw-cutoff-layers.csv).
 - **Question:** what does the flip change, and is any program that moves away from the LLE a fault of the port?
 
@@ -62,7 +62,7 @@ Most of these count only because the program is already past the 3 dB level limi
 
 ## 5. Render hash and program sweep
 
-`render_hash` is unchanged: `4fc15593baf1524a37765b8feeb6af50f80e7ecffcb9cef7ba27249f4fcc24d7` before and after (the golden segments have no layer with a cutoff factor or a filter envelope).
+`render_hash` is unchanged: `4fc15593baf1524a37765b8feeb6af50f80e7ecffcb9cef7ba27249f4fcc24d7` before and after at `9aed13989`. After merging `main` at `39e616fd2` the flip renders `cf5f80e0d9c4561e14d5c4356413fad9e77b31438c639b5dec0b0f1e496b098e`, the value recorded there without it. The golden segments have no layer with a cutoff factor or a filter envelope.
 
 `program_sweep` over all 384 programs (notes 48, 55, 64, 72, default options), before and after ([synth-fw-cutoff-default-sweep.csv](data/synth-fw-cutoff-default-sweep.csv)):
 

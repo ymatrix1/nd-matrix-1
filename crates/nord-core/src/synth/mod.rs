@@ -632,7 +632,7 @@ pub struct SynthLayer {
     /// Default since D1314a (D490, `--legacy-synth-knob-words`): the static cutoff goes through the firmware word
     /// (`fw_knob_words.rs`) instead of the display-Hz strip inverse. Needs the strip chain.
     pub knob_words: bool,
-    /// Default since D9999 (`--legacy-synth-fw-cutoff`): the whole firmware cutoff path of the
+    /// Default since D2160 (`--legacy-synth-fw-cutoff`): the whole firmware cutoff path of the
     /// strip chain: knob word corner, envelope and LFO in semitones, and **no** fitted row, type
     /// or SUPER LP24 factor.
     pub fw_cutoff: bool,

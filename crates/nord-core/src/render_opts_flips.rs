@@ -55,7 +55,7 @@ const FLIPS: [Flip; 20] = [
         name: "synth-stage3",
         field: |o| &mut o.synth_stage3,
     },
-    // D9999: the firmware cutoff path.
+    // D2160: the firmware cutoff path.
     Flip {
         name: "synth-fw-cutoff",
         field: |o| &mut o.synth_fw_cutoff,

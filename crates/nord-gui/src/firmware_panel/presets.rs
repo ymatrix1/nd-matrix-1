@@ -43,6 +43,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.pipe_vibrato = src.pipe_vibrato;
             dst.organ_key_click = src.organ_key_click;
             dst.b3_weight_step = src.b3_weight_step;
+            dst.pipe_key_click = src.pipe_key_click;
             dst.vox_key_queue = src.vox_key_queue;
             dst.b3_wheel_law = src.b3_wheel_law;
             dst.b3_key_weights = src.b3_key_weights;
@@ -61,6 +62,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.b3_percussion_gain = src.b3_percussion_gain;
             dst.b3_percussion_envelope = src.b3_percussion_envelope;
             dst.vox_vibrato_program = src.vox_vibrato_program;
+            dst.leslie_program_fields = src.leslie_program_fields;
             dst.rotary_drive = src.rotary_drive;
             dst.organ_level = src.organ_level;
             dst.leslie_firmware = src.leslie_firmware;
@@ -95,6 +97,8 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.piano_fx1 = src.piano_fx1;
             dst.piano_smp_ring = src.piano_smp_ring;
             dst.piano_layer_law = src.piano_layer_law;
+            dst.classic_pedal_noise = src.classic_pedal_noise;
+            dst.salamander_pedal_noise = src.salamander_pedal_noise;
         }
         Engine::Synth => {
             dst.synth_chain = src.synth_chain;
