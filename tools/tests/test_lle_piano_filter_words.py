@@ -31,7 +31,8 @@ def test_a_block_is_judged_against_its_row_and_byte() -> None:
 def test_probe_lines_are_read_by_address() -> None:
     line = "probe smp:0xb2073+5: peak 1, first non-zero tick 0, last [3f800000 00000000]"
     assert words.probe_words("x\n" + line) == {0xB2073: [0x3F800000, 0]}
-    assert words.probes(1)[:2] == ["smp:0xb211b:5", "smp:0xb2122:5"]
+    assert words.probes(0)[0] == "smp:0xb2073:5"
+    assert words.probes(1)[:2] == ["smp:0xb21c3:5", "smp:0xb21ca:5"]
 
 
 def test_the_rom_rows_are_read_from_the_table_address() -> None:

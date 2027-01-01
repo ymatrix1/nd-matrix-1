@@ -3,7 +3,7 @@
 (`ns4-pflt`).
 
 For each program of a `lle_full_census.py` work directory with a piano, the LLE plays its note and
-the sample DSP's coefficient block of each piano layer is read (`0xB2073 + 0xA8 * layer`: section 0
+the sample DSP's coefficient block of each piano layer is read (`LAYER_BLOCK`: section 0
 then sections 1..11, 7 words apart, 5 coefficients each). Section 0 is compared with the
 de-emphasis row of the file's header byte `0xB5`, sections 1..11 with the ROM rows of the OS image,
 and the row's number with the mode the core picks from the file class and the stored `kEq`.
@@ -33,6 +33,10 @@ from pathlib import Path
 import lle_full_census as census
 
 BLOCK, LAYER_STEP, SECTION, SECTIONS = 0xB2073, 0xA8, 7, 12
+#: Coefficient block of piano layer A and B. VERIFIED (run): the ARM plays layer B on its third
+#: piano core (`sound_bind::PianoLayer`), and that core's words land in block 2; block 1 stays flat
+#: (`piano-filter-gap.md` s2).
+LAYER_BLOCK = (0, 2)
 ROW_TABLE, ROW_WORDS, MODES = 0x2AE850, 55, 27
 CLAV_MODES = (0x0, 0x1, 0x4, 0x5, 0x8, 0x9, 0xC, 0xF)
 #: Header byte `0xB5` of a `.npno` to the five words of section 0 (`piano-deemphasis.md`).
@@ -63,8 +67,13 @@ def rom_rows(code: bytes) -> list[tuple[int, ...]]:
     ]
 
 
+def block_of(layer: int) -> int:
+    """Address of the coefficient block of piano layer `layer` (0 = A, 1 = B)."""
+    return BLOCK + LAYER_STEP * LAYER_BLOCK[layer]
+
+
 def probes(layer: int) -> list[str]:
-    at = BLOCK + LAYER_STEP * layer
+    at = block_of(layer)
     return [f"smp:{at + SECTION * k:#x}:5" for k in range(SECTIONS)]
 
 
@@ -124,7 +133,7 @@ def run_program(row: dict, ns: argparse.Namespace, rows: list[tuple[int, ...]]) 
     out = []
     for layer, npno, raw in layers:
         head = Path(npno).read_bytes()[: ROW_AT + 1]
-        start = BLOCK + LAYER_STEP * layer
+        start = block_of(layer)
         words = [w for k in range(SECTIONS) for w in found.get(start + SECTION * k, [])]
         base = {"slug": row["slug"], "layer": "AB"[layer]}
         if run.returncode != 0 or len(words) != 5 * SECTIONS:
