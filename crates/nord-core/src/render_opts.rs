@@ -451,6 +451,9 @@ pub struct FirmwareOptions {
     /// weights in one sample and plays no noise burst (opt-in, D1979; not part of
     /// `--firmware-all`).
     pub b3_weight_step: bool,
+    /// `--pipe-key-click on|off`, default on: off drops the synthetic noise burst of Pipe layers
+    /// that play the firmware bank (`organ/keyclick.rs`).
+    pub pipe_key_click: Option<bool>,
     /// `--b3-wheel-law on|off` (`None` = off): the firmware tonewheel leakage and Click Level curve
     /// on the `B3Wheels` drawbar weights (`organ/b3_wheel_law.rs`, D500; needs `NS4_WAVE_TABLES`).
     /// [`Self::from_args`] turns it on when that variable names a readable file (D1152).
@@ -1125,6 +1128,7 @@ impl Default for FirmwareOptions {
             b3_tail: None,
             organ_key_click: None,
             b3_weight_step: false,
+            pipe_key_click: None,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1360,6 +1364,7 @@ impl FirmwareOptions {
             b3_percussion_soft_dry: false,
             b3_top_fold: false,
             leslie_rotor_period: false,
+            pipe_key_click: None,
             synth_arp_step_law: false,
             synth_arp_late_key: false,
             synth_arp_accent_law: false,
@@ -1473,6 +1478,7 @@ impl FirmwareOptions {
             b3_tail: None,
             organ_key_click: None,
             b3_weight_step: false,
+            pipe_key_click: None,
             b3_wheel_law: None,
             b3_key_weights: None,
             b3_percussion_weights: None,
@@ -1711,6 +1717,9 @@ impl FirmwareOptions {
         }
         if let Some(v) = value("--vox-key-queue") {
             o.vox_key_queue = Some(parse_on_off("--vox-key-queue", v)?);
+        }
+        if let Some(v) = value("--pipe-key-click") {
+            o.pipe_key_click = Some(parse_on_off("--pipe-key-click", v)?);
         }
         if let Some(v) = value("--leslie-program-fields") {
             o.leslie_program_fields = Some(parse_on_off("--leslie-program-fields", v)?);
@@ -2643,6 +2652,7 @@ impl FirmwareOptions {
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         crate::render_opts_organ_click::apply_b3_weight_step(engine, self.b3_weight_step);
+        crate::render_opts_organ_click::apply_pipe_key_click(engine, self.pipe_key_click);
         apply_b3_bass_processor(engine, self.b3_bass_processor);
         apply_b3_percussion_gain(engine, self.b3_percussion_gain);
         apply_b3_percussion_envelope(engine, self.b3_percussion_envelope);
@@ -2875,6 +2885,10 @@ impl FirmwareOptions {
         apply_b3_top_fold(engine, self.b3_top_fold);
         apply_leslie_rotor_period(engine, self.leslie_rotor_period);
         crate::render_opts_organ_click::apply_b3_weight_step(engine, self.b3_weight_step);
+        crate::render_opts_organ_click::apply_pipe_key_click(
+            engine,
+            Some(self.pipe_key_click.unwrap_or(true)),
+        );
         apply_b3_processor_fast(engine, self.b3_processor_fast);
         apply_b3_voice_alloc(engine, Some(self.b3_voice_alloc.unwrap_or(false)));
         apply_b3_scanner(engine, Some(self.b3_scanner.unwrap_or(false)));
@@ -3457,6 +3471,9 @@ impl FirmwareOptions {
         }
         if self.b3_weight_step {
             parts.push("b3-weight-step".into());
+        }
+        if let Some(b) = self.pipe_key_click {
+            parts.push(format!("pipe-key-click={}", if b { "on" } else { "off" }));
         }
         if self.piano_fx1_front {
             parts.push("piano-fx1-front".into());
