@@ -29,4 +29,3 @@ Left: the default decision. It needs the D22 hardware clips.
 
 ## 2027-01-01
 Remeasured on `main` over the 14 programs the two switches change ([synth-osc-env-attack](../docs/research/synth-osc-env-attack.md) s5). Both stay opt-in: `FM Harpies` colour gets 1.3 dB worse (not explained, FM layer), `Hybrid Strings 2` level 1.2 dB further, the `Leaky Stabs II` guard clip was not run.
-
