@@ -10,10 +10,11 @@
 /// VERIFIED (`tools/verify_core_synth_w18_provenance.py`, against
 /// `docs/research/data/synth-p-words.csv`, base `a = 0, b = 0`): all 5 SUPER types (`22..=26`)
 /// write exactly 16 unison ratio words `P[-32..-17]` (8 per lane, matching
-/// `p_stage_words::WORD_VOICES * 2`), symmetric with no centre voice, and equal lane weights
-/// `P[-16..-9] = 1/sqrt(2)` (max err `1.21e-8`). Also observed in hardware audio: 16 equal peaks at
-/// harmonics 3 and 5 of a G4 at Detune 10.0 (spacing 12.5 cents, outer voices -93.7 / +93.8 cents);
-/// 16 peaks at Detune 6.0 (3.7 cents apart).
+/// `p_stage_words::WORD_VOICES * 2`), spaced `10.0` cents apart and symmetric about 0 cents with
+/// no centre voice (each within `0.0036` cents), and equal lane weights
+/// `P[-16..-9] = 1/sqrt(2)` (max err `1.21e-8`). Not covered by that check, observed in hardware
+/// audio: 16 equal peaks at harmonics 3 and 5 of a G4 at Detune 10.0 (spacing 12.5 cents, outer
+/// voices -93.7 / +93.8 cents); 16 peaks at Detune 6.0 (3.7 cents apart).
 pub const SUPERSAW_VOICES: usize = 16;
 
 /// Outer-voice offset in cents against the Detune knob `0..10` (`d`, `outer`).

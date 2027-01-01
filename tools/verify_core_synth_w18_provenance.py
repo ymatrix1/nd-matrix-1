@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Verify Wave 18 provenance tags for `crates/nord-core/src/synth/`.
 
-Covers the 7 Wave 18 target files without duplicating Rust constants:
+Covers the 7 Wave 18 target files, reading the checked constants from the Rust sources:
 1. `synth/measured.rs`: parses `SUPERSAW_VOICES` and `SUPERSAW_OUTER_CENTS`, checks
    `SUPERSAW_VOICES` against the 5 SUPER types (`22..=26`, `a=0, b=0`) in
    `docs/research/data/synth-p-words.csv` (`P[-32..-17]` ratio count, equal weights
-   `P[-16..-9] = 1/sqrt(2)`, symmetry, no centre voice) and `p_stage_words::WORD_VOICES * 2`.
-   Reports the `SUPERSAW_OUTER_CENTS` divergence vs base `-75..+75` cents (D2026).
+   `P[-16..-9] = 1/sqrt(2)`) and `p_stage_words::WORD_VOICES * 2`. The type range, the cent
+   spacing, the spacing/symmetry bound and the weight error come from the doc comment of
+   `SUPERSAW_VOICES`; the outer span and the difference to `SUPERSAW_OUTER_CENTS(10.0)` from the
+   divergence note of `SUPERSAW_OUTER_CENTS` (D2026).
 2. `synth/p_table.rs`: parses `SAW`, `PULSE`, `NOISE` rows and checks `P[16]` words and
    the `NOISE.gain == SAW.gain` and `PULSE` type 3 square ratios (reporting types 4/5).
 3. `synth/p_words.rs`: parses `GAIN_PER_P16`, `ORACLE_SUPER_ROW`, and `ROWS`; verifies
@@ -21,6 +23,10 @@ Covers the 7 Wave 18 target files without duplicating Rust constants:
 
 Also prints a brief audit status for `synth/filter_gain.rs` and `synth/p_block.rs` (covered
 by `tools/verify_spin_filter_gain.py` and `tools/verify_synth_pblock_strip.py`).
+
+The `bank0_CODE.bin` check takes `--bank0`, `NS4_BANK0_CODE`, `NS4_ARM_CODE_166`, `NS4_ARM_CODE` or
+`target/fw_unpacked/bank0_CODE.bin`. Without the file it is skipped, and under
+`NS4_REQUIRE_IMAGES=1` the run fails.
 
 No firmware bytes or disassembly are stored in this script (D20/D128).
 """
@@ -56,10 +62,8 @@ P_WORDS_CSV = DATA_DIR / "synth-p-words.csv"
 TYPES_CSV = DATA_DIR / "synth-wave-types.csv"
 ORACLE_CSV = DATA_DIR / "synth-osc-gain-oracle.csv"
 
-DEFAULT_BANK0_PATHS = (
-    ROOT / "target/fw_unpacked/bank0_CODE.bin",
-    Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin"),
-)
+DEFAULT_BANK0 = ROOT / "target/fw_unpacked/bank0_CODE.bin"
+BANK0_ENV = ("NS4_BANK0_CODE", "NS4_ARM_CODE_166", "NS4_ARM_CODE")
 
 ORG_IMAGE_INDEX = 2
 ORG_CORE_INDEX = 1
@@ -86,6 +90,17 @@ def _parse_outer_cents(src: str) -> list[tuple[float, float]]:
     if not m:
         raise ValueError("SUPERSAW_OUTER_CENTS not found")
     return [(float(d), float(c)) for d, c in re.findall(r"\(([0-9.]+),\s*([0-9.]+)\)", m.group(1))]
+
+
+def _doc_text(src: str) -> str:
+    return re.sub(r"\n[ \t]*//[/!] ?", " ", src)
+
+
+def _cited(doc: str, pattern: str, what: str) -> tuple[str, ...]:
+    m = re.search(pattern, doc)
+    if not m:
+        raise ValueError(f"measured.rs doc comment no longer cites {what}")
+    return m.groups()
 
 
 def _parse_p_table_rows(src: str) -> dict[str, tuple[float, float, float]]:
@@ -175,13 +190,37 @@ def check_measured_supersaw(
         errors.append("no SUPER types with P[-17] found in synth-p-words.csv")
         return errors, notes
 
+    doc = _doc_text(measured_src)
+    count, first, last = _cited(
+        doc, r"all (\d+) SUPER types \(`(\d+)\.\.=(\d+)`\)", "the SUPER type range"
+    )
+    (spacing_s,) = _cited(doc, r"spaced `([0-9.]+)` cents apart", "the cent spacing")
+    (bound_s,) = _cited(doc, r"each within `([0-9.]+)` cents", "the spacing/symmetry bound")
+    (w_err_s,) = _cited(doc, r"1/sqrt\(2\)` \(max err `([0-9.e\-]+)`\)", "the weight error")
+    note_spacing, note_err, note_lo, note_hi, note_diff, note_audio = _cited(
+        doc,
+        r"uniformly at ([0-9.]+) cents \(max spacing err `([0-9.]+)` cents\) over "
+        r"`(-[0-9.]+) \.\. \+([0-9.]+)` cents \(`\+([0-9.]+)` cents narrower per side than the "
+        r"Detune 10\.0 audio reading `([0-9.]+)` cents",
+        "the firmware divergence figures",
+    )
+    want_types = list(range(int(first), int(last) + 1))
+    if super_types != want_types or len(want_types) != int(count):
+        errors.append(f"SUPER types in the CSV {super_types} != cited {want_types} ({count})")
+
+    # The cited figures are rounded to 3 significant digits.
+    slack = 1.005
+    spacing = float(spacing_s)
+    bound = float(bound_s)
     max_w_err = 0.0
     max_spacing_err = 0.0
+    max_sym_err = 0.0
     fw_outer = 0.0
     for t in super_types:
         blk = base_words[t]
-        ratio_idxs = [i for i in range(-32, -16) if i in blk]
-        if len(ratio_idxs) != voices:
+        lanes = [[i for i in range(lo, lo + 8) if i in blk] for lo in (-32, -24)]
+        ratio_idxs = lanes[0] + lanes[1]
+        if len(ratio_idxs) != voices or any(len(lane) != word_voices for lane in lanes):
             errors.append(
                 f"SUPER type {t} has {len(ratio_idxs)} ratio words in P[-32..-17], "
                 f"SUPERSAW_VOICES={voices}"
@@ -191,24 +230,48 @@ def check_measured_supersaw(
         if len(weights) != 8:
             errors.append(f"SUPER type {t} has {len(weights)} weight words in P[-16..-9], want 8")
         else:
-            max_w_err = max(max_w_err, *(abs(w - math.sqrt(0.5)) for w in weights))
-            if max_w_err > 1e-6:
-                errors.append(f"SUPER type {t} weights deviate from 1/sqrt(2) by {max_w_err:.2e}")
+            w_err = max(abs(w - math.sqrt(0.5)) for w in weights)
+            max_w_err = max(max_w_err, w_err)
+            if w_err > float(w_err_s) * slack:
+                errors.append(f"SUPER type {t} weights deviate from 1/sqrt(2) by {w_err:.2e}")
         cents = sorted(1200.0 * math.log2(_word_to_f32(blk[i])) for i in ratio_idxs)
-        diffs = [cents[i + 1] - cents[i] for i in range(len(cents) - 1)]
-        max_spacing_err = max(max_spacing_err, *(abs(d - 10.0) for d in diffs))
+        sp_err = max(abs(b - a - spacing) for a, b in zip(cents, cents[1:]))
+        sym_err = max(abs(a + b) for a, b in zip(cents, reversed(cents)))
+        max_spacing_err = max(max_spacing_err, sp_err)
+        max_sym_err = max(max_sym_err, sym_err)
         fw_outer = max(abs(cents[0]), abs(cents[-1]))
+        if sp_err > bound * slack:
+            errors.append(f"SUPER type {t} spacing differs from {spacing}c by {sp_err:.4f}c")
+        if sym_err > bound * slack:
+            errors.append(f"SUPER type {t} is not symmetric about 0c (err {sym_err:.4f}c)")
         if any(abs(c) < 0.5 for c in cents):
             errors.append(f"SUPER type {t} unexpectedly contains a centre voice near 0 cents")
-
-    if outer_pts:
-        meas_d10 = dict(outer_pts).get(10.0)
-        if meas_d10 is not None:
-            notes.append(
-                f"SUPERSAW_OUTER_CENTS(10.0)={meas_d10:.2f}c vs base P[-32..-17] "
-                f"+-{fw_outer:.2f}c (diff {meas_d10 - fw_outer:+.2f}c; "
-                f"max_w_err={max_w_err:.2e}, max_spacing_err={max_spacing_err:.4f}c)"
+        if (
+            abs(cents[0] - float(note_lo)) > float(note_err) * slack
+            or abs(cents[-1] - float(note_hi)) > float(note_err) * slack
+        ):
+            errors.append(
+                f"SUPER type {t} spans {cents[0]:.4f}..{cents[-1]:.4f}c, "
+                f"cited {note_lo}..+{note_hi}c"
             )
+
+    if float(note_spacing) != spacing or max_spacing_err > float(note_err) * slack:
+        errors.append(
+            f"divergence note cites {note_spacing}c spacing (err {note_err}c), "
+            f"found {max_spacing_err:.4f}c error against {spacing}c"
+        )
+    meas_d10 = dict(outer_pts).get(10.0)
+    if meas_d10 != float(note_audio) or abs(meas_d10 - float(note_hi) - float(note_diff)) > 1e-9:
+        errors.append(
+            f"divergence note cites {note_audio}c and +{note_diff}c, "
+            f"SUPERSAW_OUTER_CENTS(10.0)={meas_d10}"
+        )
+    else:
+        notes.append(
+            f"SUPERSAW_OUTER_CENTS(10.0)={meas_d10:.2f}c vs base P[-32..-17] "
+            f"+-{fw_outer:.2f}c (diff {meas_d10 - fw_outer:+.2f}c; max_w_err={max_w_err:.2e}, "
+            f"max_spacing_err={max_spacing_err:.4f}c, max_sym_err={max_sym_err:.4f}c)"
+        )
     return errors, notes
 
 
@@ -350,12 +413,12 @@ def check_bank0_clip_limit(bank0_path: Path, fw_filter_src: str) -> tuple[bool, 
 def _resolve_bank0(explicit: Path | None) -> tuple[Path | None, bool]:
     if explicit is not None:
         return explicit, True
-    env = os.environ.get("NS4_BANK0_CODE")
-    if env:
-        return Path(env), True
-    for candidate in DEFAULT_BANK0_PATHS:
-        if candidate.is_file():
-            return candidate, False
+    for name in BANK0_ENV:
+        env = os.environ.get(name, "").strip()
+        if env:
+            return Path(env), True
+    if DEFAULT_BANK0.is_file():
+        return DEFAULT_BANK0, False
     return None, False
 
 
@@ -420,7 +483,7 @@ def verify_all(
     if bank0_path is not None:
         if not bank0_path.is_file():
             if bank0_required:
-                errors.append(f"missing explicit --bank0 path: {bank0_path}")
+                errors.append(f"missing bank0_CODE.bin: {bank0_path}")
             else:
                 notes.append(f"SKIP bank0_CODE.bin check (not found: {bank0_path})")
         else:
@@ -430,7 +493,7 @@ def verify_all(
             else:
                 notes.append(f"bank0 FW_CLIP_LIMIT OK: {detail}")
     else:
-        notes.append("SKIP bank0_CODE.bin check (default paths absent)")
+        notes.append(f"SKIP bank0_CODE.bin check (not found: {DEFAULT_BANK0})")
 
     return errors, notes
 
@@ -446,6 +509,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     bank0_path, bank0_required = _resolve_bank0(args.bank0)
+    if os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1":
+        bank0_path, bank0_required = bank0_path or DEFAULT_BANK0, True
     errors, notes = verify_all(bank0_path=bank0_path, bank0_required=bank0_required)
 
     print(f"verify_core_synth_w18_provenance: {len(errors)} error(s), {len(notes)} note(s)")
