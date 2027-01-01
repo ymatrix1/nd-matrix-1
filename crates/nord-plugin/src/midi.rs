@@ -41,8 +41,9 @@ pub fn route_plugin_event(
     match mode {
         MidiRoutingMode::OmniSplit => {
             // OmniSplit: translate NoteEvent into CoreMidiEvent and feed engine.handle_midi
-            if let Some(core_event) = to_core_midi_event(&event) {
-                engine.handle_midi(omni(engine, core_event));
+            if let (Some(core_event), Some(source)) = (to_core_midi_event(&event), event.channel())
+            {
+                engine.handle_merged_midi(omni(engine, core_event), source);
             }
             if let NoteEvent::Choke { note, .. } = event {
                 engine.piano_a.damp_top_key(note);
@@ -492,25 +493,31 @@ mod tests {
         }
     }
 
-    /// OmniSplit merges the channels nothing listens to into one keyboard (D2143): the same key
-    /// from two of them is one held key, and the first release ends it.
+    /// OmniSplit merges the channels nothing listens to into one keyboard: the same key from two
+    /// of them stays down until both release it, and one channel that lost a Note Off is still
+    /// cleared by its next strike (D2143).
     #[test]
-    fn omni_split_holds_one_key_for_merged_channels() {
+    fn omni_split_holds_a_merged_key_until_every_channel_releases_it() {
         let params = Stage4Params::default();
         let mut engine = Stage4Engine::new(48_000.0);
         let mut send = |event| {
             route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, event);
             engine.telemetry().held_notes[60 >> 5] & (1 << (60 & 31)) != 0
         };
-        assert!(send(note_on(3)));
-        assert!(send(note_on(4)));
-        assert!(!send(NoteEvent::NoteOff {
+        let off = |channel| NoteEvent::NoteOff {
             timing: 0,
             voice_id: None,
-            channel: 3,
+            channel,
             note: 60,
             velocity: 0.0,
-        }));
+        };
+        assert!(send(note_on(3)));
+        assert!(send(note_on(4)));
+        assert!(send(off(3)), "channel 4 still holds it");
+        assert!(!send(off(4)));
+        assert!(send(note_on(3)));
+        assert!(send(note_on(3)), "lost Note Off, struck again");
+        assert!(!send(off(3)));
     }
 
     fn note(channel: u8) -> CoreMidiEvent {

@@ -99,3 +99,83 @@ fn the_sustain_pedal_still_takes_the_release() {
     control(&mut e, cc::SUSTAIN_PEDAL, 0);
     assert_eq!(down(&e, 60), [false; 3]);
 }
+
+/// A Note On or Off on the Global channel that arrived on MIDI channel `source` (a host merge).
+fn from(e: &mut Stage4Engine, source: u8, velocity: u8) {
+    let event = if velocity > 0 {
+        MidiEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity,
+        }
+    } else {
+        MidiEvent::NoteOff {
+            channel: 0,
+            note: 60,
+            velocity,
+        }
+    };
+    e.handle_merged_midi(event, source);
+}
+
+#[test]
+fn a_key_of_two_merged_channels_lasts_until_both_release_it() {
+    for (first, second) in [(3, 4), (4, 3)] {
+        let mut e = engine();
+        from(&mut e, 3, 90);
+        from(&mut e, 4, 90);
+        from(&mut e, first, 0);
+        assert_eq!(down(&e, 60), [true; 3]);
+        from(&mut e, first, 0); // a second release of the same channel changes nothing
+        from(&mut e, 9, 0); // nor does one of a channel that never pressed
+        assert_eq!(down(&e, 60), [true; 3]);
+        from(&mut e, second, 0);
+        assert_eq!(down(&e, 60), [false; 3]);
+    }
+}
+
+#[test]
+fn a_merged_channel_that_lost_a_note_off_is_cleared_by_its_next_strike() {
+    let mut e = engine();
+    from(&mut e, 3, 90);
+    from(&mut e, 3, 90);
+    from(&mut e, 3, 0);
+    assert_eq!(down(&e, 60), [false; 3]);
+}
+
+#[test]
+fn all_notes_off_ends_a_merged_hold_and_leaves_no_source_behind() {
+    for controller in [cc::ALL_NOTES_OFF, cc::ALL_SOUND_OFF] {
+        let mut e = engine();
+        from(&mut e, 3, 90);
+        from(&mut e, 4, 90);
+        control(&mut e, controller, 0);
+        assert_eq!(e.note_recipients_for_test(0, 60), 0);
+        from(&mut e, 4, 90);
+        from(&mut e, 4, 0);
+        assert_eq!(e.note_recipients_for_test(0, 60), 0);
+    }
+}
+
+#[test]
+fn panic_leaves_no_source_behind() {
+    let mut e = engine();
+    from(&mut e, 3, 90);
+    e.panic();
+    from(&mut e, 4, 90);
+    from(&mut e, 4, 0);
+    assert_eq!(down(&e, 60), [false; 3]);
+}
+
+/// The host channel gets its own route while a key is held, so its Note Off is no longer moved.
+#[test]
+fn a_release_that_is_no_longer_merged_still_ends_the_merged_hold() {
+    let mut e = engine();
+    from(&mut e, 3, 90);
+    e.handle_midi(MidiEvent::NoteOff {
+        channel: 3,
+        note: 60,
+        velocity: 0,
+    });
+    assert_eq!(down(&e, 60), [false; 3]);
+}
