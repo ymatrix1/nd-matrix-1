@@ -4,7 +4,7 @@
 //! key-down is a burst of weight words with no noise generator (`docs/research/organ-bleed-click.md`),
 //! so only a recording of the instrument can set this burst.
 
-use super::{OrganLayer, OrganModel};
+use super::{OrganLayer, OrganModel, ToneWheelSource};
 use std::f32::consts::TAU;
 
 impl OrganLayer {
@@ -12,7 +12,16 @@ impl OrganLayer {
     /// stage makes the firmware's own key transient and the firmware has no noise source
     /// (D1619).
     pub(super) fn synthetic_click_on(&self) -> bool {
-        self.key_click_enabled && !self.b3_fw_active()
+        self.key_click_enabled && !self.b3_fw_active() && !self.pipe_bank_click_off()
+    }
+
+    /// `true` on a Pipe layer that plays the firmware bank with the burst switched off: the ARM
+    /// sends weight words for a key and sets up no noise source
+    /// (`docs/research/pipe-key-click.md`).
+    fn pipe_bank_click_off(&self) -> bool {
+        !self.pipe_synthetic_click
+            && matches!(self.model, OrganModel::Pipe1 | OrganModel::Pipe2)
+            && self.effective_tone_source() == ToneWheelSource::Firmware
     }
 
     /// Synthesizes palladium contact-bounce key-click impulses through a resonant bandpass filter.
@@ -124,5 +133,20 @@ mod tests {
             .map(|_| o.process_key_click(1.0 / 48_000.0).abs())
             .sum();
         assert!(y > 0.0);
+    }
+
+    #[test]
+    fn the_pipe_burst_drops_only_on_a_pipe_bank_layer_with_the_switch() {
+        let mut o = OrganLayer::new(48_000.0);
+        o.model = OrganModel::Pipe2;
+        o.tonewheel_source = ToneWheelSource::Firmware;
+        assert!(o.synthetic_click_on(), "the default keeps it");
+        o.pipe_synthetic_click = false;
+        assert!(!o.synthetic_click_on());
+        o.tonewheel_source = ToneWheelSource::Legacy;
+        assert!(o.synthetic_click_on(), "the float model keeps it");
+        o.tonewheel_source = ToneWheelSource::Firmware;
+        o.model = OrganModel::B3;
+        assert!(o.synthetic_click_on(), "other models keep it");
     }
 }

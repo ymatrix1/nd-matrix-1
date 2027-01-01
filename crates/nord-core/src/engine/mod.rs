@@ -131,6 +131,8 @@ mod tests_program_transpose;
 #[cfg(test)]
 mod tests_pump_load;
 #[cfg(test)]
+mod tests_repeated_note_on;
+#[cfg(test)]
 mod tests_ring_mod_rate;
 #[cfg(test)]
 mod tests_routing;
@@ -281,7 +283,7 @@ pub struct Stage4Engine {
     pub output_routing: OutputRouting,
     /// Sound menu Organ Keyboard Trigger Point.
     pub organ_trigger: OrganTrigger,
-    note_hold_counts: Box<[[[u8; 7]; 128]; 16]>,
+    keys_held: Box<[[[bool; 7]; 128]; 16]>,
     /// Per-program transpose in semitones (`-6..=6`, manual p.40).
     transpose: i8,
     /// Transpose stored in the loaded program (0 when its enable is off); applied only when
@@ -500,7 +502,7 @@ impl Stage4Engine {
             extern_menu: ExternMenu::default(),
             output_routing: OutputRouting::default(),
             organ_trigger: OrganTrigger::default(),
-            note_hold_counts: Box::new([[[0; 7]; 128]; 16]),
+            keys_held: Box::new([[[false; 7]; 128]; 16]),
             transpose: 0,
             stored_transpose: 0,
             firmware_program_transpose: true,

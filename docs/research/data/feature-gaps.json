@@ -13,7 +13,7 @@
   },
   "synth": {
    "programs_using": 289,
-   "with_gap": 289,
+   "with_gap": 242,
    "with_unmodelled": 133
   },
   "fx": {
@@ -22,7 +22,7 @@
    "with_unmodelled": 45
   }
  },
- "with_gap": 384,
+ "with_gap": 381,
  "with_unmodelled": 165,
  "rules": [
   {
@@ -51,9 +51,9 @@
    "status": "assumed",
    "programs": 240,
    "uses": 258,
-   "label": "Pedal Noise: modelled noise, by ear (heard on pedal edges)",
+   "label": "Pedal Noise: fitted to videos of a Stage 4 (heard on pedal edges)",
    "optin": "salamander_pedal_noise",
-   "ref": "docs/decisions/D1726a"
+   "ref": "docs/decisions/D1763"
   },
   {
    "key": "synth.filter.cutoff",
@@ -104,16 +104,6 @@
    "label": "Delay line (every delay): engine storage and level",
    "optin": "delay_line",
    "ref": "fx/delay.rs"
-  },
-  {
-   "key": "synth.envelope.attack",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 141,
-   "uses": 253,
-   "label": "Amp envelope on a sample or FM layer: not compared with the full machine",
-   "optin": "",
-   "ref": "docs/research/synth-amp-env-lle.md"
   },
   {
    "key": "fx.piano_fx1_place",

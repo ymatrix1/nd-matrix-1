@@ -58,9 +58,7 @@ impl Stage4Engine {
     }
 
     fn any_key_counted(&self) -> bool {
-        self.note_hold_counts
-            .iter()
-            .any(|c| c.iter().any(|n| n.iter().any(|&held| held > 0)))
+        self.keys_held.as_flattened().as_flattened().contains(&true)
     }
 
     /// The position as the ARM reads it, the word `>> 8`. Every chain steps the same one

@@ -138,12 +138,6 @@ SYNTH_RULES = (
         "synth_fw_env_law, synth_fw_cutoff",
     ),
     _rule(
-        "synth.envelope.attack", A,
-        "Amp envelope on a sample or FM layer: not compared with the full machine",
-        "docs/research/synth-amp-env-lle.md",
-        lambda s: mode(s, "Sample", "Fm"),
-    ),
-    _rule(
         "synth.osc_env.pitch_sample", N, "Osc envelope to pitch on a sample layer: no effect",
         "synth/render.rs",
         lambda s: s["osc_env_amount"] != 0 and s["osc_env_to_pitch"] and mode(s, "Sample"),

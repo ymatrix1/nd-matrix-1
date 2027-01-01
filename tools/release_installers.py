@@ -48,6 +48,12 @@ APP_BUNDLE_ID = "org.ndmatrix.nd-matrix-1"
 APP_URL = "https://github.com/ymatrix1/nd-matrix-1"
 APP_PUBLISHER = "ND Matrix 1 Contributors"
 
+# AppImage update information (AppImageSpec): where AppImage update tools find the next version.
+# "latest" is GitHub's latest release, which never is a draft or a pre-release.
+APPIMAGE_UPDATE_INFO = (
+    "gh-releases-zsync|ymatrix1|nd-matrix-1|latest|nd-matrix-1-*-x86_64.AppImage.zsync"
+)
+
 DESKTOP_ENTRY = """[Desktop Entry]
 Type=Application
 Name=ND Matrix 1
@@ -633,9 +639,26 @@ def build_linux_appimage(
         label, out_dir, work_dir, root, target_dir, lib_dirs, doc_root
     )
     merged_env = {**os.environ, "ARCH": "x86_64", "APPIMAGE_EXTRACT_AND_RUN": "1"}
-    cmd = [appimagetool, "--runtime-file", str(runtime_file), str(appdir), str(appimage_path)]
-    subprocess.run(cmd, env=merged_env, check=True)
+    zsync_path = appimage_path.with_name(appimage_path.name + ".zsync")
+    zsync_path.unlink(missing_ok=True)
+    # appimagetool writes the .zsync into its working directory, so it runs in the output one.
+    if os.path.dirname(appimagetool):
+        appimagetool = str(Path(appimagetool).resolve())
+    cmd = [
+        appimagetool,
+        "--runtime-file",
+        str(runtime_file.resolve()),
+        "--updateinformation",
+        APPIMAGE_UPDATE_INFO,
+        str(appdir.resolve()),
+        str(appimage_path.resolve()),
+    ]
+    subprocess.run(cmd, env=merged_env, cwd=out_dir, check=True)
+    # Without `zsyncmake`, appimagetool only prints "skipping" and succeeds.
+    if not zsync_path.is_file():
+        raise FileNotFoundError(f"{zsync_path.name} was not written: is `zsyncmake` installed?")
     write_sha256(appimage_path)
+    write_sha256(zsync_path)
     return appimage_path
 
 

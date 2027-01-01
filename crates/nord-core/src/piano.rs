@@ -56,6 +56,7 @@ mod half_pedal;
 #[cfg(test)]
 mod interp_switch;
 mod key_up_level;
+mod key_up_rate;
 #[cfg(test)]
 mod keyup_unit_tests;
 #[cfg(test)]
@@ -768,8 +769,9 @@ struct PianoVoice {
     resonance: Option<resonance_voices::Resonance>,
     is_release_sample: bool,
     /// A release sample that plays the sound's key-up record at the firmware level and decay
-    /// (`firmware_key_up` on a sound with a level model and such a record).
-    record_key_up: bool,
+    /// (`firmware_key_up` on a sound with a level model and such a record): its decay per sample,
+    /// `0.0` on every other voice.
+    record_key_up: f32,
     note: u8,
     /// Key the stroke was chosen for: `note` plus the octave shift. Per-key file tables are
     /// read with it; `note` only matches the key-up.
@@ -956,12 +958,15 @@ pub struct PianoLayer {
     /// Coefficients of the voice meters at `sample_rate`, worked out once.
     meter_step: key_up_level::MeterStep,
     /// Key-up sample (note-off stroke) with the firmware level ratio and decay on the engine
-    /// envelope path (`piano/slew_voice.rs::key_up_decay_tau_s`, `docs/research/piano-release-voice.md`):
+    /// envelope path (`piano/key_up_rate.rs`, `docs/research/piano-release-voice.md`):
     /// amplitude `F15` (1.0, 0.922 at velocity 127) in the units of the note amplitude `level`,
     /// instead of `0.30 * level`, and time constant 0.2426 s instead of 1.15 s. No effect with
     /// `firmware_slew` (that path already plays the record). Default `true`: the level follows the
     /// note's meter as on the hardware (`key_up_level.rs`).
     pub firmware_key_up: bool,
+    /// The key-up voice decays by its stroke's own rate word (`piano/key_up_rate.rs`, opt-in,
+    /// `--firmware-piano-keyup-rate`).
+    pub firmware_key_up_rate: bool,
     /// The SMP's hold decay `F+7` on a held `.npno` voice of the firmware level law, before its
     /// loop region (inside it `F+6` replaces it). Default `true`: EMPIRICAL (SMP law
     /// read on the oracle, `tools/smp_slew_scn.py edges` only writes the scenario; envelope within
@@ -1138,6 +1143,7 @@ impl PianoLayer {
             meter_step: key_up_level::MeterStep::new(sample_rate),
             shaped_tables_tried: false,
             firmware_key_up: true,
+            firmware_key_up_rate: false,
             firmware_hold_decay: true,
             firmware_top_undamped: true,
             firmware_stream_edges: true,
@@ -1380,7 +1386,7 @@ impl PianoLayer {
             meter: Default::default(),
             resonance: None,
             is_release_sample: false,
-            record_key_up: false,
+            record_key_up: 0.0,
             note,
             sounding_key: effective_note,
             last_velocity: velocity,
@@ -1500,6 +1506,13 @@ impl PianoLayer {
             }
             None => rel_scale,
         };
+        let f17 = self.key_up_f17(
+            self.sound
+                .as_ref()
+                .and_then(|s| s.firmware_level.as_deref()),
+            rel_idx,
+            effective_note,
+        );
         let (rel_scale, rel_slew) = if slewed {
             (
                 1.0,
@@ -1508,6 +1521,7 @@ impl PianoLayer {
                         || slew_voice::release_sample_level(velocity),
                         |(_, level)| level,
                     ),
+                    f17,
                     self.sample_rate,
                 ),
             )
@@ -1531,7 +1545,9 @@ impl PianoLayer {
             meter: Default::default(),
             resonance: None,
             is_release_sample: true,
-            record_key_up: record_level.is_some(),
+            record_key_up: record_level.map_or(0.0, |_| {
+                key_up_rate::decay_per_sample(f17, self.sample_rate)
+            }),
             note,
             sounding_key: effective_note,
             last_velocity: velocity,
@@ -1620,23 +1636,39 @@ impl PianoLayer {
     /// Noise seed of the modelled pedal noise; the engine gives each layer its own.
     pub(crate) fn set_pedal_noise_seed(&mut self, seed: u32) {
         if seed != self.pedal_model.seed() {
-            self.pedal_model = pedal_noise::PedalNoise::new(self.sample_rate, seed);
+            self.pedal_model.reseed(seed);
         }
     }
 
     /// Opt-in pedal noise voicing fitted to the Salamander recordings (not firmware, not the
     /// default): `--salamander-pedal-noise`.
     pub fn set_salamander_pedal_noise(&mut self, on: bool) {
-        self.pedal_model.set_voicing(if on {
-            pedal_noise::Voicing::Salamander
-        } else {
-            pedal_noise::Voicing::Default
-        });
+        self.pedal_model
+            .switch_voicing(pedal_noise::Voicing::Salamander, on);
     }
 
     /// `true` when the Salamander voicing of the pedal noise is on.
     pub fn salamander_pedal_noise(&self) -> bool {
         self.pedal_model.voicing() == pedal_noise::Voicing::Salamander
+    }
+
+    /// Goes back to the classic pedal noise (D1424) instead of the default, which is fitted to
+    /// recordings of a Stage 4 (EMPIRICAL, D1763): `--classic-pedal-noise`. Replaces the
+    /// Salamander voicing.
+    pub fn set_classic_pedal_noise(&mut self, on: bool) {
+        self.pedal_model
+            .switch_voicing(pedal_noise::Voicing::Classic, on);
+    }
+
+    /// `true` when the classic pedal noise is on.
+    #[must_use]
+    pub fn classic_pedal_noise(&self) -> bool {
+        self.pedal_model.voicing() == pedal_noise::Voicing::Classic
+    }
+
+    /// Tells the modelled pedal noise whether this layer is in the playing scene.
+    pub(crate) fn set_pedal_noise_in_scene(&mut self, in_scene: bool) {
+        self.pedal_model.set_in_scene(in_scene);
     }
 
     /// Stops the modelled pedal noise at once (PANIC).
@@ -1914,7 +1946,6 @@ impl PianoLayer {
         let smp_gain_unit = self.smp_gain_unit();
         let meter = self.meter_step;
         let mut dec_release_sample: Option<f32> = None;
-        let mut dec_record_key_up: Option<f32> = None;
         let mut dec_soft: Option<f32> = None;
         let mut dec_hard: Option<f32> = None;
         let mut dec_sustain: Option<f32> = None;
@@ -2057,9 +2088,8 @@ impl PianoLayer {
                 continue;
             }
             if v.is_release_sample {
-                v.env *= if v.record_key_up {
-                    *dec_record_key_up
-                        .get_or_insert_with(|| (-inv_fs / slew_voice::key_up_decay_tau_s()).exp())
+                v.env *= if v.record_key_up > 0.0 {
+                    v.record_key_up
                 } else {
                     *dec_release_sample.get_or_insert_with(|| (-inv_fs / 1.15).exp())
                 };

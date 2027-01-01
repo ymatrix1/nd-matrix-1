@@ -157,6 +157,8 @@ The plugin's `MultitimbralPerLayer` route plays notes on channels 1 to 7 by call
 
 `ASSUMED` (MIDI 1.0 channel mode messages): no hardware or firmware run.
 
+A Note On (velocity above 0) for a key the channel already holds on any layer is dropped: no retrigger and no new velocity, and the next Note Off releases the key. This covers a lost Note Off (`engine/midi_dispatch.rs`). `VERIFIED` (ARM run, [repeated-note-on](../research/repeated-note-on.md)): the firmware drops it before the organ, piano and synth layers. Holds are one flag per channel, key and layer, not a count. The plugin's `OmniSplit` mode (its default) moves every channel that no layer or Aux KB listens to onto the Global channel first, so the same key from two such channels is one hold and the first Note Off releases it. An Extern layer therefore sends no second Note On (not measured on the firmware).
+
 ### 3.2 Controllers the firmware acts on and the manual does not describe (`engine/firmware_cc.rs`)
 
 Default on (D1836); `--legacy-midi-cc` and `--legacy-all` ignore them. They follow the Global channel and the MIDI menu's Ctrl filter. Evidence: [undocumented-midi-cc](../research/undocumented-midi-cc.md). `param = min + (v * (max - min + 1)) >> 7`.

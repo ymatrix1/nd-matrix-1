@@ -14,10 +14,11 @@ const COUNT_FLAGS: [&str; 3] = ["--frames", "--limit", "--skip"];
 const MIDI_FLAGS: [&str; 4] = ["--velocity", "--wheel", "--aftertouch", "--pedal"];
 
 /// Switches that take `on|off` (on by default since D1314a, `--leslie-program-fields` opt-in).
-pub(crate) const ON_OFF_FLAGS: [&str; 7] = [
+pub(crate) const ON_OFF_FLAGS: [&str; 8] = [
     "--b3-percussion-gain",
     "--b3-percussion-envelope",
     "--vox-vibrato-program",
+    "--pipe-key-click",
     "--leslie-program-fields",
     "--b3-percussion-weights",
     "--sample-voice-eq",
@@ -106,6 +107,7 @@ mod tests {
             "--b3-percussion-gain",
             "--b3-percussion-envelope",
             "--vox-vibrato-program",
+            "--pipe-key-click",
         ] {
             check(&[name, "off"]).unwrap();
             check(&[name, "on"]).unwrap();
