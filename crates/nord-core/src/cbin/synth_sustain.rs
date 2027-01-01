@@ -15,7 +15,8 @@ use super::container::CbinError;
 pub const SYNTH_LAYERS: usize = 3;
 
 /// Block offset of the SUSTPED bit inside a Synth layer block.
-/// EMPIRICAL (order and width): `tools/ns4_fw_order_check.py` (`Edt_Syn_kSustainEnable`, 71, 1).
+/// EMPIRICAL (order): `tools/ns4_fw_order_check.py` checks field names and relative order in
+/// `Buffer_kSynLay` (`Edt_Syn_kSustainEnable`), not bit positions or widths.
 /// EMPIRICAL (position): 381 / 383 / 383 of the 384 factory programs store 1 there, the firmware
 /// default, `tools/synth_sustped.py`.
 pub(super) const SUSTAIN_BIT: usize = 71;

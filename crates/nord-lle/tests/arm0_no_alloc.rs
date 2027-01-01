@@ -117,6 +117,15 @@ fn a_warmed_up_process_block_with_arm0_does_not_allocate() {
     );
     assert!(e.stats.messages > messages + ticks / 2, "messages routed");
 
+    // a counted ARM fault: its warning text is neither formatted nor printed inside a block
+    let (resumed, _) = e.arm_warning_counts().unwrap();
+    e.arm.machine.irq_time_resumed += 1;
+    let n = allocations(|| {
+        e.process_block(&mut rs, &mut l, &mut r);
+    });
+    assert_eq!(n, 0, "warning text");
+    assert_eq!(e.arm_warning_counts().map(|c| c.0), Some(resumed + 1));
+
     e.arm.machine.bus.mem.write32(FLAG, 1);
     let n = allocations(|| {
         e.process_block(&mut rs, &mut l, &mut r);

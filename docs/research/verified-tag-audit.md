@@ -136,7 +136,7 @@ The numeric tables and constant blocks under VERIFIED doc comments were re-read 
 |---|---|
 | 8 constants were decimal or 1 ulp copies of a firmware word (compressor slow attack and release, 4/3 twice, super saw band clip, mix keep factor, Vox gain, percussion dry gain) | fixed with a check each (PR 1764; the compressor pair reached `main` first) |
 | `organ/percussion_fw_env.rs` fast and soft level words: only a research note; a quick ARM capture did not reproduce them | open |
-| `piano/timbre_filter` `CLAV_MODES`, `fx/fw_pe_ops.rs` `RECIPS_SEED`, `synth/fw_glide.rs` `RATE_AT_KNOB_64` | open: no independent check |
+| `fx/fw_pe_ops.rs` `RECIPS_SEED`, `synth/fw_glide.rs` `RATE_AT_KNOB_64` | open: no independent check |
 | `fx` `AMP_FW_WORDS`, `RM_RATE_128`, `organ/vox_keys.rs` `DRAWBAR_SLOTS`: values hold, tests are partial | open |
 
 ### 8.3 VERIFIED lines added or changed since `4a39194d` (175 lines, `vendor/` skipped)

@@ -28,8 +28,9 @@ STY_MIN_LEN = 82
 # EMPIRICAL: byte offsets fitted against the stored layers; this script prints the match counts
 # (velocity 178, vibrato 202, release 149 of 213 SAMPLES layers, Factory Restore RevK v1.66).
 AMP_VELOCITY, VIBRATO_RATE, RELEASE = 3, 7, 79
-# ASSUMED: the 4.2 extension (one library family, 13 layers) stores the release at +98 if +95 == 1.
-EXT_FLAG, EXT_RELEASE = 95, 98
+# VERIFIED (OS v1.66 loader, sample-string-release.md s1):
+# 108-byte records use +98 iff +94 != 0 and +95 == 1.
+EXT_ENABLE, EXT_FLAG, EXT_RELEASE = 94, 95, 98
 # EMPIRICAL: raw 74 (5.5 Hz) is the stored rate of the layers whose byte +7 is 0.
 VIBRATO_RAW_DEFAULT = 74
 
@@ -51,7 +52,7 @@ def decode_style(sty: bytes) -> dict | None:
     """The decoded preset of a `\\0sty` payload, `None` when it is too short."""
     if len(sty) < STY_MIN_LEN:
         return None
-    extended = len(sty) > EXT_RELEASE and sty[EXT_FLAG] == 1
+    extended = len(sty) > EXT_RELEASE and sty[EXT_ENABLE] != 0 and sty[EXT_FLAG] == 1
     vib = sty[VIBRATO_RATE]
     return {
         "amp_velocity": min(sty[AMP_VELOCITY], 3),

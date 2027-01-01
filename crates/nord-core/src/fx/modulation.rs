@@ -94,7 +94,10 @@ impl LayerFxChain {
 
     /// The firmware RM / A-WAH / WAH / PUMP stages (`kFx1Type` 4 to 11). The PED variation of the
     /// wah (type 9) takes its position from the pedal in place of the rate (ASSUMED: the ARM
-    /// writes the pedal through the rate id, the type 9 law of `c[-16]` is `v / 128`).
+    /// writes the pedal through the rate id).
+    /// VERIFIED: the type 9 law of `c[-16]` is `v / 128` at all 11 sampled knots of
+    /// `docs/research/data/fx-param-fits.csv`, and `RATE_9` ships those words
+    /// (`tools/verify_fx_mod_lim_types.py`).
     fn process_fw_mod1_rest(
         &mut self,
         ty: u8,

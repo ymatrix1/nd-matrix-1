@@ -1,0 +1,10 @@
+field,edit_id,bit,width,written,recalled_values,match
+kBank,0x153,18,3,3,0;3,1
+kEntry,0x154,21,5,7,0;7,1
+kVariation,0x155,26,2,2,0;2,1
+kAcoustic,0x157,60,2,2,0;2,1
+kPedalNoise,0x158,62,1,0,0,1
+kKbdTouch,0x159,63,2,2,0;2,1
+kUnison,0x15d,65,2,2,0;2,1
+kDynComp,0x15e,67,2,3,0;3,1
+kEq,0x15c,70,3,5,0;5,1

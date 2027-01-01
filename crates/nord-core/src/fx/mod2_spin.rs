@@ -12,10 +12,13 @@ use crate::phase_wrap::wrap_pos;
 
 /// ASSUMED: speed ramp time constant 0.8 s (exponential approach to the Rate knob). Rotary speaker cabinets take
 /// roughly 1-5 s between slow and fast (https://en.wikipedia.org/wiki/Leslie_speaker); confirm by recording a
-/// Spin rate jump on a Stage 4 and fitting the ramp.
+/// Spin rate jump on a Stage 4 and fitting the ramp. Firmware `0x123557` (`fw_spin.rs`) uses linear clamped
+/// integer speed stepping (`c[-12] = clamp(c[-12] + c[-15], c[-17], c[-16])`), not an exponential tau
+/// (`tools/verify_spin_filter_gain.py`).
 const SPIN_RAMP_TAU_S: f32 = 0.8;
 /// EMPIRICAL: crossover 800 Hz between the modulated "rotor" low band and "horn" high band, the classic rotary
-/// split (https://en.wikipedia.org/wiki/Leslie_speaker). Not compared to the hardware.
+/// split (https://en.wikipedia.org/wiki/Leslie_speaker). Not compared to the hardware. Firmware `0x123557`
+/// uses filter words `c[15..18] = [0.94846, 0.05154, 0.89692, 0.89692]` (`docs/research/data/fx-mod2-rows.csv`).
 const SPIN_XOVER_HZ: f32 = 800.0;
 /// ASSUMED: amplitude modulation depth at AMOUNT = 1 for the emphasised band and the other band
 /// (normal: treble emphasised; VARIATION: low band emphasised).
@@ -27,7 +30,10 @@ const SPIN_DELAY_BASE_MS: f32 = 0.8;
 const SPIN_DELAY_DEPTH_MS: f32 = 0.25;
 
 /// ASSUMED: Ensemble modulated-line centre delay and depth in ms; mix at AMOUNT = 1. Eminent-style three-phase
-/// chorus (https://en.wikipedia.org/wiki/String_ensemble), lines 120 degrees apart.
+/// chorus (https://en.wikipedia.org/wiki/String_ensemble), lines 120 degrees apart. Diverges from firmware
+/// `0x123A7B` (`docs/research/data/fx-mod2-rows.csv`, `fx-mod2-tables.csv`, `tools/verify_spin_filter_gain.py`):
+/// firmware `c[6,7,10]` = 167.0 frames (3.848 ms @ 43.4 kHz vs 9.0 ms), table peak = 136.8 frames (3.152 ms vs
+/// 3.0 ms), gain words `c[-2,-1,2,3]` = 0.5 (vs 0.6).
 const ENS_BASE_MS: f32 = 9.0;
 const ENS_DEPTH_MS: f32 = 3.0;
 const ENS_WET: f32 = 0.6;

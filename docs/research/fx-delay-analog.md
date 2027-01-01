@@ -42,10 +42,40 @@ P(x) = 0.919995 x - 0.172017 x^2 - 0.092643 x^3 + 0.010366 x^4 + 0.011907 x^5 - 
 
 ## 4. Engine
 
-`FirmwareFx::delay_analog_fw` (`--fx-delay-analog`, off by default) in `fx/fw_delay_analog.rs` replaces the `tanh` and the 80 ms slew when the program's delay mode is Analog. It keeps the cutoffs in Hz and the time constant in seconds at any host rate. The engine picks the cutoff from the chain's engine type.
+`FirmwareFx::delay_analog_fw` (`--fx-delay-analog`, off by default, [D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md)) in `fx/fw_delay_analog.rs` replaces the `tanh` and the 80 ms slew when the program's delay mode is Analog. It keeps the cutoffs in Hz and the time constant in seconds at any host rate. The engine picks the cutoff from the chain's engine type.
 
 - **ASSUMED:** the engine sample scale is the FX bus scale (sets how hard the shaper is driven; sizes in [fx-delay-bus-and-colour](fx-delay-bus-and-colour.md)). The piano and synth units glide with 94.3 ms (PRU0, [fx-delay-pru](fx-delay-pru.md)); the organ unit with 75 ms.
 - 46 factory programs use Analog mode ([fx-native-census](fx-native-census.md)).
+
+## 5. Against the LLE, the delay alone on the same input
+
+`tools/lle_delay_analog.py` (2026-12-30, OS v1.66). 47 factory programs have an Analog delay in a layer that sounds. The 20 with one sounding source are compared: the LLE's effects-off audio goes through the native rack with only the delay on, against the LLE's delay-only render, 1.25 s, sample aligned. Numbers: [fx-delay-analog-lle.csv](data/fx-delay-analog-lle.csv) (residual power over LLE power, dB; gaps native minus LLE). Every number is **EMPIRICAL**.
+
+| State | Residual, median dB | Better / worse than the engine model (0.5 dB) |
+|---|---:|---|
+| Engine model (the default) | -21.0 | |
+| Firmware model, engine ping-pong cross-feed | -21.1 | 5 / 0 |
+| Firmware model and firmware ping-pong matrix (`--fx-delay-analog` now) | -23.8 | 10 / 0 |
+
+**Why programs were far.** An Analog ping-pong delay still used the engine's cross-feed: the matrix was kept opt-in because the old model's `tanh` drive had no known place in the crossed loop. The firmware model has no such drive (the shaper sits on the line write), so the matrix applies. `Resonant Peaks` -8.3 to -27.6 dB, `Lush 12db Pad` -10.2 to -30.0, `Allround Lead` -21.9 to -33.2.
+
+**What is still far, and is not the Analog model.**
+
+| Program | Residual dB | Cause (checked by a one-off run of the same program with one setting changed) |
+|---|---:|---|
+| `Clean Marimba AT` | 2.3 | delay feedback effect (type 5): with type 0 it is -30.6 |
+| `Stereo AnaStr II` | 1.6 | feedback effect (type 4): -31.6 with type 0 |
+| `Vintage Vox J3` (organ) | 1.4 | feedback effect (type 8): -18.4 with type 0; tail -15 and width -28 dB are its |
+| `Texas Nights J3`, `Sync Pulse Whl` | -2.1, -4.0 | feedback effects (types 6, 3): -25.8 and -26.5 with type 0 |
+| `Widthh` | -1.8 | not the delay: the native rack also differs from its input with the delay **off** (the LLE's does not) |
+
+The feedback effects have their own ports ([fx-delay-ens](fx-delay-ens.md), [fx-delay-vibe](fx-delay-vibe.md), [fx-delay-chorus](fx-delay-chorus.md), [fx-delay-space](fx-delay-space.md), [fx-delay-flam](fx-delay-flam.md)); their LFO start is not aligned by this method, so a waveform residual alone does not show a fault in them. Level and tail of the listed synth and piano programs are within 2.1 dB.
+
+**The one program that reads worse in the full-sound comparison.** With the delay share of the whole program (wet minus dry, all 47 programs), only `Vintage Vox J3` moves the wrong way: tail share -13.9 to -15.0 dB (summed excess +0.13, under the census threshold of 0.3), on a tail under -60 dBFS. It is its feedback effect: with type 0 the firmware model is closer than the engine one (-18.4 against -18.2 dB, tail -0.3 against +0.6 dB).
+
+**The input scale.** `--fx-delay-bus-scale` on top changes the 20 renders by -61 dB or less, so the ASSUMED scale of section 4 barely shapes the sound at factory levels. The engine `tanh` carries the same assumption. It is still unproven, so the model stays opt-in.
+
+**Factory sweep.** See [D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md).
 
 ## Implications
 
@@ -58,4 +88,5 @@ P(x) = 0.919995 x - 0.172017 x^2 - 0.092643 x^3 + 0.010366 x^4 + 0.011907 x^5 - 
 ## Follow-ups
 
 1. Measure the FX bus scale at the delay input; it sets the saturation level.
+3. The delay feedback effects on the same programs (s5): align their LFOs, then judge them; the organ unit first (bean `ns4-7wqd`).
 2. Answered: the PRU0 program ([fx-delay-pru](fx-delay-pru.md)).

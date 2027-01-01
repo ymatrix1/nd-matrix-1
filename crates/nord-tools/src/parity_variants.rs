@@ -429,6 +429,8 @@ mod tests {
                     | "fx_delay_loop_latency"
                     // D1314
                     | "synth_sustain_pedal"
+                    // D1966
+                    | "program_performance"
                     // D1314b
                     | "piano_stream_edges"
                     // piano release batch

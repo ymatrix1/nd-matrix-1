@@ -1,8 +1,7 @@
 """Organ and piano rules of the feature gap census (`program_gaps.py`).
 
-Organ context: `o` (the program's organ block), `ab` (`a`/`b`), `model`, `bass`, `perc`, `vib`,
-`pstick`.
-Piano context: `p` (the layer block), `loaded`, `cls` (piano sound class or `None`), `pstick`.
+Organ context: `o` (the program's organ block), `ab` (`a`/`b`), `model`, `bass`, `perc`, `vib`.
+Piano context: `p` (the layer block), `loaded`, `cls` (piano sound class or `None`).
 `ref` paths are under `crates/nord-core/src/` or `docs/`.
 """
 
@@ -13,7 +12,6 @@ from program_gap_rule import UNMODELLED as N
 from program_gap_rule import Rule, morphed
 
 CHECKED_CLASSES = {1, 2, 3, 4, 5, 6, 7, 14, 15, 16}
-EXTRA_VOICE_CLASSES = {1, 2, 3, 5, 6}
 
 
 def _b3(c: dict) -> bool:
@@ -60,10 +58,6 @@ ORGAN_RULES = (
     Rule(
         "organ.key_click", A, "Key click (every organ layer): synthetic noise burst",
         "organ/keyclick.rs", lambda c: True, "b3_processor (B3 only)",
-    ),
-    Rule(
-        "organ.pstick", N, "Program routes the pitch stick to Organ: ignored",
-        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
 )  # fmt: skip
 
@@ -125,12 +119,6 @@ PIANO_RULES = (
         "docs/decisions/D1726a", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
     ),
     Rule(
-        "piano.extra_voice", A,
-        "Extra first voice on classes 1, 2, 3, 5, 6: played, the SMP mutes it",
-        "piano/extra_voice.rs",
-        lambda c: c["loaded"] and c["cls"] in EXTRA_VOICE_CLASSES, "piano_extra_mute",
-    ),
-    Rule(
         "piano.harpsichord_touch", A, "Harpsichord touch: engine velocity rule",
         "docs/decisions/D1403",
         lambda c: c["loaded"] and c["cls"] == 7, "piano_harpsichord_touch",
@@ -142,9 +130,5 @@ PIANO_RULES = (
         lambda c: (c["p"]["string_res"] and c["p"]["category"] == "Electric")
         or (c["p"]["soft_release"] and c["p"]["category"] == "Clav"),
         "piano_type_gating",
-    ),
-    Rule(
-        "piano.pstick", N, "Program routes the pitch stick to a Piano layer: ignored",
-        "engine/program_perf.rs", lambda c: bool(c.get("pstick")), "program_performance",
     ),
 )  # fmt: skip

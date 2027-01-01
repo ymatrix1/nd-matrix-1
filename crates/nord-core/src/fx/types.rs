@@ -34,8 +34,10 @@ pub enum Mod2Type {
 
 /// Amp simulation modes (`Amp Sim / EQ`).
 ///
-/// EMPIRICAL (names/order, read by hand, no Rust value holds them): UI strings at `0x2cc6cc` in OS v1.66 `bank0_CODE.bin` read
-/// `Twin Type I/II`, `JC Type I/II`, `Small Speaker`, `Very Small Speaker`, `To Rotary`, `LP24`, `HP24`.
+/// VERIFIED (the firmware strings only, `tools/verify_fx_mod_lim_types.py`): OS v1.66
+/// `bank0_CODE.bin` holds, from `0x2cc6cc`: `Twin Type I`, `Twin Type II`, `JC Type I`,
+/// `JC Type II`, `Small Speaker`, `Very Small Speaker`, `To Rotary`, `LP24`, `HP24`. This enum
+/// does not have those names or that order, and no check ties it to the strings.
 /// EMPIRICAL (numeric index 0..9 = off, Twin, Twin II, JC, JC II, Small, Small II, To Rotary, LP, HP):
 /// third-party `ns4decode` (MIT, Randy 2024) `ns4names.AmpEQmode`, cross-checked on factory programs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -62,8 +64,11 @@ pub enum DelayFilterMode {
 
 /// Delay feedback effect (`Delay Feedback Effect`): `Off` = Bypass.
 ///
-/// EMPIRICAL (names, order, read by hand, no Rust value holds them): UI strings `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`,
-/// `Space 50 Wet`, `Space 100 Wet` at `0x2cc790..0x2cc7e0` of OS v1.66 `bank0_CODE.bin`.
+/// VERIFIED (the firmware strings only, `tools/verify_fx_mod_lim_types.py`): OS v1.66
+/// `bank0_CODE.bin` holds `Ensemble Deep`, `Vibe`, `Flam 20 ms`, `Flam 40 ms`, `Space 50 Wet`,
+/// `Space 100 Wet` from `0x2cc790`, then the label `Delay Feedback Effect` at `0x2cc7e0`. This
+/// enum does not have those names (one variant each for Flam and Space, plus `Chorus`), and no
+/// check ties it to the strings.
 /// EMPIRICAL (behaviour, vendor manual v1.6X pp. 50-51, not checked against firmware here):
 /// ENS/VIBE/CHOR are the Mod 2 counterparts; FLAM = ping-pong with offset L/R channels (variation: 40 ms instead of
 /// 20 ms); SPACE = reverb-like diffusion, 50 % mixed (variation: 100 % wet). The firmware stages are

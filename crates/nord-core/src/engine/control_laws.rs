@@ -84,7 +84,9 @@ pub fn volume_taper(v: u8) -> f32 {
 /// EMPIRICAL: bit exact processor `0x121E2B`, key 60, one registration
 /// (`b3_swell_word_scales_the_keyed_part_over_a_fixed_bleed`). That the output is linear in the
 /// word over a fixed bleed is VERIFIED by the same test; the size for other keys and
-/// registrations is not measured.
+/// registrations is not measured. Corroborated on `Bank_A__B3_Jazz_Split` in
+/// `docs/research/data/native-vs-lle-controllers.csv` (`swell100`/`swell64` err `0.0` dB,
+/// `swell32` err `+0.5` dB; `tools/verify_control_mix.py`).
 pub const B3_SWELL_BLEED: f32 = 0.091_031;
 
 /// Correlation of the bleed with the keyed part, fitted to the same run (max error 0.001 dB over
@@ -102,10 +104,13 @@ pub fn b3_swell_gain(w: f32) -> f32 {
 /// Organ gain of the Swell pedal at `position` (`0..=1`, taken as the MIDI value it rounds to).
 ///
 /// VERIFIED: the ARM writes `520 v^2 / 2^23` ([`swell_word`]) to an organ swell word for `CC4`
-/// = v, all 128 values bit exact (`tools/arm_control_laws.py swell`, `DM 0xB450D`). The B3
-/// processor adds a bleed on top ([`b3_swell_gain`]). EMPIRICAL (LLE run) for B3: `CC4 = 127`
-/// writes 1.0 to the word that processor reads (`DM 0xB44CD`, 0.6199 at boot;
-/// `docs/research/organ-pipe-b3-chain.md`).
+/// = v, all 128 values bit exact (`tools/arm_control_laws.py swell`, `DM 0xB450D`). The 4-word
+/// address table (`0xB458D`, `0xB454D`, `0xB450D`, `0xB44CD`) is contiguous in `bank0_CODE.bin` at
+/// `0xBB05C..0xBB06C` (preceded by `0x7FFFFF` at `0xBB058`) and repeated at `0xBB19C..0xBB1AC`;
+/// Vox matches `docs/research/data/native-vs-lle-controllers.csv` within `0.1` dB
+/// (`tools/verify_control_mix.py`). The B3 processor adds a bleed on top ([`b3_swell_gain`]).
+/// EMPIRICAL (LLE run) for B3: `CC4 = 127` writes 1.0 to the word that processor reads
+/// (`DM 0xB44CD`, 0.6199 at boot; `docs/research/organ-pipe-b3-chain.md`).
 pub fn organ_swell_gain(model: OrganModel, position: f32) -> f32 {
     let w = swell_word(midi_value(position));
     match model {
@@ -118,8 +123,13 @@ pub fn organ_swell_gain(model: OrganModel, position: f32) -> f32 {
 /// bend range of `semitones` (negative inverts).
 ///
 /// VERIFIED: the step word of a sounding piano voice follows `floor((value - 8192) * 200 / 8192)`
-/// cents over 70 bend values, up raising the pitch (`tools/arm_control_laws.py bend`). ASSUMED:
-/// the same floor for the Synth layers and the other ranges (only the piano, range 2, was run).
+/// cents over 70 bend values, up raising the pitch (`tools/arm_control_laws.py bend`). Synth layers
+/// do NOT follow this law: `docs/research/data/pstick-synth-bend.csv` (140 rows, OS v1.66,
+/// `tools/verify_control_mix.py`) shows unfloored Q8.24 semitones, quadratic for ranges `3..=12`,
+/// and asymmetric for `-12`/`-24` (max gap vs this function: `0.99` c at `R=1`, `0.98` c at
+/// `R=2`, `25..=250` c at `R=3..=12`, `2400`/`4800` c at `R=-12`/`-24`). `engine/pedals.rs` uses
+/// [`super::pstick::synth_bend_semitones`] for Synth by default (D1966). ASSUMED: Organ bend
+/// (manual p.18 "2 semitones up and down", no firmware bend run).
 pub fn bend_cents(norm: f32, semitones: i8) -> f32 {
     (norm * f32::from(semitones) * 100.0).floor()
 }

@@ -3,7 +3,7 @@
 
 use crate::modern_ui::state::{ModernUiState, SettingsTab};
 use crate::modern_ui::theme::tokens;
-use crate::modern_ui::widgets::close_icon_button;
+use crate::modern_ui::widgets::dialog_header;
 
 /// Egui temporary memory key: `true` while the dialog is up.
 const ID: &str = "modern_memory_protect_dialog";
@@ -30,12 +30,7 @@ pub(super) fn show(ctx: &egui::Context, modern: &mut ModernUiState) {
     let mut close = false;
     let modal = egui::Modal::new(egui::Id::new(ID)).show(ctx, |ui| {
         ui.set_width(320.0);
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(TITLE).size(12.5).strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                close |= close_icon_button(ui).clicked();
-            });
-        });
+        close |= dialog_header(ui, TITLE);
         ui.separator();
         ui.label(
             "Nothing was changed. To save or delete, turn Memory Protect off in Settings, \
