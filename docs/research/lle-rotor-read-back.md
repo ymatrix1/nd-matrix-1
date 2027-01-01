@@ -1,31 +1,46 @@
-# LLE: the rotor update's DSP read, on a rotary speed change
+# LLE: the Leslie input level read, on a rotary speed change
 
-- **Checked:** 2026-12-31 (bean `ns4-t6qa`)
-- **Sources (local, never committed):** OS v1.66 images, factory bank v1.66 programs `Bank A/B3 Chords n Solo` (rotary on) and `Bank A/B3 Old Forest`; `lle_engine_run`.
-- **Question:** the unicorn harness answered the ARM's rotor read with 0 ([arm-part-activation](arm-part-activation.md) s1). Does the LLE answer it on a speed change, and does the answer change what the ARM does?
+- **Checked:** 2027-01-01 (bean `ns4-t6qa`)
+- **Sources (local, never committed):** OS v1.66 ARM and SHARC images (container fnv1a64 `5fd75f195e3671be`), factory bank v1.66 programs `Bank A/B3 Chords n Solo` (rotary on) and `Bank A/B3 Old Forest`; `lle_engine_run`, a local listing of `bank0_CODE.bin`.
+- **Question:** the unicorn harness answered the ARM's read in the routine at `0xC020D410` with 0 ([arm-part-activation](arm-part-activation.md) s1). Does the LLE answer it on a speed change, and does the answer change what the ARM sends?
 
 Tags follow `.agents/rules/provenance-in-code.md`.
 
-## 1. Runs
+## 1. What is read
 
-`lle_engine_run --runs 1 --ticks 24000 --keep-boot-ports --volume 127 --cc 1200:4:127 --fx-reverb off --fx-routing firmware --master-clock --return-log 400000 --note-on 1500:60:100 --cc 3000:108:127 --cc 12000:108:0 --note-off 22000:60 --dump-msgs DIR`, `NS4_LLE_FIR_ACCEL=1`; CC 108 is rotary speed (slow to fast and back). Once with the default `NS4_LLE_LIVE_RETURN=1`, once with `0`.
+`DM 0xB2F1C` and `0xB2F1D` on PNO core 1 are the two lanes of the Leslie processor's **input peak follower**, `max(|x0|, |x1|, previous * k)` ([leslie-cab-tables](leslie-cab-tables.md) s4; `input_mix` in `crates/nord-core/src/fx/fw_leslie_eq_main.rs`). They are a signal level, not a rotor phase.
 
-| Measure (`B3 Chords n Solo`) | Result | Tag |
-|---|---|---|
-| Reads of PNO core 1 `DM 0xB2F1C` (`lr 0xC020D484`) and `0xB2F1D` (`0xC020D654`) | 3 each; the first of each before the word was fetched | VERIFIED (run) |
-| Messages to every chip, read answered against read stubbed | identical | VERIFIED (run) |
-| Host buffer, answered against stubbed | identical | VERIFIED (run) |
-| Same run without the two CC 108 events | PNO core 1 messages and the audio differ, so the speed change did happen | VERIFIED (run) |
+| Finding | Tag |
+|---|---|
+| The routine compares each word it read with `0.003` (the `f32` at `0xC020D688`), less than, and returns 1 when the input is below it (both lanes, or one lane on the path that reads one) | VERIFIED (listing) |
+| The speed target setter `0xC020DA80` ([fx-leslie](fx-leslie.md) s11) calls it (`0xC020DB00`). Three other call sites exist (`0xC002A4BC`, `0xC0112410`, `0xC01127D0`), not traced | VERIFIED (listing) |
+| No read without a CC 108 event; reads with one. Program recall alone reads nothing in these runs | VERIFIED (run) |
 
-`0xC020D484` is in the routine that starts at `0xC020D410`, the rotor update the older note names at `0xC020D41C`. That note gives the address as `DM 0xB2F23`; this run reads `0xB2F1C` and `0xB2F1D` and never `0xB2F23`. What reads `0xB2F23` was not traced.
+So the routine asks whether the Leslie input is silent. [arm-part-activation](arm-part-activation.md) calls the value a rotor phase at `DM 0xB2F23`; that reading or address may be wrong (ASSUMED: an inference from the above, not checked on that note's runs). These runs never read `0xB2F23`.
 
-`B3 Old Forest` reads the same two words the same number of times.
+## 2. Runs
+
+`lle_engine_run --runs 1 --ticks 24000 --keep-boot-ports --volume 127 --cc 1200:4:127 --fx-reverb off --fx-routing firmware --master-clock --return-log 400000 --dump-msgs DIR`, `NS4_LLE_FIR_ACCEL=1`, on `B3 Chords n Solo`. CC 108 is rotary speed. Each case once with `NS4_LLE_LIVE_RETURN=1` (the default) and once with `0`.
+
+The first read of a word the LLE has not fetched yet answers 0. So case A sends a first CC at tick 2,000 to get past that, and its changes at 3,000 and 12,000 are answered from the core.
+
+| Case | Events | Messages to every chip and host buffer, answered against stubbed | Tag |
+|---|---|---|---|
+| A, key held | note 60 on 1,500, off 22,000; CC 108 = 0 at 2,000, 127 at 3,000, 0 at 12,000 | identical | VERIFIED (run) |
+| B, no key | CC 108 = 127 at 3,000, 0 at 12,000 | identical | VERIFIED (run) |
+
+Case A, read word (`--probe pno1:0xB2F1C:2`, runs cut at the tick): 0.176 at tick 3,000 and 0.094 at tick 12,000 with the key held, second lane 0. Both are above 0.003, so there the answered routine returns "not silent" and the stubbed one "silent". The 3,000 tick probe used a run with CC 108 = 127 at 2,900.
+
+Control: case A without the events at 3,000 and 12,000 gives another host buffer, so those changes do reach the sound.
+
+`B3 Old Forest` with CC 108 = 127 at 3,000 and 0 at 12,000 reads the same two words.
 
 ## Implications
 
-- The harness's stubbed rotor read does not change a slow or fast change in these runs.
-- Not covered: the Stop (brake) mode, where the older note expects the ARM to compare the phase with a stop angle. It is a menu setting that these runs do not set.
+- In these slow and fast changes the stubbed read gives the same messages and audio, although the routine's answer differs while a key is held.
+- Not covered: a Stop (brake) mode. It is a menu setting these runs do not set, and a stop is where "is the input silent" could matter. In case B the live level is silent like the stub, so B says nothing about that difference.
 
 ## Follow-ups
 
-- Run a rotor stop with a stored Stop mode.
+- Run a stored Stop mode, with and without signal, answered against stubbed.
+- Trace the three other callers.
