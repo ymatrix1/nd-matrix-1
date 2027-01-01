@@ -74,3 +74,13 @@ def test_summary_reports_median_and_worst_per_gap_and_variant():
     rows += fc.rows_of(fc.Case("lp_hp", "LPHP", 75), {"default": 3.0, "legacy": 7.0})
     assert "lp_hp default 2.0 3.0 2" in fc.summary(rows)
     assert "lp_hp legacy 8.0 9.0 2" in fc.summary(rows)
+
+
+def test_programs_with_gaps_keeps_only_programs_that_hit_a_filter_rule(monkeypatch):
+    class Rule:
+        def __init__(self, key):
+            self.key = key
+
+    keys = {"b": ["synth.filter.drive"], "a": ["synth.filter.cutoff"], "c": ["synth.unison.stage"]}
+    monkeypatch.setattr(fc.pg, "hits", lambda r: [("synth", Rule(k)) for k in keys[r["entry"]]])
+    assert fc.programs_with_gaps([{"entry": e} for e in "bac"]) == ["a", "b"]

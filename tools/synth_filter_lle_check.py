@@ -12,6 +12,9 @@ oscillator does not.
     export NS4_WAVE_TABLES=OS-UPDATE-FILE NS4_LLE_FW_ROUTING=1 NS4_LLE_FX_FW_RATE=1 NS4_LLE_FX_FIR=1
     uv run python tools/synth_filter_lle_check.py --work W --lle-dir DIR --out X.csv
 
+`--list-programs BACKUP --out names.txt` instead writes the factory programs that use one of the
+four gaps (the census rules of `program_gap_synth.py`), for `lle_full_census.py --only-file`.
+
 `W` holds vendor programs and audio: keep it out of the repository. The CSV holds case names and
 derived numbers only.
 """
@@ -33,6 +36,8 @@ import lle_full_census as fc
 import lle_level_patch as lp
 import ns4_synth_fields as sf
 import numpy as np
+import program_gaps as pg
+import program_sweep as ps
 
 NOTE = 48
 VELOCITY = 100
@@ -282,6 +287,12 @@ def run(ns: argparse.Namespace, row: dict, out: Path) -> list[dict]:
     return rows
 
 
+def programs_with_gaps(records: list[dict]) -> list[str]:
+    """Backup entries of the `program_sweep` records that hit one of the four census rules."""
+    ids = {f"synth.filter.{gap}" for gap in VARIANTS}
+    return sorted(r["entry"] for r in records if ids & {rule.key for _, rule in pg.hits(r)})
+
+
 def summary(rows: list[dict]) -> str:
     """Median and worst error per gap and variant."""
     groups: dict[tuple[str, str], list[float]] = {}
@@ -295,12 +306,21 @@ def summary(rows: list[dict]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--work", type=Path, required=True, help="a finished census work directory")
-    ap.add_argument("--lle-dir", type=Path, required=True)
+    ap.add_argument("--work", type=Path, help="a finished census work directory")
+    ap.add_argument("--lle-dir", type=Path)
+    ap.add_argument("--list-programs", type=Path, metavar="BACKUP")
     ap.add_argument("--bin", type=Path, default=Path("target/release"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=4)
     ns = ap.parse_args(argv)
+    if ns.list_programs:
+        # the census rules read the decoded program, not the audio: a short render is enough
+        names = programs_with_gaps(ps.run_chunked(ns.list_programs, ["--frames", "480"], 16))
+        ns.out.write_text("".join(f"{n}\n" for n in names))
+        print(f"{len(names)} programs written to {ns.out}")
+        return 0
+    if not (ns.work and ns.lle_dir):
+        ap.error("give --work and --lle-dir, or --list-programs")
     index = {r["slug"]: r for r in map(json.loads, (ns.work / "index.jsonl").open())}
     out = ns.work.resolve() / "filter-check"
     shutil.rmtree(out, ignore_errors=True)
