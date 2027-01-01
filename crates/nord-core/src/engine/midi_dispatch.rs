@@ -19,6 +19,23 @@ fn data_bytes_in_range(event: MidiEvent) -> bool {
 impl Stage4Engine {
     /// Handles a real-time MIDI event across the 4-zone split router, Morph matrix, and 7 layers.
     pub fn handle_midi(&mut self, event: MidiEvent) {
+        let (MidiEvent::NoteOn { channel, .. }
+        | MidiEvent::NoteOff { channel, .. }
+        | MidiEvent::ControlChange { channel, .. }
+        | MidiEvent::ChannelAftertouch { channel, .. }
+        | MidiEvent::PolyAftertouch { channel, .. }
+        | MidiEvent::ProgramChange { channel, .. }
+        | MidiEvent::PitchBend { channel, .. }) = event;
+        self.handle_merged_midi(event, channel);
+    }
+
+    /// `handle_midi` for an `event` a host moved here from MIDI channel `source` (the plugin's
+    /// `OmniSplit`). A key several sources press stays down until each of them releases it.
+    ///
+    /// ASSUMED: the firmware was run with one channel only
+    /// (`docs/research/repeated-note-on.md`); two controllers overlapping a pitch expect the
+    /// last release to end it. A run with the same key on two channels would confirm it.
+    pub fn handle_merged_midi(&mut self, event: MidiEvent, source: u8) {
         self.midi_in_count = self.midi_in_count.wrapping_add(1);
         // VERIFIED (ARM run, `tools/arm_midi_cc_open.py consumers`): poly key pressure reaches the
         // channel aftertouch handler, which never reads the note; checked by the test
@@ -39,7 +56,14 @@ impl Stage4Engine {
             | MidiEvent::ProgramChange { channel, .. }
             | MidiEvent::PitchBend { channel, .. } => channel,
         };
-        if channel >= 16 || !data_bytes_in_range(event) {
+        // A release may carry a wildcard channel (CLAP `-1`, 255 here): it ends the key for
+        // every channel and source, or the key would stay down.
+        if let MidiEvent::NoteOff { note, .. } = event {
+            if source >= 16 && note < 128 {
+                return self.release_every_source(note);
+            }
+        }
+        if channel >= 16 || source >= 16 || !data_bytes_in_range(event) {
             return;
         }
         match event {
@@ -50,8 +74,14 @@ impl Stage4Engine {
                 // VERIFIED (ARM run, OS v1.66, `tools/arm_note_restrike.py`): neither the synth
                 // voice event nor the organ or piano key event runs for the second Note On.
                 // Port checked by `one_note_off_releases_a_key_struck_again_after_a_lost_note_off`.
-                if velocity > 0 && self.key_is_down(channel_idx, note) {
-                    return;
+                if velocity > 0 {
+                    let down = self.key_is_down(channel_idx, note);
+                    let sources = &mut self.key_sources[channel_idx][usize::from(note)];
+                    if down {
+                        *sources |= 1 << source;
+                        return;
+                    }
+                    *sources = 1 << source;
                 }
                 let shift = self.incoming_transpose(channel);
                 let Some(sounding) = self.transposed_note_by(note, shift) else {
@@ -95,7 +125,7 @@ impl Stage4Engine {
                     }
                 }
             }
-            MidiEvent::NoteOff { note, .. } => self.handle_note_off(channel, note),
+            MidiEvent::NoteOff { note, .. } => self.source_note_off(channel, note, source),
             MidiEvent::ControlChange {
                 controller, value, ..
             } => {
@@ -239,6 +269,31 @@ impl Stage4Engine {
     /// Whether any layer holds the key `note` of `channel`.
     fn key_is_down(&self, channel: usize, note: u8) -> bool {
         self.keys_held[channel][usize::from(note)].contains(&true)
+    }
+
+    /// `source` lets go of `note`: on `channel`, and on any channel it was merged onto when it
+    /// pressed (the host's routing can change while the key is down). A key another source still
+    /// holds stays down.
+    fn source_note_off(&mut self, channel: u8, note: u8, source: u8) {
+        let bit = 1u16 << source;
+        for held_on in 0..16u8 {
+            let sources = &mut self.key_sources[usize::from(held_on)][usize::from(note)];
+            if held_on != channel && *sources & bit == 0 {
+                continue;
+            }
+            *sources &= !bit;
+            if *sources == 0 {
+                self.handle_note_off(held_on, note);
+            }
+        }
+    }
+
+    /// The key release of `note` on every channel, whoever holds it.
+    fn release_every_source(&mut self, note: u8) {
+        for channel in 0..16u8 {
+            self.key_sources[usize::from(channel)][usize::from(note)] = 0;
+            self.handle_note_off(channel, note);
+        }
     }
 
     /// The key release of `(channel, note)` on every layer that took the key down.
