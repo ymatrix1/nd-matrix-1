@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 """Verify Wave 20 organ provenance claims directly from Rust source against OS v1.66 dumps.
 
-All numeric constants are parsed directly from the `.rs` source files (no duplicated Python
-literals). Exits non-zero on verification failure or when an explicitly passed CLI path is
-missing; prints ``SKIP`` and exits 0 only when default local reference paths are absent.
+The checked constants are parsed from the `.rs` source files; image addresses and error
+thresholds are Python literals.
+
+The PNO image is ``--pno-sram``, ``$NS4_LLE_DIR/PNO/core1_sram.bin`` or
+``.reference/lle166/PNO/core1_sram.bin``; build it from ``bank0_CODE.bin`` with
+``tools/ns4_dsp_images.py`` and ``tools/ns4_dsp_ldr.py <image> --sram <dir>/PNO``. The ARM
+image (only for the frame rate note) is ``--arm-code``, ``NS4_BANK0_CODE``,
+``NS4_ARM_CODE_166``, ``NS4_ARM_CODE`` or ``target/fw_unpacked/bank0_CODE.bin``.
+
+Exits non-zero on a failed check, on a missing ``--pno-sram``, ``--arm-code`` or env path, and
+under ``NS4_REQUIRE_IMAGES=1`` without the PNO image. Otherwise a missing default PNO image
+prints ``SKIP`` and exits 0.
 
 Checks:
 1. ``organ/vox_bank.rs`` ``CUTOFF_RATIO`` (21 groups) against ``DM(0x95D26 + 12*g + ...)``
@@ -24,16 +33,17 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import pathlib
 import re
 import struct
 import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_PNO_SRAM = pathlib.Path(
-    r"C:\dev\nord-stage-4-emulator\.reference\lle166\PNO\core1_sram.bin"
-)
-DEFAULT_ARM_CODE = pathlib.Path(r"C:\dev\nord-stage-4-emulator\target\fw_unpacked\bank0_CODE.bin")
+DEFAULT_LLE_DIR = REPO_ROOT / ".reference" / "lle166"
+DEFAULT_ARM_CODE = REPO_ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin"
+LLE_ENV = "NS4_LLE_DIR"
+ARM_ENV = ("NS4_BANK0_CODE", "NS4_ARM_CODE_166", "NS4_ARM_CODE")
 
 VOX_BANK_RS = REPO_ROOT / "crates" / "nord-core" / "src" / "organ" / "vox_bank.rs"
 FARFISA_WHEELS_RS = REPO_ROOT / "crates" / "nord-core" / "src" / "organ" / "farfisa_wheels.rs"
@@ -125,7 +135,7 @@ def verify_vox_cutoff_ratios(sram: bytes, vox_bank_text: str) -> tuple[bool, str
         max_intra == 0.0
         and max_ca_cb == 0.0
         and max_dc_err < 1e-6
-        and max_ratio_err < 6e-5
+        and max_ratio_err < 5e-5
         and max_c_rel_err < 5e-5
     )
     msg = (
@@ -147,6 +157,8 @@ def verify_farfisa_decay(sram: bytes, farfisa_text: str) -> tuple[bool, str]:
     max_a_err_7 = 0.0
     r7_log2_exps: list[float] = []
     row8_ok = True
+    rows_06 = 0
+    row8_entries = 0
 
     for pair in range(6):
         rows = _dm_u32(sram, FARFISA_COUNTS_BASE + pair)
@@ -158,6 +170,7 @@ def verify_farfisa_decay(sram: bytes, farfisa_text: str) -> tuple[bool, str]:
                 max_b_err = max(max_b_err, abs((a + b) - 1.0))
                 semi = 2.0 ** (osc / 12.0)
                 if r < 7:
+                    rows_06 += 1
                     want = math.exp(-decay_c0 * (2.0**r) * semi)
                     err = abs(a - want)
                     max_a_err_06 = max(max_a_err_06, err)
@@ -168,6 +181,7 @@ def verify_farfisa_decay(sram: bytes, farfisa_text: str) -> tuple[bool, str]:
                     if a > 0.0:
                         r7_log2_exps.append(math.log2(-math.log(a) / (decay_c0 * semi)))
                 else:
+                    row8_entries += 1
                     row8_ok = row8_ok and (a == 0.0 and b == 1.0)
             t += 8
 
@@ -179,6 +193,8 @@ def verify_farfisa_decay(sram: bytes, farfisa_text: str) -> tuple[bool, str]:
         and max_a_err_7 < 1e-8
         and nearest_ok
         and row8_ok
+        and rows_06 == 84
+        and row8_entries > 0
     )
     lo = min(r7_log2_exps) if r7_log2_exps else float("nan")
     hi = max(r7_log2_exps) if r7_log2_exps else float("nan")
@@ -261,6 +277,25 @@ def report_frame_rate_divergence(
     )
 
 
+def resolve_pno_sram(explicit: pathlib.Path | None) -> tuple[pathlib.Path, bool]:
+    """The PNO image path and whether the caller named it (flag or environment)."""
+    if explicit is not None:
+        return explicit, True
+    env = os.environ.get(LLE_ENV, "").strip()
+    base = pathlib.Path(env) if env else DEFAULT_LLE_DIR
+    return base / "PNO" / "core1_sram.bin", bool(env)
+
+
+def resolve_arm_code(explicit: pathlib.Path | None) -> tuple[pathlib.Path, bool]:
+    if explicit is not None:
+        return explicit, True
+    for name in ARM_ENV:
+        env = os.environ.get(name, "").strip()
+        if env:
+            return pathlib.Path(env), True
+    return DEFAULT_ARM_CODE, False
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument(
@@ -269,22 +304,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--arm-code", type=pathlib.Path, default=None, help="Path to bank0_CODE.bin")
     args = ap.parse_args(argv)
 
-    pno_path = args.pno_sram if args.pno_sram is not None else DEFAULT_PNO_SRAM
-    arm_path = args.arm_code if args.arm_code is not None else DEFAULT_ARM_CODE
+    pno_path, pno_named = resolve_pno_sram(args.pno_sram)
+    arm_path, arm_named = resolve_arm_code(args.arm_code)
+    required = os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1"
 
-    if not pno_path.exists():
-        if args.pno_sram is not None:
-            print(f"ERROR: explicit --pno-sram not found: {pno_path}", file=sys.stderr)
+    if not pno_path.is_file():
+        if pno_named or required:
+            print(f"ERROR: PNO SRAM not found: {pno_path}", file=sys.stderr)
             return 1
         print(f"SKIP: default PNO SRAM not found: {pno_path}")
         return 0
 
-    if args.arm_code is not None and not arm_path.exists():
-        print(f"ERROR: explicit --arm-code not found: {arm_path}", file=sys.stderr)
+    if arm_named and not arm_path.is_file():
+        print(f"ERROR: ARM image not found: {arm_path}", file=sys.stderr)
         return 1
 
     sram = pno_path.read_bytes()
-    arm_code = arm_path.read_bytes() if arm_path.exists() else None
+    arm_code = arm_path.read_bytes() if arm_path.is_file() else None
 
     vox_bank_text = VOX_BANK_RS.read_text(encoding="utf-8")
     farfisa_text = FARFISA_WHEELS_RS.read_text(encoding="utf-8")

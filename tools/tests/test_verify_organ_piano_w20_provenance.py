@@ -4,12 +4,32 @@ from __future__ import annotations
 
 import math
 import pathlib
+import re
 import struct
 import sys
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
+import testskip
 import verify_organ_piano_w20_provenance as mod
+
+# Made-up word addresses for the synthetic image, not the firmware's.
+MADE_UP = {
+    "VOX_LP_BASE": 0x100,
+    "FARFISA_TABLE_BASE": 0x400,
+    "FARFISA_COUNTS_BASE": 0x300,
+    "VOX_SHAPER_CENTER": 0x1200,
+}
+
+
+@pytest.fixture
+def made_up_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, addr in MADE_UP.items():
+        monkeypatch.setattr(mod, name, addr)
+    for name in (mod.LLE_ENV, *mod.ARM_ENV, "NS4_REQUIRE_IMAGES"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def _synthetic_sram(vox_bank_text: str, farfisa_text: str, shaper_text: str) -> bytearray:
@@ -98,7 +118,7 @@ def test_parsers_read_live_rust_sources() -> None:
     assert mod.parse_scalar_const(lm, "FIRMWARE_FRAME_RATE_HZ") > 43_000.0
 
 
-def test_synthetic_image_passes_and_mutations_fail() -> None:
+def test_synthetic_image_passes_and_mutations_fail(made_up_layout: None) -> None:
     vb, fw, vs, lm = _read_sources()
     sram = _synthetic_sram(vb, fw, vs)
 
@@ -127,7 +147,9 @@ def test_synthetic_image_passes_and_mutations_fail() -> None:
     assert "INFO divergence:" in msg
 
 
-def test_explicit_missing_cli_paths_exit_nonzero(tmp_path: pathlib.Path) -> None:
+def test_explicit_missing_cli_paths_exit_nonzero(
+    tmp_path: pathlib.Path, made_up_layout: None
+) -> None:
     missing = tmp_path / "does_not_exist.bin"
     assert mod.main(["--pno-sram", str(missing)]) == 1
     # Existing synthetic sram + missing explicit arm-code still fails
@@ -136,3 +158,62 @@ def test_explicit_missing_cli_paths_exit_nonzero(tmp_path: pathlib.Path) -> None
     sram_path.write_bytes(_synthetic_sram(vb, fw, vs))
     assert mod.main(["--pno-sram", str(sram_path), "--arm-code", str(missing)]) == 1
     assert mod.main(["--pno-sram", str(sram_path)]) == 0
+
+
+def test_missing_default_image_fails_only_when_images_are_required(
+    tmp_path: pathlib.Path, made_up_layout: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(mod, "DEFAULT_LLE_DIR", tmp_path)
+    assert mod.main([]) == 0
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", "1")
+    assert mod.main([]) == 1
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", "0")
+    monkeypatch.setenv(mod.LLE_ENV, str(tmp_path))
+    assert mod.main([]) == 1
+
+
+def _real_sram() -> bytes:
+    path, _ = mod.resolve_pno_sram(None)
+    if not path.is_file():
+        testskip.skip("OS v1.66 PNO core1_sram.bin not found (NS4_LLE_DIR)")
+    return path.read_bytes()
+
+
+def _bump(literal: str, step: int) -> str:
+    """`literal` with `step` added to its last written digit."""
+    digits = literal.replace("_", "")
+    places = len(digits.partition(".")[2])
+    return f"{float(digits) + step * 10.0**-places:.{places}f}"
+
+
+def test_real_image_passes() -> None:
+    sram = _real_sram()
+    vb, fw, vs, _ = _read_sources()
+    for check, text in (
+        (mod.verify_vox_cutoff_ratios, vb),
+        (mod.verify_farfisa_decay, fw),
+        (mod.verify_vox_shaper_fit, vs),
+    ):
+        ok, msg = check(sram, text)
+        assert ok, msg
+
+
+@pytest.mark.parametrize("step", [-1, 1])
+def test_real_image_rejects_a_last_digit_change_of_every_verified_value(step: int) -> None:
+    sram = _real_sram()
+    vb, fw, _, _ = _read_sources()
+
+    body = re.search(r"const CUTOFF_RATIO: \[f32; 21\] = \[([^\]]+)\]", vb)
+    assert body
+    entries = list(re.finditer(r"[0-9]+\.[0-9]+", body.group(1)))
+    assert len(entries) == 21
+    for m in entries:
+        start, end = body.start(1) + m.start(), body.start(1) + m.end()
+        mutated = vb[:start] + _bump(m.group(0), step) + vb[end:]
+        assert not mod.verify_vox_cutoff_ratios(sram, mutated)[0], m.group(0)
+
+    for name in ("DECAY_C0: f64", "LAST_ROW_EXPONENT: i32"):
+        m = re.search(rf"const {name} = ([0-9._]+);", fw)
+        assert m
+        mutated = fw[: m.start(1)] + _bump(m.group(1), step) + fw[m.end(1) :]
+        assert not mod.verify_farfisa_decay(sram, mutated)[0], name
