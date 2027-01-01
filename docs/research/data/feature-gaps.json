@@ -13,7 +13,7 @@
   },
   "synth": {
    "programs_using": 289,
-   "with_gap": 220,
+   "with_gap": 202,
    "with_unmodelled": 133
   },
   "fx": {
@@ -22,7 +22,7 @@
    "with_unmodelled": 45
   }
  },
- "with_gap": 379,
+ "with_gap": 376,
  "with_unmodelled": 165,
  "rules": [
   {
@@ -94,16 +94,6 @@
    "label": "Piano insert effects hear about 9 dB under the firmware level",
    "optin": "piano_fx1_front",
    "ref": "docs/decisions/D1621"
-  },
-  {
-   "key": "synth.lfo.smoother",
-   "area": "synth",
-   "status": "assumed",
-   "programs": 105,
-   "uses": 140,
-   "label": "LFO: firmware generator, smoother rate assumed",
-   "optin": "",
-   "ref": "docs/decisions/D1678a"
   },
   {
    "key": "synth.unison.stage",

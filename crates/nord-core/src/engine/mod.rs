@@ -284,6 +284,10 @@ pub struct Stage4Engine {
     /// Sound menu Organ Keyboard Trigger Point.
     pub organ_trigger: OrganTrigger,
     keys_held: Box<[[[bool; 7]; 128]; 16]>,
+    /// Per held `(channel, note)`, one bit for each MIDI channel that pressed it and has not
+    /// released it: a host can merge several onto one (`handle_merged_midi`). Read only while
+    /// `keys_held` is set; the next fresh strike overwrites it.
+    key_sources: Box<[[u16; 128]; 16]>,
     /// Per-program transpose in semitones (`-6..=6`, manual p.40).
     transpose: i8,
     /// Transpose stored in the loaded program (0 when its enable is off); applied only when
@@ -503,6 +507,7 @@ impl Stage4Engine {
             output_routing: OutputRouting::default(),
             organ_trigger: OrganTrigger::default(),
             keys_held: Box::new([[[false; 7]; 128]; 16]),
+            key_sources: Box::new([[0; 128]; 16]),
             transpose: 0,
             stored_transpose: 0,
             firmware_program_transpose: true,
