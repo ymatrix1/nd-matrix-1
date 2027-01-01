@@ -174,11 +174,16 @@ pub struct OracleSounds {
     /// `(layer a, b or c, sample)` of the sounding SAMPLE layers with another multisample
     /// (`lle_engine_run --sample-layer`).
     pub layer_samples: Vec<(char, String)>,
+    /// Sounding SAMPLE layers whose sample id names no file of the backup: the oracle gives them
+    /// `sample`, another layer's file, if there is one (`ns4-lcsm`).
+    pub sample_stand_in: Vec<char>,
     pub piano: Option<String>,
     /// Piano layer of `piano`: `A` or `B`.
     pub piano_layer: char,
-    /// Both piano layers are on; the oracle plays `piano_layer` only.
+    /// Both piano layers are on.
     pub piano_one_of_two: bool,
+    /// The piano of layer B when both layers are on and name a file (layer A is then `piano`).
+    pub piano_second: Option<String>,
 }
 
 /// [`OracleSounds`] of a program whose references are `refs`.
@@ -189,10 +194,18 @@ pub fn oracle_sounds(p: &ProgramDecoded, refs: &ProgramSoundRefs) -> OracleSound
         ('b', &p.synth.layer_b, &refs.synth_b),
         ('c', &p.synth.layer_c, &refs.synth_c),
     ];
-    let samples: Vec<(char, &String)> = (3..)
+    let sampled: Vec<(char, Option<&String>)> = (3..)
         .zip(layers)
         .filter(|(i, (_, l, _))| layer_on(mask, *i) && l.osc_mode == SynthOscMode::Sample)
-        .filter_map(|(_, (name, _, r))| Some((name, r.as_ref()?)))
+        .map(|(_, (name, _, r))| (name, r.as_ref()))
+        .collect();
+    let samples: Vec<(char, &String)> = sampled
+        .iter()
+        .filter_map(|&(name, r)| Some((name, r?)))
+        .collect();
+    let sample_stand_in = sampled
+        .iter()
+        .filter_map(|&(name, r)| r.is_none().then_some(name))
         .collect();
     let first = samples.first().map(|s| s.1);
     let layer_samples = samples
@@ -206,8 +219,10 @@ pub fn oracle_sounds(p: &ProgramDecoded, refs: &ProgramSoundRefs) -> OracleSound
     OracleSounds {
         sample: first.cloned(),
         layer_samples,
+        sample_stand_in,
         piano_layer: if a.is_none() && b.is_some() { 'B' } else { 'A' },
         piano_one_of_two: on_a && on_b,
+        piano_second: a.as_ref().and(b.clone()),
         piano: a.or(b),
     }
 }
@@ -337,7 +352,10 @@ mod tests {
         assert_eq!(s.sample.as_deref(), Some("x.nsmp4"));
         assert_eq!(s.layer_samples, [('b', "y.nsmp4".to_string())]);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("b.npno"), 'B'));
-        assert!(!s.piano_one_of_two);
+        assert_eq!(
+            (s.piano_second.as_deref(), s.piano_one_of_two),
+            (None, false)
+        );
         // a layer C that is off takes no sample, and one with the default's sample none of its own
         let both_x = ProgramSoundRefs {
             synth_b: Some("x.nsmp4".into()),
@@ -348,7 +366,19 @@ mod tests {
         p.global.scene_1_mask |= 1 << 2;
         let s = oracle_sounds(&p, &refs);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("a.npno"), 'A'));
+        assert_eq!(s.piano_second.as_deref(), Some("b.npno"));
         assert!(s.piano_one_of_two);
+        assert!(s.sample_stand_in.is_empty());
+        // a sounding layer whose sample the backup lacks is recorded, not silently given another
+        let missing = ProgramSoundRefs {
+            synth_b: None,
+            ..refs
+        };
+        let s = oracle_sounds(&p, &missing);
+        assert_eq!(
+            (s.sample.as_deref(), s.sample_stand_in),
+            (Some("x.nsmp4"), vec!['b'])
+        );
     }
 
     #[test]

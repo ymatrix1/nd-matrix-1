@@ -132,6 +132,12 @@ def piano_options(row: dict) -> list[str]:
         return []
     args = ["--library", piano, "--library-layer", row["piano_layer"]]
     args += ["--library-bind-after", str(PIANO_BIND_TICK), "--npno", piano]
+    second = row.get("piano_second")
+    if second:
+        # both layers on: layer B's piano goes to the ARM as the second entry and to the SMP at
+        # its own directory index (`lle-smp-second-piano.md`)
+        args += ["--library-second", second, "--library-layer-second", "B"]
+        args += ["--npno-second", second]
     return [*args, *live_return_options()]
 
 

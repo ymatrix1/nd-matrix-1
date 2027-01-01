@@ -45,6 +45,14 @@ impl Stage4Engine {
         match event {
             MidiEvent::NoteOn { note, velocity, .. } => {
                 let channel_idx = channel as usize;
+                // A Note On for a key the channel already holds (a lost Note Off) is dropped, so
+                // the next Note Off releases it. Velocity 0 is not a strike.
+                // VERIFIED (ARM run, OS v1.66, `tools/arm_note_restrike.py`): neither the synth
+                // voice event nor the organ or piano key event runs for the second Note On.
+                // Port checked by `one_note_off_releases_a_key_struck_again_after_a_lost_note_off`.
+                if velocity > 0 && self.key_is_down(channel_idx, note) {
+                    return;
+                }
                 let shift = self.incoming_transpose(channel);
                 let Some(sounding) = self.transposed_note_by(note, shift) else {
                     return;
@@ -83,9 +91,7 @@ impl Stage4Engine {
                 }
                 for layer in LayerId::ALL {
                     if recipients & (1 << (layer as u8)) != 0 {
-                        let count =
-                            &mut self.note_hold_counts[channel_idx][note as usize][layer as usize];
-                        *count = count.saturating_add(1);
+                        self.keys_held[channel_idx][note as usize][layer as usize] = true;
                     }
                 }
             }
@@ -230,24 +236,27 @@ impl Stage4Engine {
         self.layer_levels[layer as usize].base = norm;
     }
 
-    /// One key release of `(channel, note)` on every layer that took the key down.
+    /// Whether any layer holds the key `note` of `channel`.
+    fn key_is_down(&self, channel: usize, note: u8) -> bool {
+        self.keys_held[channel][usize::from(note)].contains(&true)
+    }
+
+    /// The key release of `(channel, note)` on every layer that took the key down.
     pub(super) fn handle_note_off(&mut self, channel: u8, note: u8) {
         let channel_idx = usize::from(channel);
-        let counts = &self.note_hold_counts[channel_idx][usize::from(note)];
-        let was_held = counts.iter().any(|&held| held > 0);
+        let was_held = self.key_is_down(channel_idx, note);
         if was_held {
             self.clock_key_released();
         }
         for layer in LayerId::ALL {
-            let count = &mut self.note_hold_counts[channel_idx][usize::from(note)][layer as usize];
-            if *count == 0 {
+            let held = &mut self.keys_held[channel_idx][usize::from(note)][layer as usize];
+            if !std::mem::take(held) {
                 continue;
             }
-            *count -= 1;
             let held_on_any_channel = self
-                .note_hold_counts
+                .keys_held
                 .iter()
-                .any(|counts| counts[usize::from(note)][layer as usize] > 0);
+                .any(|notes| notes[usize::from(note)][layer as usize]);
             if !held_on_any_channel {
                 let sounding = self.sounding_note(channel_idx, note);
                 self.release_or_hold(layer, sounding);
@@ -319,16 +328,19 @@ impl Stage4Engine {
 
     #[cfg(test)]
     pub(super) fn note_recipients_for_test(&self, channel: u8, note: u8) -> u8 {
-        self.note_hold_counts[channel as usize][note as usize]
+        self.keys_held[channel as usize][note as usize]
             .iter()
             .enumerate()
-            .fold(0, |mask, (layer, count)| {
-                if *count > 0 {
-                    mask | (1 << layer)
-                } else {
-                    mask
-                }
-            })
+            .fold(
+                0,
+                |mask, (layer, held)| {
+                    if *held {
+                        mask | (1 << layer)
+                    } else {
+                        mask
+                    }
+                },
+            )
     }
 }
 

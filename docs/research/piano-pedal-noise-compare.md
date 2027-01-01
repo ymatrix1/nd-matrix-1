@@ -138,3 +138,137 @@ Known misses of the fit:
 1. Answered 2026-12-24: the owner listened to the A/B renders and keeps the current noise ("Keep the current noise" (translated from Portuguese), reported by the coordinating session). The Salamander voice stays opt-in ([D1518](../decisions/D1518-salamander-pedal-noise-voicing-is-opt-in.md)).
 2. Measure a velocity-90 Salamander note to replace the third-party strike level (needs approval to download note samples).
 3. Get the instrument's pedal file ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md) s6); it replaces both voicings.
+
+## 5. Videos of a Stage 4 (the default voicing, [D1763](../decisions/D1763-video-pedal-noise-is-the-default.md))
+
+- **Checked date:** 2026-12-26 and 27.
+- **Sources:** links, sizes and SHA-256 in [recording-sources-pedal-harpsichord](recording-sources-pedal-harpsichord.md) s1. Third party, never committed.
+  - `demo`: the Stage 4 "Triple Pedal 2" demo (Royal Grand 3D): stereo, pedal meter on screen.
+  - `direct`: a second Triple Pedal 2 video: stereo line recording, no meter and the pedals out of the picture.
+  - `IMG_0158.mov`: mono phone video (White Grand). Used for the **level against a chord** only.
+- **Also used:** the factory bank `Nord Stage 4 Factory Restore RevK v1.66.ns4b` (link in `AGENTS.md`), 3,143,490,731 bytes, SHA-256 `287e80ddaf1725d0c59449aaa586d796eb9837e8e11910dce9d3ea4d19c55ab0`.
+
+All numbers are **EMPIRICAL**.
+
+### The sounds
+
+| Sound | Seen or heard | Fitted from |
+|---|---|---|
+| Hard press | `demo` 261.2, 265.4, 284.4 s (meter jumps to full within one frame); `direct` 130.5, 148.9, 150.6 s | `direct` 150.58 s for its 0.65 s, then the `demo` tail equalised to `direct` |
+| Firm press | `direct` 148.9 s: a lighter fast press, without the ring at 266 Hz of the hard one | `direct` |
+| Medium press | `direct` 117.9, 119.1, 123.7 s, each about half a second before a release | `direct` |
+| Soft press | `demo` 273.0, 280.0, 289.2 s (slow press, 0.45 to 1.9 s, heard when the pedal arrives) | `demo` |
+| Release | `demo` 263.9, 268.5, 286.6 s (80 ms or less); `direct` 118.4, 119.6, 126.4 s | `direct` |
+
+- The two videos play the **same samples**: waveform correlation 0.96 (release) and 0.89 to 0.93 (hard press).
+- The demo's hard press is distorted: against `direct` it lacks 3 to 7 dB from 50 to 400 Hz and has up to 11 dB too much from 1 to 5 kHz. A caption says gain was added. The quiet release differs by 2 dB or less up to 1.6 kHz.
+- Releases over 0.14 s were about 15 dB quieter in the demo, and over 0.25 s silent.
+- The narrator of `direct` (116 to 147 s, read from its captions) says there are two noises, down and release, and that a hard press brings more resonance than a soft one. A forum report also speaks of two sounds ([piano-pedal-noise-resonance](piano-pedal-noise-resonance.md), topic 26511). The waveforms of hard, medium, soft and release differ (cross-correlation of the hard press against soft 0.26); whether some are one recording filtered or re-pitched by velocity is **not decided**.
+- The soft sound's lines (130, 261, 276 Hz) are the strongest in the foot presses of the phone video.
+
+### Model
+
+Each sound is, for mid and side separately: 160 partials `(Hz, time to -60 dB, amplitude, phase)` (80 for side) and 19 third-octave noise bands from 50 Hz to 3.2 kHz with a level at 0, 0.02, 0.06, 0.15, 0.4, 1 and 3 s, under a sixth order 2.8 kHz low pass. That is some 1200 numbers a sound. No waveform or sample is kept. The partials rise over 3 ms, and 40 % of them are kept for above 300 Hz. The noise levels are fitted through a copy of the engine's filters.
+
+### Dark, not hissy
+
+The owner heard the fit as "hissy and open" against a "closed, dark" recording. Measured, it was up to 26 dB over the recording above 5 kHz and 14 dB over from 1.5 to 5 kHz, which the third-octave score (bands within 40 dB of the loudest) did not see. Causes: three fitted stretches had the narrator talking over them; the noise estimate and the engine's filters leaked the rumble into the top. The score now also reports an A-weighted third-octave error (`ear`, bands within 45 dB of the loudest after weighting).
+
+### Method
+
+```bash
+ffmpeg -i audio.m4a -vn -ar 44100 -c:a pcm_s16le demo.wav
+ffmpeg -i audio.webm -vn -ar 44100 -c:a pcm_s16le direct.wav
+python tools/pedal_noise_fit.py fit demo.wav direct.wav --rust crates/nord-core/src/piano/pedal_noise/video_table.rs
+uv run --with torch python tools/pedal_noise_refine.py demo.wav direct.wav --table crates/nord-core/src/piano/pedal_noise/video_table.rs
+cargo fmt --all
+python tools/pedal_noise_fit.py floor demo.wav direct.wav
+ns4 render-patch "Program/Bank A/White Grand.ns4p" --backup BANK.ns4b --note 0 --velocity 1 --cc 64:127@24000 --frames 144000 --wav render.wav
+python tools/pedal_noise_fit.py compare demo.wav direct.wav render.wav hard
+```
+
+`render-patch` needs a note: MIDI note 0 is held, below the piano's range, and silent, so only the pedal is heard. The other renders: medium, an 11-step CC64 ramp 480 frames apart from frame 24000 (`--from 0.55`); soft, 16 steps 1600 frames apart (`--from 0.99`); release, CC64 127 at 24000 and 0 at 480000 (`--from 9.99`).
+
+Fitted stretches the narrator talks over (123.69, 126.44 and 130.48 s) are not used. Partials come from the matrix pencil method in seven bands up to 2.1 kHz, three passes on what is left, a joint least-squares fit and stepwise pruning (`tools/pedal_noise_model.py`). No partial may decay slower than 1.5 times the whole sound, so none comes back after the stretch it was fitted on. The noise bands give what the partials leave. The distances are in `tools/pedal_noise_score.py`.
+
+**Refinement** (`tools/pedal_noise_refine.py`, needs PyTorch): every number of the table is then moved by gradient descent until the log magnitude spectra over time (windows of 256, 1024 and 4096 samples at 11,025 Hz, A-weighted) match the fit target, with the energy of each third octave as a second term (one take's spectrum is jagged, and matching its log bin by bin leaves noise short). The table keeps its shape and size. The held-out numbers are below.
+
+**Held out** (no fit sees them): hard press `demo` 261.262 s (equalised as the fitted one), medium `direct` 119.05 s, soft `demo` 279.956 s, release `direct` 118.39 s.
+
+### The loud release
+
+The first A/B was wrong: it placed the events at other times than the recording's and compared the release after a slammed pedal with the quiet release. In `direct`, that release (149.685 and 151.39 s) is **louder than the press before it**, about 16 dB over the quiet release. It is a fifth sound, fitted on 151.39 and scored on 149.685.
+
+### Floor: one real play against another
+
+| Sound | Third-octave mean, mid / side, dB | STFT distance, mid / side, dB | Waveform residual, mid / side, dB |
+|---|---|---|---|
+| Hard press | 0.1 / 0.2 | 0.8 / 1.6 | -28.7 / -23.0 |
+| Medium press | 1.5 / 1.5 | 3.4 / 5.2 | -11.7 / -6.8 |
+| Soft press | 0.1 / 0.3 | 4.2 / 4.9 | -14.9 / -9.4 |
+| Release | 5.7 / 1.4 | 3.0 / 4.3 | -14.5 / -9.8 |
+
+The medium and release plays overlap the sound before them, which raises their floor.
+
+### Held-out plays: the fitted sound against a play it never saw
+
+| Sound | `ear` mean, mid / side, dB | Third-octave mean, mid / side, dB |
+|---|---|---|
+| Hard press | 0.9 / 3.1 | 0.9 / 1.5 |
+| Medium press | 2.0 / 1.7 | 1.8 / 1.9 |
+| Loud release | 0.9 / 0.9 | 0.8 / 0.9 |
+| Quiet release | 3.6 / 1.3 | 4.1 / 1.4 |
+| Soft press | 6.6 / 8.5 | 4.6 / 6.5 |
+
+The soft press exists only in the demo, whose hiss above 3.2 kHz the model now leaves out; that is most of its number.
+
+### The clean stretches, engine against recording
+
+The same event times as `direct`, one gain for everything, mid channel:
+
+| Time, s | Event | Level, recording / render, dB | Third-octave mean, dB |
+|---|---|---|---|
+| 117.89 | medium press | -42.8 / -43.2 | 0.7 |
+| 118.39 | quiet release | -38.4 / -37.0 | 2.2 |
+| 119.09 | medium press | -44.8 / -43.2 | 1.2 |
+| 119.58 | quiet release | -37.0 / -37.2 | 2.5 |
+| 148.87 | firm press (fitted on this take) | -34.1 / -34.5 | 0.5 |
+| 149.69 | loud release | -26.7 / -26.3 | 0.7 |
+| 150.58 | hard press (its own start is fitted) | -27.8 / -28.1 | 0.8 |
+| 151.39 | loud release | -28.6 / -28.9 | 2.3 |
+
+The pedal moves of this comparison are 90 ms (medium), 55 ms (firm), a jump (hard and loud release) and 40 ms (quiet release), each ending at the event time.
+
+**The hard press takes its tone from the more open take.** The owner heard the second hard press as "drier" than the recording. The two hard takes of `direct` differ: at 800 to 1600 Hz the render was 7 to 8 dB under the take at 150.58 s and about 5 dB over the one at 148.87 s, because the fit averaged them. The hard press now uses 150.58 s only, and 148.87 s is the firm press. Its start is that take itself, not the demo equalised: the demo's click is about 8 dB weaker at 1.2 to 3 kHz. After that the render is within 1.3 dB of the take from 40 to 1600 Hz past the first 80 ms, and within 3.2 dB in every band.
+
+**Inaudible it is not claimed to be.** The model has one strength of hard press, and the string lines above 400 Hz are partly noise.
+
+### After a release
+
+The owner heard the release as lacking the recording's rub of felt on the low strings. The release sounds match their own takes, but the press before them rang on underneath (t60 2.5 s, from one hard press) where the recording falls quiet above 300 Hz: up to 15 dB over, 100 to 400 ms after the release. Band levels in windows over the four releases of `direct` (118.39, 119.58, 149.685, 151.39 s), render against recording:
+
+| Damping of the press, t60 | Mean error, dB | Largest, dB |
+|---|---|---|
+| 2.5 s | 2.2 | 15.3 |
+| 1.0 s | 1.6 | 9.6 |
+| 0.4 s (used) | 1.4 | 8.3 |
+| 0.15 s | 1.4 | 8.3 |
+
+The friction itself is not modelled: partials and steady noise give its spectrum, not its grain.
+
+### Limits
+
+- Compressed uploads. `direct` has no added gain that we know of, but its mix is not known either.
+- The level against a note comes from the phone video: chord velocity and notes unknown, phone microphone and gain control in it. A six-note reading of that chord would make the voicing 5 dB louder.
+- **The pedal travel of the medium press is ASSUMED** (90 ms, between hard and soft): `direct` does not show the pedal.
+- A few takes of each sound. Two piano sounds at most; whether the pedal samples differ by piano is not known.
+- A switch pedal sends a jump, so with the default voicing every press is the hard one and every release the loud one. `--classic-pedal-noise` restores the sound before D1763.
+- The blend between neighbouring presses is ASSUMED.
+- Louder releases than the fitted one, over a ringing hard press (`direct` 149.7 and 151.4 s), are not modelled.
+
+### Follow-ups
+
+1. Answered 2026-12-28: the owner heard the A/B renders and asked for the fit to be the default (D1763). They had noted a hiss at the release in the recording; nothing was fitted for it on its own.
+2. The owner still hears some highs missing and keeps the sound as it is for now (2026-12-28). The model has no noise above 3.2 kHz and a 2.8 kHz low pass, because `direct` holds only its floor up there; a recording with a wider band would settle what belongs there.
+3. Open: `tools/pedal_noise_refine.py` fits against noise templates whose level includes the low pass in the normalisation, so they are 1.4 dB (2.5 kHz band) and 6.9 dB (3.2 kHz band) louder than the engine plays them, and the table is that much short there. Fixing it needs a refit, which changes the sound the owner approved. The owner chose to leave it for now and improve it later (2026-12-31, as relayed by the coordinating session; bean `ns4-pnhf`).
+4. A line recording of the owner's Stage 4 with no speech and the pedal in view (or CC64 logged over MIDI), a chord at a known velocity, would settle the travel of each sound and the level.

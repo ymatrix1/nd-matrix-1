@@ -63,9 +63,8 @@ impl Stage4Engine {
             for note in 0..128u8 {
                 let sounding = self.sounding_note(channel, note);
                 for layer in LayerId::ALL {
-                    let count = &mut self.note_hold_counts[channel][note as usize][layer as usize];
-                    if *count > 0 {
-                        *count = 0;
+                    let held = &mut self.keys_held[channel][note as usize][layer as usize];
+                    if std::mem::take(held) {
                         self.layer_note_off(layer, sounding);
                     }
                 }

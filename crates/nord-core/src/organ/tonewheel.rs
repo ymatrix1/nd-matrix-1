@@ -118,6 +118,17 @@ impl OrganLayer {
         {
             return ToneWheelSource::Legacy;
         }
+        // the opt-in Farfisa processor needs no `--tone-source`: its built stage selects the divider
+        if self.farfisa_processor
+            && self.farfisa_keys.is_some()
+            && self.model == super::OrganModel::Farfisa
+            && matches!(
+                self.tonewheel_source,
+                ToneWheelSource::ModelDefault | ToneWheelSource::Firmware
+            )
+        {
+            return ToneWheelSource::FarfisaWheels;
+        }
         self.tonewheel_source.resolve(self.model)
     }
 

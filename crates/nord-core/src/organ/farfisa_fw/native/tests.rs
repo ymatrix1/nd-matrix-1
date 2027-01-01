@@ -159,6 +159,9 @@ fn assert_same_state(reference: &FarfisaFw, native: &FarfisaFw, what: &str) {
     );
 }
 
+/// One key's weight word (`organ/farfisa_key_law.rs`).
+const ONE: f32 = f32::from_bits(0x3CAA_AA80);
+
 #[test]
 fn from_reader_checks_the_record_layout() {
     let (win, w) = synthetic(7, false);
@@ -228,9 +231,9 @@ fn native_equals_the_interpreter_on_the_oracle_goldens() {
         let (mut reference, mut native) = (FarfisaFw::interpreter(&image), FarfisaFw::new(&image));
         for fw in [&mut reference, &mut native] {
             for key in [60, 64, 67] {
-                fw.set_key(key, 1.0);
+                fw.set_key(key, ONE);
             }
-            fw.set_bias(true);
+            fw.set_bias(1);
             fw.set_lattice_flag(flag);
         }
         let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
@@ -260,8 +263,8 @@ fn native_equals_the_interpreter_on_random_keys_tabs_and_tables() {
                 let key = 24 + xorshift(&mut s) % 85;
                 let gain = 0.2 + (xorshift(&mut s) % 100) as f32 / 100.0;
                 for fw in [&mut reference, &mut native] {
-                    fw.set_key(key, gain);
-                    fw.set_bias(true);
+                    fw.set_key(key, gain * ONE);
+                    fw.set_bias(1);
                 }
                 held.push(key);
             }

@@ -105,6 +105,8 @@ mod press_order;
 mod render;
 mod render_va;
 mod run_switches;
+mod sample_level;
+pub(crate) use sample_level::key_levels as sample_key_levels;
 mod sample_dyn;
 mod sample_eq;
 mod sample_fade_in;
@@ -474,7 +476,8 @@ pub struct SynthLayer {
     pub(crate) channel_slot: Option<usize>,
     /// Stored layer pan of the program, -60 (left) to 60 (right).
     pub layer_pan: i8,
-    /// Opt-in `--synth-layer-pan`: `layer_pan` is heard (`layer_pan.rs`).
+    /// `layer_pan` is heard (`layer_pan.rs`). On by default, `--legacy-synth-layer-pan` turns it
+    /// off; a [`SynthLayer::legacy`] layer starts with it off.
     pub layer_pan_law: bool,
     /// Start phases of the voice channels from the OS update file (`p_start_phases.rs`), set with
     /// the switch above; `None` keeps the ASSUMED spread.
@@ -663,6 +666,9 @@ pub struct SynthLayer {
     /// On by default since D1314b: play each stroke through the SY unpacker's tail filter
     /// (`cbin::sample_tail`, which tags the selector and the filter and names their checks; D1317).
     pub sample_deemphasis: bool,
+    /// Opt-in `--sample-map-gain`: a sample note's level is the map gains of its file
+    /// (`sample_level.rs`) instead of the stroke gain.
+    pub sample_map_gain: bool,
     /// The SY's sample loop (`sample_loop.rs`): ring taps over the loop end, and strokes with a
     /// decay field loop and fade. On by default since D1769; `--legacy-sample-loop` turns it off.
     pub sample_loop_fw: bool,
@@ -968,6 +974,7 @@ impl SynthLayer {
             fw_osc_pre_filter: false,
             fw_adr_law: false,
             settled_rates: false,
+            layer_pan_law: false,
             fw_stage3: false,
             firmware_velocity: false,
             arp_firmware_walk: false,
@@ -988,6 +995,7 @@ impl SynthLayer {
             mono_restart: false,
             sample_zone_fw: false,
             sample_deemphasis: false,
+            sample_map_gain: false,
             sample_pitch_fw: false,
             sample_loop_fw: false,
             sample_eq: None,
@@ -1029,7 +1037,7 @@ impl SynthLayer {
             next_channel: None,
             channel_slot: None,
             layer_pan: 0,
-            layer_pan_law: false,
+            layer_pan_law: true,
             stage_unison_phases: None,
             ladder_makeup: None,
             strip_stage: None,
@@ -1081,6 +1089,7 @@ impl SynthLayer {
             sample_slots_fw: false,
             firmware_restrike: false,
             sample_deemphasis: true,
+            sample_map_gain: false,
             sample_loop_fw: true,
             sample_eq: None,
             sample_vel: None,

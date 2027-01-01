@@ -115,8 +115,8 @@ PIANO_RULES = (
         lambda c: c["p"]["soft_release"], "piano_soft_release",
     ),
     Rule(
-        "piano.pedal_noise", A, "Pedal Noise: modelled noise, by ear (heard on pedal edges)",
-        "docs/decisions/D1726a", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
+        "piano.pedal_noise", A, "Pedal Noise: fitted to videos of a Stage 4 (heard on pedal edges)",
+        "docs/decisions/D1763", lambda c: c["p"]["pedal_noise"], "salamander_pedal_noise",
     ),
     Rule(
         "piano.harpsichord_touch", A, "Harpsichord touch: engine velocity rule",

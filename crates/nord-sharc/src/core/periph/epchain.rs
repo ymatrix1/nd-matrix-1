@@ -96,6 +96,9 @@ pub struct Transfer {
     pub count: u32,
     /// `true`: external to internal (`CPDR` = 0).
     pub to_dm: bool,
+    /// The flash latch in force when the transfer ran (0 without a flash): a bank 3 read's
+    /// flash word is `latch << 24 | (ext & 0xFF_FFFF)`.
+    pub latch: u32,
 }
 
 impl Transfer {
@@ -223,6 +226,7 @@ impl EpChain {
                 int_mod: im,
                 count: c,
                 to_dm: cp & CPDR == 0,
+                latch: 0,
             };
             self.exec(&t, dm);
             cp = next;
@@ -268,7 +272,8 @@ impl EpChain {
             }
         }
         if self.log.len() < LOG_CAP {
-            self.log.push(*t);
+            let latch = self.flash.as_ref().map_or(0, |f| f.latch());
+            self.log.push(Transfer { latch, ..*t });
         }
     }
 }
@@ -412,6 +417,7 @@ mod tests {
             int_mod: 1,
             count: 2,
             to_dm: false,
+            latch: 0,
         };
         assert!(!t.hits_window());
     }

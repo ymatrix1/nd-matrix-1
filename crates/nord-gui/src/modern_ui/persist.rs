@@ -36,8 +36,10 @@ pub struct ModernUiPrefs {
     pub layout: String,
     #[serde(default = "default_ui_scale")]
     pub ui_scale: f32,
-    #[serde(default)]
-    pub light_mode: bool,
+    /// The chosen theme (`true` light); absent while it follows the system. A file written
+    /// before that option has it, so what it saved stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light_mode: Option<bool>,
     /// Name of the chosen style (`ui_styles.json` holds the saved ones).
     #[serde(default)]
     pub ui_style: String,
@@ -185,7 +187,7 @@ pub fn snapshot(modern: &ModernUiState, audio_device: Option<String>) -> ModernU
             super::shortcuts::SCALE_RANGE.0,
             super::shortcuts::SCALE_RANGE.1,
         ),
-        light_mode: modern.light_mode,
+        light_mode: modern.theme_choice(),
         ui_style: modern.ui_style.clone(),
         window_size: sanitize_window_size(modern.window_size),
         window_pos: sanitize_window_pos(modern.window_pos),
@@ -243,7 +245,7 @@ pub fn apply(prefs: &ModernUiPrefs, modern: &mut ModernUiState) -> AudioDeviceCh
     if prefs.ui_scale >= min && prefs.ui_scale <= max {
         modern.ui_scale = prefs.ui_scale;
     }
-    modern.light_mode = prefs.light_mode;
+    modern.set_theme_choice(prefs.light_mode);
     modern.ui_style.clone_from(&prefs.ui_style);
     modern.keybed_collapsed = prefs.keybed_hidden;
     modern.window_size = sanitize_window_size(prefs.window_size);
@@ -312,6 +314,23 @@ mod tests {
     }
 
     #[test]
+    fn the_saved_theme_stays_and_no_choice_is_not_written() {
+        let json = serde_json::to_string(&snapshot(&ModernUiState::new(true), None)).unwrap();
+        assert!(
+            !json.contains("light_mode"),
+            "older versions read it as a bool"
+        );
+        let mut modern = ModernUiState::new(true);
+        apply(&serde_json::from_str(&json).unwrap(), &mut modern);
+        assert_eq!(modern.theme_choice(), None);
+        for saved in [true, false] {
+            let old = json.replacen('{', &format!("{{\"light_mode\":{saved},"), 1);
+            apply(&serde_json::from_str(&old).unwrap(), &mut modern);
+            assert_eq!(modern.theme_choice(), Some(saved));
+        }
+    }
+
+    #[test]
     fn a_text_size_above_140_percent_round_trips() {
         let mut modern = ModernUiState::new(true);
         modern.ui_scale = 2.5;
@@ -326,7 +345,7 @@ mod tests {
     fn prefs_round_trip_favorites_presets_layout_and_audio_device() {
         let mut s = ModernUiState::new(true);
         s.layout = LayoutMode::Stacked;
-        s.light_mode = true;
+        s.set_theme_choice(Some(false));
         s.keybed_collapsed = true;
         s.window_size = Some([1440.0, 920.0]);
         s.window_pos = Some([120.0, 80.0]);
@@ -349,7 +368,7 @@ mod tests {
         let mut restored = ModernUiState::new(true);
         let choice = apply(&loaded, &mut restored);
         assert_eq!(restored.layout, LayoutMode::Stacked);
-        assert!(restored.light_mode);
+        assert_eq!(restored.theme_choice(), Some(false));
         assert!(restored.keybed_collapsed);
         assert_eq!(restored.audio_buffer_frames, Some(512));
         assert_eq!(restored.window_size, Some([1440.0, 920.0]));

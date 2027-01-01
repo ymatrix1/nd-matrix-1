@@ -1,4 +1,5 @@
-//! The two voicings of the pedal noise model: the default one and an opt-in fit to recordings.
+//! The voicings of the pedal noise model: the default one, fitted to recordings of a Stage 4,
+//! and two opt-in ones.
 
 use super::event::{shape, Kind, Shape};
 use super::{RUMBLE_BAND_HZ, RUMBLE_LEVEL, RUMBLE_T60_S, RUSTLE_BAND_HZ};
@@ -6,11 +7,14 @@ use super::{RUMBLE_BAND_HZ, RUMBLE_LEVEL, RUMBLE_T60_S, RUSTLE_BAND_HZ};
 /// Which set of constants the model plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Voicing {
-    /// The sound the owner chose by ear (D1424).
-    #[default]
-    Default,
+    /// The sound the owner chose by ear (D1424), the default until D1763.
+    Classic,
     /// Opt-in fit to the Salamander Grand Piano V3 pedal recordings.
     Salamander,
+    /// Fit to videos of a Stage 4: the damper pedal plays [`super::video`], the soft and
+    /// sostenuto pedals, which the videos do not show, the classic model.
+    #[default]
+    Video,
 }
 
 /// Level and decay of the rumble after pedal down.
@@ -30,7 +34,7 @@ pub(super) struct Bands {
 impl Voicing {
     pub(super) fn shape(self, kind: Kind) -> Shape {
         match self {
-            Voicing::Default => shape(kind),
+            Voicing::Classic | Voicing::Video => shape(kind),
             Voicing::Salamander => salamander_shape(kind),
         }
     }
@@ -47,7 +51,7 @@ impl Voicing {
 
     pub(super) fn rumble(self) -> Rumble {
         match self {
-            Voicing::Default => Rumble {
+            Voicing::Classic | Voicing::Video => Rumble {
                 level: RUMBLE_LEVEL,
                 t60_s: RUMBLE_T60_S,
             },
@@ -60,7 +64,7 @@ impl Voicing {
 
     pub(super) fn bands(self) -> Bands {
         match self {
-            Voicing::Default => Bands {
+            Voicing::Classic | Voicing::Video => Bands {
                 rustle_hz: RUSTLE_BAND_HZ,
                 rumble_hz: RUMBLE_BAND_HZ,
             },
@@ -135,20 +139,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_default_voicing_is_the_untouched_model() {
-        assert_eq!(Voicing::default(), Voicing::Default);
-        assert_eq!(Voicing::Default.rumble().level, RUMBLE_LEVEL);
-        assert_eq!(Voicing::Default.rumble().t60_s, RUMBLE_T60_S);
-        assert_eq!(Voicing::Default.bands().rustle_hz, RUSTLE_BAND_HZ);
-        assert_eq!(Voicing::Default.bands().rumble_hz, RUMBLE_BAND_HZ);
-        assert_eq!(Voicing::Default.shape(Kind::DamperUp).rustle_hold_s, 0.0);
-        assert!(!Voicing::Default.steep());
-        assert_eq!(Voicing::Default.rumble_common_share(), None);
+    fn the_classic_voicing_is_the_untouched_model() {
+        assert_eq!(Voicing::default(), Voicing::Video);
+        assert_eq!(Voicing::Classic.rumble().level, RUMBLE_LEVEL);
+        assert_eq!(Voicing::Classic.rumble().t60_s, RUMBLE_T60_S);
+        assert_eq!(Voicing::Classic.bands().rustle_hz, RUSTLE_BAND_HZ);
+        assert_eq!(Voicing::Classic.bands().rumble_hz, RUMBLE_BAND_HZ);
+        assert_eq!(Voicing::Classic.shape(Kind::DamperUp).rustle_hold_s, 0.0);
+        assert!(!Voicing::Classic.steep());
+        assert_eq!(Voicing::Classic.rumble_common_share(), None);
     }
 
     #[test]
     fn the_salamander_voicing_is_quieter_and_rings_longer() {
-        let (d, s) = (Voicing::Default, Voicing::Salamander);
+        let (d, s) = (Voicing::Classic, Voicing::Salamander);
         for kind in [
             Kind::DamperDown,
             Kind::DamperUp,
@@ -159,5 +163,16 @@ mod tests {
         }
         assert!(s.rumble().t60_s > 5.0 * d.rumble().t60_s);
         assert!(s.steep());
+    }
+
+    #[test]
+    fn the_video_voicing_leaves_soft_and_sostenuto_classic() {
+        let v = Voicing::Video;
+        for kind in [Kind::SoftShift, Kind::Sostenuto] {
+            assert_eq!(v.shape(kind).knock, Voicing::Classic.shape(kind).knock);
+        }
+        assert!(!v.steep());
+        assert_eq!(v.rumble_common_share(), None);
+        assert_eq!(v.bands().rustle_hz, RUSTLE_BAND_HZ);
     }
 }

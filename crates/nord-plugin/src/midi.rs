@@ -492,6 +492,27 @@ mod tests {
         }
     }
 
+    /// OmniSplit merges the channels nothing listens to into one keyboard (D2143): the same key
+    /// from two of them is one held key, and the first release ends it.
+    #[test]
+    fn omni_split_holds_one_key_for_merged_channels() {
+        let params = Stage4Params::default();
+        let mut engine = Stage4Engine::new(48_000.0);
+        let mut send = |event| {
+            route_plugin_event(&mut engine, &params, MidiRoutingMode::OmniSplit, event);
+            engine.telemetry().held_notes[60 >> 5] & (1 << (60 & 31)) != 0
+        };
+        assert!(send(note_on(3)));
+        assert!(send(note_on(4)));
+        assert!(!send(NoteEvent::NoteOff {
+            timing: 0,
+            voice_id: None,
+            channel: 3,
+            note: 60,
+            velocity: 0.0,
+        }));
+    }
+
     fn note(channel: u8) -> CoreMidiEvent {
         CoreMidiEvent::NoteOn {
             channel,

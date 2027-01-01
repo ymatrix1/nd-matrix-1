@@ -90,6 +90,7 @@ mod program_globals;
 mod program_ops;
 mod program_perf;
 mod pstick;
+mod rotary_program;
 mod routing;
 mod section_edit;
 mod settings;
@@ -129,6 +130,8 @@ mod tests_program;
 mod tests_program_transpose;
 #[cfg(test)]
 mod tests_pump_load;
+#[cfg(test)]
+mod tests_repeated_note_on;
 #[cfg(test)]
 mod tests_ring_mod_rate;
 #[cfg(test)]
@@ -201,6 +204,7 @@ pub struct Stage4Engine {
     /// [`Self::apply_organ_sharing`].
     pub organ_shared_vibrato: bool,
     vox_vibrato: vox_vibrato::VoxVibrato,
+    rotary_program: rotary_program::RotaryProgram,
     pub piano_a: Box<PianoLayer>,
     pub piano_b: Box<PianoLayer>,
     pub synth_a: Box<SynthLayer>,
@@ -279,7 +283,7 @@ pub struct Stage4Engine {
     pub output_routing: OutputRouting,
     /// Sound menu Organ Keyboard Trigger Point.
     pub organ_trigger: OrganTrigger,
-    note_hold_counts: Box<[[[u8; 7]; 128]; 16]>,
+    keys_held: Box<[[[bool; 7]; 128]; 16]>,
     /// Per-program transpose in semitones (`-6..=6`, manual p.40).
     transpose: i8,
     /// Transpose stored in the loaded program (0 when its enable is off); applied only when
@@ -451,6 +455,7 @@ impl Stage4Engine {
             organ_b: heap(|| engine_organ(fs)),
             organ_shared_vibrato: false,
             vox_vibrato: Default::default(),
+            rotary_program: Default::default(),
             piano_a: heap(|| engine_piano(fs)),
             piano_b: heap(|| {
                 let mut piano = engine_piano(fs);
@@ -497,7 +502,7 @@ impl Stage4Engine {
             extern_menu: ExternMenu::default(),
             output_routing: OutputRouting::default(),
             organ_trigger: OrganTrigger::default(),
-            note_hold_counts: Box::new([[[0; 7]; 128]; 16]),
+            keys_held: Box::new([[[false; 7]; 128]; 16]),
             transpose: 0,
             stored_transpose: 0,
             firmware_program_transpose: true,

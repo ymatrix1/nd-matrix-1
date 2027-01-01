@@ -229,8 +229,12 @@ fn render_hash(
 /// D1925: the plugin engine takes `FirmwareOptions::from_args(&[])` like the standalone (ladder
 /// envelope, ladder rate, oscillator before the filter, firmware routing), recorded without
 /// `NS4_WAVE_TABLES` on Linux x86_64; on top of D1775 from `0x1c42_4e40_11ec_da13`.
+/// D1763: the pedal noise fitted to a Stage 4 is the default and the script moves the sustain
+/// pedal, from `0x7976_ffaf_745f_ff45`.
+/// D1763: noise bands of the pedal sounds that start quiet now rise as fitted, from
+/// `0x144d_de25_49db_8f90`.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-const GOLDEN_HASH: u64 = 0x7976_ffaf_745f_ff45;
+const GOLDEN_HASH: u64 = 0x9710_3de4_1043_101f;
 
 /// Hash of the script with the bridge off, rendered here (the path without the bridge).
 fn baseline_hash() -> u64 {

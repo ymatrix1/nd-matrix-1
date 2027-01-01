@@ -35,6 +35,7 @@ pub mod core_alias;
 pub mod digest_parts;
 pub mod display;
 pub mod engine;
+mod engine_smp;
 mod engine_tiers;
 pub mod fake_arm;
 pub mod ffs_image;

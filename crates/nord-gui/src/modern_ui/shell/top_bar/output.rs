@@ -39,7 +39,7 @@ pub(super) fn output_group(
     }
     // Sun / Moon Dark <-> Light Theme Icon Toggle (24x24, right next to Settings gear)
     if widgets::theme_toggle_button(ui, modern.light_mode).clicked() {
-        modern.light_mode = !modern.light_mode;
+        modern.set_theme_choice(Some(!modern.light_mode));
         theme::apply_modern_visuals_mode(ui.ctx(), modern.light_mode);
     }
     let (setup_lbl, setup_col) = if all_ready {

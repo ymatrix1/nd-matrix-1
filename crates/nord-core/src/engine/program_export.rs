@@ -95,7 +95,11 @@ impl ProgramState {
         o.percussion_fast_b = b.percussion_fast_decay;
         o.percussion_third_b = b.percussion_third_harmonic;
         o.rotary_enabled = a.rotary_enabled;
-        o.rotary_speed = a.rotary_speed;
+        o.set_rotary(
+            a.rotary_speed,
+            a.rotary_stop_mode,
+            self.rotary_from_firmware,
+        );
         o.rotary_drive = a.rotary_drive * 10.0;
         level(
             &mut o.layer_a_level,

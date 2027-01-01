@@ -12,6 +12,16 @@ use std::path::PathBuf;
 #[path = "events.rs"]
 mod events;
 
+/// The bytes of a `.npno` for the SMP flash, refused before reading when over the cap.
+pub fn read_npno(p: &std::path::Path) -> Result<Vec<u8>, String> {
+    let fail = |e: std::io::Error| format!("{}: {e}", p.display());
+    let len = std::fs::metadata(p).map_err(fail)?.len();
+    if len > nord_sharc::runner::live_flash::MAX_BYTES {
+        return Err(format!("{}: {len} bytes exceeds the cap", p.display()));
+    }
+    std::fs::read(p).map_err(fail)
+}
+
 pub struct Args {
     pub dir: PathBuf,
     pub ticks: u64,
@@ -19,6 +29,8 @@ pub struct Args {
     pub events: Vec<(u64, LleEvent)>,
     pub dsp_messages: Vec<(u64, Message)>,
     pub npno: Option<PathBuf>,
+    /// The `.npno` of the second piano the ARM loads (`--library-second`), for the SMP flash.
+    pub npno_second: Option<PathBuf>,
     pub no_arm: bool,
     pub wav: Option<String>,
     pub dump_msgs: Option<PathBuf>,
@@ -94,6 +106,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
         events: Vec::new(),
         dsp_messages: Vec::new(),
         npno: None,
+        npno_second: None,
         no_arm: false,
         wav: None,
         dump_msgs: None,
@@ -137,6 +150,7 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
             "--bend" => a.events.push(parse_bend(&val()?)?),
             "--dsp-message" => a.dsp_messages.push(parse_dsp_message(&val()?)?),
             "--npno" => a.npno = Some(val()?.into()),
+            "--npno-second" => a.npno_second = Some(val()?.into()),
             "--no-arm" => a.no_arm = true,
             "--wav" => a.wav = Some(val()?),
             "--dump-msgs" => a.dump_msgs = Some(val()?.into()),
@@ -202,6 +216,9 @@ pub fn parse(args: &[String]) -> Result<Args, String> {
     }
     if a.dir.as_os_str().is_empty() || a.runs == 0 {
         return Err("usage: lle_engine_run --dir DIR [--ticks N] [--runs N] [--note-on T:N:V]... [--note-off T:N]... [--npno FILE] [--no-arm] [--wav OUT]".into());
+    }
+    if a.npno_second.is_some() && a.npno.is_none() {
+        return Err("--npno-second needs --npno".into());
     }
     if a.no_arm && a.boot.is_set() {
         return Err("--boot-log and --volume need the ARM (drop --no-arm)".into());

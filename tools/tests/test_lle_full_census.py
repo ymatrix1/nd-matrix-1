@@ -286,3 +286,15 @@ def test_the_live_return_has_an_opt_out_that_the_stamp_names(tmp_path, monkeypat
     monkeypatch.setenv("NS4_LLE_LIVE_RETURN", "0")
     assert "--live-return" not in fc.oracle_config(piano, "wet")
     assert "NS4_LLE_LIVE_RETURN=0" in fc.oracle_stamp(tmp_path, exe).splitlines()
+
+
+def test_a_two_piano_program_gives_the_oracle_both_files() -> None:
+    one = row(["piano"], piano="a.npno", piano_layer="A")
+    assert "--library-second" not in fc.oracle_config(one, "wet")
+    args = fc.oracle_config({**one, "piano_second": "b.npno"}, "wet")
+    for flag, value in (
+        ("--library-second", "b.npno"),
+        ("--library-layer-second", "B"),
+        ("--npno-second", "b.npno"),
+    ):
+        assert args[args.index(flag) + 1] == value

@@ -26,6 +26,13 @@ fn chord(e: &mut Stage4Engine) -> f32 {
     held
 }
 
+/// The programs here switch the piano section on, where lifting the pedal is heard: these tests
+/// measure the keys, and the pedal's own noise is tested with its model.
+fn no_pedal_noise(e: &mut Stage4Engine) {
+    e.piano_a.pedal_noise_enabled = false;
+    e.piano_b.pedal_noise_enabled = false;
+}
+
 fn lift(e: &mut Stage4Engine) {
     for key in KEYS {
         release(e, key);
@@ -163,6 +170,7 @@ fn a_key_released_after_a_program_change_goes_silent() {
                     sustain(&mut e, pedal);
                     let held = chord(&mut e);
                     e.apply_program(&program(part, keeps));
+                    no_pedal_noise(&mut e);
                     let what = format!("{part:?} cut {cut} keeps {keeps} pedal {pedal}");
                     if keeps && !cut {
                         assert_rings(&mut e, held, &what);
@@ -195,6 +203,7 @@ fn keys_carried_onto_or_off_an_arpeggiator_go_silent() {
                 let mut next = program(LayerId::SynthA, true);
                 next.synth.layer_a.arp_enabled = to;
                 e.apply_program(&next);
+                no_pedal_noise(&mut e);
                 assert_eq!(e.synth_a.arp_mode != ArpMode::Off, to);
                 render(&mut e, 0.2);
                 lift(&mut e);

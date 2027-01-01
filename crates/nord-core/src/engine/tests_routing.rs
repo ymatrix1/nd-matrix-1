@@ -21,12 +21,7 @@ fn note_off_uses_note_on_recipients_even_after_scene_switch() {
         note: 60,
         velocity: 91,
     });
-    assert_eq!(engine.note_recipients_for_test(0, 60), 0b0111_1111);
-    engine.handle_midi(MidiEvent::NoteOff {
-        channel: 0,
-        note: 60,
-        velocity: 0,
-    });
+    // the key is still down, so the repeated Note On adds no layer (`tests_repeated_note_on.rs`)
     assert_eq!(engine.note_recipients_for_test(0, 60), recipients);
     engine.handle_midi(MidiEvent::NoteOff {
         channel: 0,
