@@ -177,8 +177,10 @@ pub struct OracleSounds {
     pub piano: Option<String>,
     /// Piano layer of `piano`: `A` or `B`.
     pub piano_layer: char,
-    /// Both piano layers are on; the oracle plays `piano_layer` only.
+    /// Both piano layers are on.
     pub piano_one_of_two: bool,
+    /// The piano of layer B when both layers are on and name a file (layer A is then `piano`).
+    pub piano_second: Option<String>,
 }
 
 /// [`OracleSounds`] of a program whose references are `refs`.
@@ -208,6 +210,7 @@ pub fn oracle_sounds(p: &ProgramDecoded, refs: &ProgramSoundRefs) -> OracleSound
         layer_samples,
         piano_layer: if a.is_none() && b.is_some() { 'B' } else { 'A' },
         piano_one_of_two: on_a && on_b,
+        piano_second: a.as_ref().and(b.clone()),
         piano: a.or(b),
     }
 }
@@ -337,7 +340,10 @@ mod tests {
         assert_eq!(s.sample.as_deref(), Some("x.nsmp4"));
         assert_eq!(s.layer_samples, [('b', "y.nsmp4".to_string())]);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("b.npno"), 'B'));
-        assert!(!s.piano_one_of_two);
+        assert_eq!(
+            (s.piano_second.as_deref(), s.piano_one_of_two),
+            (None, false)
+        );
         // a layer C that is off takes no sample, and one with the default's sample none of its own
         let both_x = ProgramSoundRefs {
             synth_b: Some("x.nsmp4".into()),
@@ -348,6 +354,7 @@ mod tests {
         p.global.scene_1_mask |= 1 << 2;
         let s = oracle_sounds(&p, &refs);
         assert_eq!((s.piano.as_deref(), s.piano_layer), (Some("a.npno"), 'A'));
+        assert_eq!(s.piano_second.as_deref(), Some("b.npno"));
         assert!(s.piano_one_of_two);
     }
 
