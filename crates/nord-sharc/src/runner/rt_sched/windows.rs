@@ -11,18 +11,18 @@
 //! Windows here.
 use super::{PriorityClass, SchedError, ThreadPriority};
 
-/// VERIFIED: `NORMAL_PRIORITY_CLASS` = 0x20 (`WinBase.h`, `tools/verify_sharc_w21_provenance.py`).
+/// VERIFIED: value in `WinBase.h` (`tools/verify_sharc_w21_provenance.py`).
 pub const NORMAL_PRIORITY_CLASS: u32 = 0x20;
-/// VERIFIED: `HIGH_PRIORITY_CLASS` = 0x80 (`WinBase.h`, `tools/verify_sharc_w21_provenance.py`).
-/// `REALTIME_PRIORITY_CLASS` (0x100) is deliberately not defined.
+/// VERIFIED: value in `WinBase.h` (`tools/verify_sharc_w21_provenance.py`).
+/// `REALTIME_PRIORITY_CLASS` is deliberately not defined.
 pub const HIGH_PRIORITY_CLASS: u32 = 0x80;
-/// VERIFIED: `THREAD_PRIORITY_NORMAL` = 0 (`WinBase.h`, `tools/verify_sharc_w21_provenance.py`).
+/// VERIFIED: value in `WinBase.h` (`tools/verify_sharc_w21_provenance.py`).
 pub const THREAD_PRIORITY_NORMAL: i32 = 0;
-/// VERIFIED: `THREAD_PRIORITY_HIGHEST` = `THREAD_BASE_PRIORITY_MAX` = 2 (`WinBase.h` / `winnt.h`,
+/// VERIFIED: `THREAD_BASE_PRIORITY_MAX` (`WinBase.h` / `winnt.h`,
 /// `tools/verify_sharc_w21_provenance.py`).
 pub const THREAD_PRIORITY_HIGHEST: i32 = 2;
-/// VERIFIED: `THREAD_PRIORITY_TIME_CRITICAL` = `THREAD_BASE_PRIORITY_LOWRT` = 15 (`WinBase.h` /
-/// `winnt.h`, `tools/verify_sharc_w21_provenance.py`).
+/// VERIFIED: `THREAD_BASE_PRIORITY_LOWRT` (`WinBase.h` / `winnt.h`,
+/// `tools/verify_sharc_w21_provenance.py`).
 pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;
 
 pub fn class_value(c: PriorityClass) -> u32 {

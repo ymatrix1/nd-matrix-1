@@ -3,29 +3,34 @@
 
     python tools/verify_sharc_w21_provenance.py [--cces DIR] [--winsdk DIR] [--root DIR]
 
-Parses constants, ranges, register offsets, and universal register name tables directly from the
-Rust sources (no duplicated literals) and checks them against:
-  - CCES 2.12.1 ArchDef XMLs (`ADSP-21489-memory.xml`, `ADSP-21571-memory.xml`,
-    `ADSP-214xx-core.xml`, `ADSP-215xx-core.xml`)
-  - CCES 2.12.1 headers (`SHARC/include/sys/ADSP_21571_device.h`, `SHARC/include/sys/ADSP_21571.h`)
-  - Windows SDK headers (`WinBase.h`, `winnt.h`)
+Reads constants, ranges, `Channel::read` offsets and register name tables from the Rust sources and
+checks them against the CCES 2.12.1 ArchDef XMLs and `sys/ADSP_21571*.h` headers, and the Windows
+SDK `um/WinBase.h` and `um/winnt.h`.
 
-Exits 0 when all available checks pass (printing `SKIP` only when a default external directory is
-absent). Exits 2 if an explicit `--cces` or `--winsdk` path is missing or incomplete. Exits 1 on
-any verification mismatch.
+CCES: `--cces`, else `NS4_CCES`, else `.reference/cces`. Windows SDK include directory of one
+version: `--winsdk`, else `NS4_WINSDK`, else `.reference/winsdk`, else the newest under
+`%ProgramFiles(x86)%/Windows Kits/10/Include`.
+
+An absent default source prints `SKIPPED` (exit 0, or 1 under `NS4_REQUIRE_IMAGES=1`). Exits 2
+when a path given by option or variable lacks files, 1 on any mismatch.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-DEFAULT_CCES = Path("C:/Analog Devices/CrossCore Embedded Studio 2.12.1")
-DEFAULT_WINSDK_ROOT = Path("C:/Program Files (x86)/Windows Kits/10/Include")
 REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CCES = REPO_ROOT / ".reference" / "cces"
+DEFAULT_WINSDK = REPO_ROOT / ".reference" / "winsdk"
+# Where the L1 views of `ADSP-21489-memory.xml` are looked for (first and last address).
+NW_WINDOW = (0x80000, 0xFFFFF)
+SW_WINDOW = (0x100000, 0x1FFFFF)
+MIN_UNIV_CODES = 20
 
 ARCHDEF_FILES = (
     "System/ArchDef/ADSP-21489-memory.xml",
@@ -257,20 +262,21 @@ def check_cces(cces: Path, root: Path) -> list[str]:
     # 1. memory.rs
     memory_rs = (root / "crates/nord-sharc/src/core/memory.rs").read_text(encoding="utf-8")
     sram_lo, sram_hi = parse_rust_range(memory_rs, "SRAM_WORDS")
-    v214_nw = parse_21489_ranges(mem214, 32, 0x80000, 0xFFFFF)
-    if not v214_nw or not (v214_nw[0][0] <= sram_lo and sram_hi <= v214_nw[-1][1]):
-        errors.append(
-            f"memory.rs SRAM_WORDS {sram_lo:#x}..{sram_hi:#x} not inside "
-            f"21489 32-bit L1 views {v214_nw}"
-        )
+    v214_nw = parse_21489_ranges(mem214, 32, *NW_WINDOW)
     b215_nw = parse_21571_p1_l1_blocks(mem215, "32-bit (NW)")
     if len(b215_nw) != 4 or not all(sram_lo <= a and b <= sram_hi for a, b in b215_nw):
         errors.append(
             f"memory.rs SRAM_WORDS {sram_lo:#x}..{sram_hi:#x} missing 21571 NW blocks {b215_nw}"
         )
+    # the exact bounds: the first populated 21571 block and the end of the 21489 views
+    if not v214_nw or not b215_nw or (sram_lo, sram_hi) != (b215_nw[0][0], v214_nw[-1][1]):
+        errors.append(
+            f"memory.rs SRAM_WORDS {sram_lo:#x}..{sram_hi:#x} does not run from the first 21571 "
+            f"NW block {b215_nw[:1]} to the end of the 21489 32-bit L1 views {v214_nw}"
+        )
 
     short_lo, short_hi = parse_rust_range(memory_rs, "SHORT_WORDS")
-    v214_sw = parse_21489_ranges(mem214, 16, 0x100000, 0x1FFFFF)
+    v214_sw = parse_21489_ranges(mem214, 16, *SW_WINDOW)
     if not v214_sw or v214_sw[0][0] != short_lo or v214_sw[-1][1] != short_hi:
         errors.append(
             f"memory.rs SHORT_WORDS {short_lo:#x}..{short_hi:#x} != 21489 16-bit L1 views {v214_sw}"
@@ -313,7 +319,7 @@ def check_cces(cces: Path, root: Path) -> list[str]:
     regs_rs = (root / "crates/nord-sharc/src/visa/regs.rs").read_text(encoding="utf-8")
     sys6, sys7 = parse_rust_name_arrays(regs_rs)
     univ = parse_univ_regs_60_7f(core214)
-    if len(univ) < 20:
+    if len(univ) < MIN_UNIV_CODES:
         errors.append(
             f"ADSP-214xx-core.xml returned only {len(univ)} REG_TYPE_UNIV codes in 0x60..=0x7F"
         )
@@ -358,77 +364,66 @@ def check_winsdk(winsdk: Path, root: Path) -> list[str]:
     return errors
 
 
-def find_default_winsdk() -> Path | None:
-    if not DEFAULT_WINSDK_ROOT.is_dir():
-        return None
-    candidates = sorted(
-        (
-            p
-            for p in DEFAULT_WINSDK_ROOT.iterdir()
-            if p.is_dir() and (p / "um/WinBase.h").is_file() and (p / "um/winnt.h").is_file()
-        ),
-        key=lambda p: p.name,
-        reverse=True,
-    )
-    return candidates[0] if candidates else None
+def find_default_winsdk() -> Path:
+    """`.reference/winsdk`, else the newest installed SDK version, else `.reference/winsdk`."""
+    program_files = os.environ.get("ProgramFiles(x86)")
+    if has_winsdk(DEFAULT_WINSDK) or not program_files:
+        return DEFAULT_WINSDK
+    root = Path(program_files) / "Windows Kits" / "10" / "Include"
+    found = sorted((p for p in root.glob("*") if has_winsdk(p)), key=lambda p: p.name)
+    return found[-1] if found else DEFAULT_WINSDK
+
+
+def has_winsdk(path: Path) -> bool:
+    return (path / "um/WinBase.h").is_file() and (path / "um/winnt.h").is_file()
+
+
+def has_cces(path: Path) -> bool:
+    return all((path / rel).is_file() for rel in (*ARCHDEF_FILES, DMA_DEVICE_H, DMA_DEF_H))
+
+
+def named(option: Path | None, variable: str) -> Path | None:
+    """The path the caller asked for, by option or environment variable."""
+    value = os.environ.get(variable)
+    return option or (Path(value) if value else None)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--cces", type=Path, default=None, help="CCES 2.12.1 install root")
-    ap.add_argument("--winsdk", type=Path, default=None, help="Windows Kits/10/Include/<ver> dir")
+    ap.add_argument("--cces", type=Path, help="CCES 2.12.1 install root")
+    ap.add_argument("--winsdk", type=Path, help="Windows Kits/10/Include/<version> directory")
     ap.add_argument("--root", type=Path, default=REPO_ROOT, help="Repository root")
     args = ap.parse_args(argv)
 
-    root: Path = args.root
+    cces = named(args.cces, "NS4_CCES")
+    winsdk = named(args.winsdk, "NS4_WINSDK")
+    for given, present, what in ((cces, has_cces, "CCES"), (winsdk, has_winsdk, "Windows SDK")):
+        if given is not None and not present(given):
+            print(f"ERROR: {what} path lacks required files: {given}", file=sys.stderr)
+            return 2
+
     errors: list[str] = []
     ran = 0
-
-    # CCES check
-    cces_explicit = args.cces is not None
-    cces = args.cces if cces_explicit else DEFAULT_CCES
-    cces_required = (*ARCHDEF_FILES, DMA_DEVICE_H, DMA_DEF_H)
-    cces_missing = [rel for rel in cces_required if not (cces / rel).is_file()]
-    if cces_missing:
-        if cces_explicit:
-            print(
-                f"ERROR: CCES path missing required files at {cces}: {cces_missing}",
-                file=sys.stderr,
-            )
-            return 2
-        print(f"SKIP: CCES not found at default path {cces}")
-    else:
-        ran += 1
-        errors.extend(check_cces(cces, root))
-
-    # Windows SDK check
-    win_explicit = args.winsdk is not None
-    winsdk = args.winsdk if win_explicit else find_default_winsdk()
-    if (
-        winsdk is None
-        or not (winsdk / "um/WinBase.h").is_file()
-        or not (winsdk / "um/winnt.h").is_file()
+    skipped = 0
+    for source, present, check, what in (
+        (cces or DEFAULT_CCES, has_cces, check_cces, "CCES"),
+        (winsdk or find_default_winsdk(), has_winsdk, check_winsdk, "Windows SDK"),
     ):
-        if win_explicit:
-            print(
-                f"ERROR: Windows SDK path missing um/WinBase.h or um/winnt.h at {winsdk}",
-                file=sys.stderr,
-            )
-            return 2
-        print("SKIP: Windows SDK headers not found at default location")
-    else:
-        ran += 1
-        errors.extend(check_winsdk(winsdk, root))
+        if present(source):
+            ran += 1
+            errors.extend(check(source, args.root))
+        else:
+            skipped += 1
+            print(f"SKIPPED: {what} not found at {source}")
 
     if errors:
         for e in errors:
             print(f"DIFF: {e}", file=sys.stderr)
         return 1
-    if ran == 0:
-        print("SKIP: no external verification sources present")
-        return 0
-    print(f"OK: Wave 21 provenance verified ({ran} source group(s), 0 differences)")
-    return 0
+    if ran:
+        print(f"OK: Wave 21 provenance verified ({ran} source group(s), 0 differences)")
+    required = os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1"
+    return 1 if skipped and required else 0
 
 
 if __name__ == "__main__":

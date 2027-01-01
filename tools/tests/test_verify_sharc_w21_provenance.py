@@ -1,263 +1,214 @@
-"""Unit tests and negative mutation tests for `tools/verify_sharc_w21_provenance.py`."""
+"""Tests for `tools/verify_sharc_w21_provenance.py`.
+
+The unit tests use made-up Rust constants, header excerpts, addresses and register names. The
+last test runs the verifier against an installed CCES and Windows SDK and skips without them.
+"""
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import verify_sharc_w21_provenance as w21
+import testskip  # noqa: E402
+import verify_sharc_w21_provenance as w21  # noqa: E402
 
-SCRIPT = Path(__file__).resolve().parents[1] / "verify_sharc_w21_provenance.py"
-REPO = Path(__file__).resolve().parents[2]
+MEMORY_RS = "crates/nord-sharc/src/core/memory.rs"
+DMA_RS = "crates/nord-sharc/src/core/periph/dma.rs"
+DAG_RS = "crates/nord-sharc/src/core/dag_modes.rs"
+REGS_RS = "crates/nord-sharc/src/visa/regs.rs"
+WIN_RS = "crates/nord-sharc/src/runner/rt_sched/windows.rs"
 
-SYNTH_MEM214 = """<memory>
-  <alias-set>
-    <range start="0x80000" end="0xFFFFF" width="32"/>
-    <range start="0x100000" end="0x1FFFFF" width="16"/>
-  </alias-set>
-</memory>
-"""
+# made-up register offsets: four bytes apart from 0x40 on, in the order of the field map
+OFFSETS = {name: 0x40 + 4 * i for i, name in enumerate(w21.DMA_FIELD_MAP)}
+NW_BLOCKS = [(0x2100, 0x21FF), (0x2300, 0x23FF), (0x2500, 0x25FF), (0x2700, 0x27FF)]
+SW_BLOCKS = [(0x4100, 0x41FF), (0x4300, 0x43FF), (0x4500, 0x45FF), (0x4700, 0x47FF)]
+NAMES = [[f"N{6 + g}_{i}" for i in range(16)] for g in range(2)]
 
-SYNTH_MEM215 = "\n".join(
-    [
-        "<memory>",
-        *[
-            f'  <memory-segment core="P1" name="L1 {kind} Block {i}"'
-            f' start="{st}" end="{en}" width="{w}"/>'
-            for kind, w, i, st, en in [
-                ("32-bit (NW)", 32, 0, "0x00090000", "0x00097FFF"),
-                ("32-bit (NW)", 32, 1, "0x000B0000", "0x000B7FFF"),
-                ("32-bit (NW)", 32, 2, "0x000C0000", "0x000C3FFF"),
-                ("32-bit (NW)", 32, 3, "0x000E0000", "0x000E3FFF"),
-                ("16-bit (SW)", 16, 0, "0x00120000", "0x0012FFFF"),
-                ("16-bit (SW)", 16, 1, "0x00160000", "0x0016FFFF"),
-                ("16-bit (SW)", 16, 2, "0x00180000", "0x00187FFF"),
-                ("16-bit (SW)", 16, 3, "0x001C0000", "0x001C7FFF"),
-            ]
-        ],
-        "</memory>",
-    ]
-)
-
-SYNTH_CORE214 = (
-    "<core>\n"
-    '  <register name="MODE1.SSE" bit-position="14" bit-size="1" parent="MODE1"/>\n'
-    '  <register name="MODE1.BDCST9" bit-position="22" bit-size="1" parent="MODE1"/>\n'
-    '  <register name="MODE1.BDCST1" bit-position="23" bit-size="1" parent="MODE1"/>\n'
-    '  <register name="CB7Sx" bit-position="17" bit-size="1" parent="STKYX"/>\n'
-    '  <register name="CB15Sx" bit-position="18" bit-size="1" parent="STKYX"/>\n'
-    + "\n".join(
-        f'  <register name="{name}" type="REG_TYPE_UNIV" index="{code:#04x}"/>'
-        for code, name in [
-            (0x60, "FADDR"),
-            (0x61, "DADDR"),
-            (0x63, "PC"),
-            (0x64, "PCSTK"),
-            (0x65, "PCSTKP"),
-            (0x66, "LADDR"),
-            (0x67, "CURLCNTR"),
-            (0x68, "LCNTR"),
-            (0x69, "EMUCLK"),
-            (0x6A, "EMUCLK2"),
-            (0x6B, "PX"),
-            (0x6E, "TPERIOD"),
-            (0x6F, "TCOUNT"),
-            (0x70, "USTAT1"),
-            (0x71, "USTAT2"),
-            (0x72, "MODE1"),
-            (0x73, "MMASK"),
-            (0x74, "MODE2"),
-            (0x75, "FLAGS"),
-            (0x76, "ASTATX"),
-            (0x77, "ASTATY"),
-            (0x78, "STKYX"),
-            (0x79, "STKYY"),
-            (0x7A, "IRPTL"),
-            (0x7B, "IMASK"),
-            (0x7C, "IMASKP"),
-            (0x7D, "LIRPTL"),
-            (0x7E, "USTAT3"),
-            (0x7F, "USTAT4"),
-        ]
+SOURCES = {
+    MEMORY_RS: """
+pub(super) const SRAM_WORDS: std::ops::Range<u32> = 0x2100..0x3000;
+pub(super) const SHORT_WORDS: std::ops::Range<u32> = 0x4000..0x5000;
+pub(super) const MODE1_SSE: u32 = 1 << 3;
+""",
+    DMA_RS: "".join(
+        f"const {name}: u32 = 1 << {bit};\n"
+        for name, bit in (("EN", 4), ("WNR", 5), ("TWAIT", 6), ("TWOD", 7), ("IRQDONE", 8))
     )
-    + "\n</core>\n"
-)
+    + "pub fn read(&self, off: u32) -> u32 {\n    match off {\n"
+    + "".join(f"        {at:#x} => self.{name},\n" for name, at in OFFSETS.items())
+    + "        _ => 0,\n    }\n}\n",
+    DAG_RS: """
+const MODE1_BDCST9: u32 = 1 << 9;
+const MODE1_BDCST1: u32 = 1 << 10;
+const CB7S: u32 = 1 << 11;
+const CB15S: u32 = 1 << 12;
+""",
+    REGS_RS: "".join(
+        f"const SYS{6 + g}: [&str; 16] = [{', '.join(chr(34) + n + chr(34) for n in names)}];\n"
+        for g, names in enumerate(NAMES)
+    ),
+    WIN_RS: "".join(
+        f"pub const {name}: u32 = {100 + i};\n" for i, name in enumerate(w21.WIN_CONSTS)
+    ),
+}
 
-SYNTH_CORE215 = """<core>
-  <register name="MODE1.SSE" bit-position="14" bit-size="1" parent="MODE1"/>
-  <register name="MODE1.BDCST9" bit-position="22" bit-size="1" parent="MODE1"/>
-  <register name="MODE1.BDCST1" bit-position="23" bit-size="1" parent="MODE1"/>
-  <register name="STKYX.CB7S" bit-position="17" bit-size="1" parent="STKYX"/>
-  <register name="STKYX.CB15S" bit-position="18" bit-size="1" parent="STKYX"/>
-</core>
-"""
 
-SYNTH_DMA_DEVICE_H = """typedef struct _ADI_DMA_TypeDef {
-    void *  __IO        DSCPTR_NXT;
-    void *  __IO        ADDRSTART;
-    __IO     uint32_t   CFG;
-    __IO     uint32_t   XCNT;
-    __IO     int32_t    XMOD;
-    __IO     uint32_t   YCNT;
-    __IO     int32_t    YMOD;
-    __I __C  uint8_t  RESERVED0[8];
-    void *  __IO        DSCPTR_CUR;
-    __I __C  uint32_t   DSCPTR_PRV;
-    void *  __IO        ADDR_CUR;
-    __IO     uint32_t   STAT;
-    __I __C  uint32_t   XCNT_CUR;
-    __I __C  uint32_t   YCNT_CUR;
-    __I __C  uint8_t  RESERVED1[4];
-} ADI_DMA_TypeDef;
-"""
+def _segments(kind: str, blocks: list[tuple[int, int]]) -> str:
+    return "".join(
+        f'<memory-segment core="P1" name="L1 {kind} Block {i}" start="{a:#x}" end="{b:#x}"/>\n'
+        for i, (a, b) in enumerate(blocks)
+    )
 
-SYNTH_DMA_DEF_H = """#define BITP_DMA_CFG_EN      0
-#define BITP_DMA_CFG_WNR     1
-#define BITP_DMA_CFG_TWAIT  15
-#define BITP_DMA_CFG_TWOD   26
-#define BITP_DMA_STAT_IRQDONE 0
-"""
 
-SYNTH_WINBASE_H = """#define NORMAL_PRIORITY_CLASS             0x00000020
-#define HIGH_PRIORITY_CLASS               0x00000080
-#define THREAD_PRIORITY_NORMAL            0
-#define THREAD_PRIORITY_HIGHEST           THREAD_BASE_PRIORITY_MAX
-#define THREAD_PRIORITY_TIME_CRITICAL     THREAD_BASE_PRIORITY_LOWRT
-"""
-
-SYNTH_WINNT_H = """#define THREAD_BASE_PRIORITY_MAX    2
-#define THREAD_BASE_PRIORITY_LOWRT  15
-"""
+def _core(bits: dict[str, tuple[str, int]], univ: bool) -> str:
+    text = "".join(
+        f'<register name="{name}" bit-position="{bit}" bit-size="1" parent="{parent}"/>\n'
+        for name, (parent, bit) in bits.items()
+    )
+    if univ:
+        text += "".join(
+            f'<register name="{n}" type="REG_TYPE_UNIV" index="{0x60 + 16 * g + i:#04x}"/>\n'
+            for g, names in enumerate(NAMES)
+            for i, n in enumerate(names)
+        )
+    return f"<core>\n{text}</core>\n"
 
 
 def make_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
-    root = tmp_path / "repo"
-    for rel in (
-        "crates/nord-sharc/src/core/memory.rs",
-        "crates/nord-sharc/src/core/periph/dma.rs",
-        "crates/nord-sharc/src/core/dag_modes.rs",
-        "crates/nord-sharc/src/visa/regs.rs",
-        "crates/nord-sharc/src/runner/rt_sched/windows.rs",
-    ):
-        dst = root / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(REPO / rel, dst)
-
-    cces = tmp_path / "cces"
-    (cces / "System/ArchDef").mkdir(parents=True)
-    (cces / "SHARC/include/sys").mkdir(parents=True)
-    (cces / "System/ArchDef/ADSP-21489-memory.xml").write_text(SYNTH_MEM214, encoding="utf-8")
-    (cces / "System/ArchDef/ADSP-21571-memory.xml").write_text(SYNTH_MEM215, encoding="utf-8")
-    (cces / "System/ArchDef/ADSP-214xx-core.xml").write_text(SYNTH_CORE214, encoding="utf-8")
-    (cces / "System/ArchDef/ADSP-215xx-core.xml").write_text(SYNTH_CORE215, encoding="utf-8")
-    (cces / "SHARC/include/sys/ADSP_21571_device.h").write_text(
-        SYNTH_DMA_DEVICE_H, encoding="utf-8"
+    root, cces, winsdk = tmp_path / "repo", tmp_path / "cces", tmp_path / "winsdk"
+    common = {
+        "MODE1.SSE": ("MODE1", 3),
+        "MODE1.BDCST9": ("MODE1", 9),
+        "MODE1.BDCST1": ("MODE1", 10),
+    }
+    fields = "".join(
+        f"    uint32_t {c};\n"
+        if i
+        else f"    uint8_t RESERVED0[{min(OFFSETS.values())}];\n    uint32_t {c};\n"
+        for i, c in enumerate(w21.DMA_FIELD_MAP.values())
     )
-    (cces / "SHARC/include/sys/ADSP_21571.h").write_text(SYNTH_DMA_DEF_H, encoding="utf-8")
-
-    winsdk = tmp_path / "winsdk"
-    (winsdk / "um").mkdir(parents=True)
-    (winsdk / "um/WinBase.h").write_text(SYNTH_WINBASE_H, encoding="utf-8")
-    (winsdk / "um/winnt.h").write_text(SYNTH_WINNT_H, encoding="utf-8")
+    files = {root / rel: text for rel, text in SOURCES.items()}
+    files |= {
+        cces / "System/ArchDef/ADSP-21489-memory.xml": (
+            '<memory><range start="0x2000" end="0x2FFF" width="32"/>'
+            '<range start="0x4000" end="0x4FFF" width="16"/></memory>'
+        ),
+        cces / "System/ArchDef/ADSP-21571-memory.xml": (
+            f"<memory>\n{_segments('32-bit (NW)', NW_BLOCKS)}"
+            f"{_segments('16-bit (SW)', SW_BLOCKS)}</memory>"
+        ),
+        cces / "System/ArchDef/ADSP-214xx-core.xml": _core(
+            common | {"CB7Sx": ("STKYX", 11), "CB15Sx": ("STKYX", 12)}, univ=True
+        ),
+        cces / "System/ArchDef/ADSP-215xx-core.xml": _core(
+            common | {"STKYX.CB7S": ("STKYX", 11), "STKYX.CB15S": ("STKYX", 12)}, univ=False
+        ),
+        cces / w21.DMA_DEVICE_H: (
+            f"typedef struct _ADI_DMA_TypeDef {{\n{fields}}} ADI_DMA_TypeDef;\n"
+        ),
+        cces / w21.DMA_DEF_H: "".join(
+            f"#define {macro} {bit}\n" for bit, (_, macro) in enumerate(w21.DMA_BIT_CONSTS, start=4)
+        ),
+        winsdk / "um/WinBase.h": "".join(
+            f"#define {name} {100 + i}\n" for i, name in enumerate(w21.WIN_CONSTS[:-1])
+        )
+        + f"#define {w21.WIN_CONSTS[-1]} MADE_UP_ALIAS\n",
+        winsdk / "um/winnt.h": f"#define MADE_UP_ALIAS {99 + len(w21.WIN_CONSTS)}\n",
+    }
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     return root, cces, winsdk
 
 
-def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
-def test_passes_on_synthetic_matching_fixture(tmp_path: Path) -> None:
+@pytest.fixture
+def synth(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
+    monkeypatch.setattr(w21, "NW_WINDOW", (0x2000, 0x2FFF))
+    monkeypatch.setattr(w21, "SW_WINDOW", (0x4000, 0x4FFF))
+    for name in ("NS4_CCES", "NS4_WINSDK", "NS4_REQUIRE_IMAGES"):
+        monkeypatch.delenv(name, raising=False)
     root, cces, winsdk = make_fixture(tmp_path)
-    proc = run_cli("--root", str(root), "--cces", str(cces), "--winsdk", str(winsdk))
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    assert "OK:" in proc.stdout
+    return ["--root", str(root), "--cces", str(cces), "--winsdk", str(winsdk)]
+
+
+def test_passes_on_made_up_matching_fixture(
+    synth: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert w21.main(synth) == 0, capsys.readouterr().err
+    assert "2 source group(s)" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
     ("rel", "old", "new"),
     [
-        (
-            "crates/nord-sharc/src/core/memory.rs",
-            "const MODE1_SSE: u32 = 1 << 14;",
-            "const MODE1_SSE: u32 = 1 << 15;",
-        ),
-        (
-            "crates/nord-sharc/src/core/memory.rs",
-            "const SRAM_WORDS: std::ops::Range<u32> = 0x9_0000..0x10_0000;",
-            "const SRAM_WORDS: std::ops::Range<u32> = 0xA_0000..0x10_0000;",
-        ),
-        (
-            "crates/nord-sharc/src/core/memory.rs",
-            "const SHORT_WORDS: std::ops::Range<u32> = 0x10_0000..0x20_0000;",
-            "const SHORT_WORDS: std::ops::Range<u32> = 0x12_0000..0x20_0000;",
-        ),
-        ("crates/nord-sharc/src/core/periph/dma.rs", "0x30 => self.stat", "0x34 => self.stat"),
-        (
-            "crates/nord-sharc/src/core/periph/dma.rs",
-            "const TWAIT: u32 = 1 << 15;",
-            "const TWAIT: u32 = 1 << 14;",
-        ),
-        (
-            "crates/nord-sharc/src/core/dag_modes.rs",
-            "const CB7S: u32 = 1 << 17;",
-            "const CB7S: u32 = 1 << 19;",
-        ),
-        (
-            "crates/nord-sharc/src/core/dag_modes.rs",
-            "const MODE1_BDCST1: u32 = 1 << 23;",
-            "const MODE1_BDCST1: u32 = 1 << 21;",
-        ),
-        ("crates/nord-sharc/src/visa/regs.rs", '"PCSTK"', '"NOT_PCSTK"'),
-        (
-            "crates/nord-sharc/src/runner/rt_sched/windows.rs",
-            "pub const HIGH_PRIORITY_CLASS: u32 = 0x80;",
-            "pub const HIGH_PRIORITY_CLASS: u32 = 0x90;",
-        ),
-        (
-            "crates/nord-sharc/src/runner/rt_sched/windows.rs",
-            "pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;",
-            "pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 14;",
-        ),
+        (MEMORY_RS, "1 << 3;", "1 << 4;"),
+        (MEMORY_RS, "0x2100..", "0x2000.."),
+        (MEMORY_RS, "0x2100..", "0x2101.."),
+        (MEMORY_RS, "..0x3000", "..0x3001"),
+        (MEMORY_RS, "0x4000..", "0x4100.."),
+        (DMA_RS, "0x40 => self.nxt", "0x41 => self.nxt"),
+        (DMA_RS, "TWAIT: u32 = 1 << 6", "TWAIT: u32 = 1 << 5"),
+        (DMA_RS, "IRQDONE: u32 = 1 << 8", "IRQDONE: u32 = 1 << 9"),
+        (DAG_RS, "1 << 11", "1 << 13"),
+        (DAG_RS, "1 << 10", "1 << 13"),
+        (REGS_RS, '"N7_3"', '"OTHER"'),
+        (WIN_RS, "= 101;", "= 111;"),
+        (WIN_RS, "= 104;", "= 114;"),
     ],
 )
-def test_negative_mutations_fail(tmp_path: Path, rel: str, old: str, new: str) -> None:
-    root, cces, winsdk = make_fixture(tmp_path)
-    p = root / rel
-    text = p.read_text(encoding="utf-8")
-    assert old in text, f"mutation anchor not found in {rel}: {old}"
-    p.write_text(text.replace(old, new, 1), encoding="utf-8")
-    proc = run_cli("--root", str(root), "--cces", str(cces), "--winsdk", str(winsdk))
-    assert proc.returncode == 1, (
-        f"expected failure for {rel}: {old} -> {new}, got {proc.returncode}"
-    )
-    assert "DIFF:" in proc.stderr
+def test_a_changed_rust_value_fails(
+    synth: list[str], capsys: pytest.CaptureFixture[str], rel: str, old: str, new: str
+) -> None:
+    path = Path(synth[1]) / rel
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, old
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    assert w21.main(synth) == 1
+    assert "DIFF:" in capsys.readouterr().err
 
 
-def test_missing_explicit_paths_exit_nonzero(tmp_path: Path) -> None:
-    root, cces, winsdk = make_fixture(tmp_path)
-    missing = tmp_path / "does_not_exist"
-    assert (
-        run_cli("--root", str(root), "--cces", str(missing), "--winsdk", str(winsdk)).returncode
-        == 2
-    )
-    assert (
-        run_cli("--root", str(root), "--cces", str(cces), "--winsdk", str(missing)).returncode == 2
-    )
+def test_a_named_path_without_files_exits_2(
+    synth: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    missing = str(tmp_path / "does_not_exist")
+    assert w21.main([*synth, "--cces", missing]) == 2
+    assert w21.main([*synth, "--winsdk", missing]) == 2
+    monkeypatch.setenv("NS4_CCES", missing)
+    assert w21.main(["--root", synth[1]]) == 2
 
 
-def test_clean_skip_when_default_sources_absent(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_absent_default_sources_skip_unless_required(
+    synth: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(w21, "DEFAULT_CCES", tmp_path / "no_cces")
-    monkeypatch.setattr(w21, "DEFAULT_WINSDK_ROOT", tmp_path / "no_winsdk")
-    assert w21.main(["--root", str(REPO)]) == 0
+    monkeypatch.setattr(w21, "DEFAULT_WINSDK", tmp_path / "no_winsdk")
+    monkeypatch.delenv("ProgramFiles(x86)", raising=False)
+    only_root = synth[:2]
+    assert w21.main(only_root) == 0
+    assert capsys.readouterr().out.count("SKIPPED") == 2
+    monkeypatch.setenv("NS4_REQUIRE_IMAGES", "1")
+    assert w21.main(only_root) == 1
+    # one source present is not enough
+    assert w21.main([*only_root, "--cces", synth[3]]) == 1
+
+
+def test_environment_variables_name_the_sources(
+    synth: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("NS4_CCES", synth[3])
+    monkeypatch.setenv("NS4_WINSDK", synth[5])
+    assert w21.main(synth[:2]) == 0, capsys.readouterr().err
+
+
+def test_the_installed_headers_agree_with_the_rust_source() -> None:
+    cces = w21.named(None, "NS4_CCES") or w21.DEFAULT_CCES
+    winsdk = w21.named(None, "NS4_WINSDK") or w21.find_default_winsdk()
+    if not (w21.has_cces(cces) and w21.has_winsdk(winsdk)):
+        testskip.skip("no CCES 2.12.1 (NS4_CCES) or Windows SDK (NS4_WINSDK) headers")
+    assert w21.main([]) == 0

@@ -2,12 +2,11 @@
 //! status stacks with their depth limits and the sticky status that feeds the arithmetic
 //! exception interrupts.
 //!
-//! Provenance: register codes `0x60..=0x7F` are PRM Table 10-2 and VERIFIED against CCES 2.12.1
-//! `ADSP-214xx-core.xml` (`REG_TYPE_UNIV`, 29 registers, 0 differences;
-//! `tools/verify_sharc_w21_provenance.py`, `tools/check_cces_archdef.py`); the codes the simulator
-//! probes use are also VERIFIED by `core_measured.rs`, `corefacts_measured.rs` and
-//! `stack_measured.rs`. Stack depths are PRM 4-12, 4-37 and 6-86: PC stack 30, status stack 15,
-//! loop stack 6.
+//! Provenance: register codes are PRM Table 10-2. VERIFIED (`tools/verify_sharc_w21_provenance.py`):
+//! the names of the codes `0x60..=0x7F` that CCES 2.12.1 `ADSP-214xx-core.xml` lists as
+//! `REG_TYPE_UNIV`. The codes the simulator probes use are also VERIFIED by `core_measured.rs`,
+//! `corefacts_measured.rs` and `stack_measured.rs`. Stack depths are PRM 4-12, 4-37 and 6-86: PC
+//! stack 30, status stack 15, loop stack 6.
 //!
 //! The ArchDef XML (`ADSP-214xx-core.xml`, `ADSP-215xx-core.xml`, CCES 2.12.1) confirms the codes
 //! and the bit positions used here (`tools/check_cces_archdef.py`, `tools/check_cces_archdef_plus.py`,
@@ -498,10 +497,10 @@ mod tests {
 
     /// The system register codes of `read_sys`/`write_sys` reach the state their names stand for.
     ///
-    /// VERIFIED for the codes the simulator probes read (`stack_measured.rs`), and VERIFIED for
-    /// all 29 `REG_TYPE_UNIV` codes `0x60..=0x7F` against CCES 2.12.1 `ADSP-214xx-core.xml`
-    /// (`tools/verify_sharc_w21_provenance.py`, `tools/check_cces_archdef.py`, 0 differences).
-    /// This test ties the dispatch of the model to those names, not to literal codes.
+    /// VERIFIED for the codes the simulator probes read (`stack_measured.rs`), and for the names of
+    /// the `REG_TYPE_UNIV` codes `0x60..=0x7F` of `ADSP-214xx-core.xml`
+    /// (`tools/verify_sharc_w21_provenance.py`). This test ties the dispatch of the model to those
+    /// names, not to literal codes.
     #[test]
     fn system_register_codes_follow_the_archdef_names() {
         let code = |name: &str| {
