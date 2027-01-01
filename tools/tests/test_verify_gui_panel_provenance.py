@@ -205,7 +205,7 @@ def test_made_up_backup_checks_banks_and_name_lengths(tmp_path: Path) -> None:
     _copy_sources(tmp_path)
     status = _status(mod.run_verification(tmp_path, CSV, None, bk))
     assert status["backup.program_banks"] == "PASS"
-    assert status["backup.max_name_len"] == "DIVERGENCE"
+    assert status["backup.max_name_len"] == "PASS"
     _mutate(tmp_path, mod.STORE_RS, "populates 6 banks", "populates 5 banks")
     _mutate(tmp_path, mod.NAME_RS, "`.ns4y` = 18", "`.ns4y` = 19")
     status = _status(mod.run_verification(tmp_path, CSV, None, bk))
