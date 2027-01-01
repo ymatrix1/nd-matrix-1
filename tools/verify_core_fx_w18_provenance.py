@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Verify Wave 18 ``nord-core`` FX provenance constants against CSVs and OS v1.66 binary.
 
-Parses every checked constant directly from:
+Parses the checked constants from:
 - ``crates/nord-core/src/fx/fw_map.rs``
 - ``crates/nord-core/src/fx/mod.rs``
 - ``crates/nord-core/src/fx/mod1_dynamic.rs``
 
-Zero duplicated Python literals and zero vendor bytes/disassembly (D20/D128).
-When the default OS v1.66 ``bank0_CODE.bin`` path is absent, the binary check
-prints ``SKIP`` and the CSV checks still run. When an explicit ``--bank0`` path
-is supplied and missing, exits non-zero.
+The ``CMP_RESPONSE_*`` words and the image offsets cited for them are read from
+``fw_map.rs``: each word must occur exactly once, at its cited offset. The closed
+form laws and the ``reverb_mix`` / ``PUMP_PED_ON`` fractions are Python literals here.
+
+No vendor bytes or disassembly are stored here (D20/D128). The image is ``--bank0``,
+``NS4_BANK0_CODE``, ``NS4_ARM_CODE_166``, ``NS4_ARM_CODE`` or
+``target/fw_unpacked/bank0_CODE.bin``. Without it the binary check prints ``SKIP`` and the
+CSV checks still run. A missing ``--bank0`` or env path, or no image under
+``NS4_REQUIRE_IMAGES=1``, exits non-zero.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import math
+import os
 import re
 import struct
 import sys
@@ -30,6 +36,7 @@ FX_PARAM_FITS = ROOT / "docs" / "research" / "data" / "fx-param-fits.csv"
 FX_REVERB_AMT = ROOT / "docs" / "research" / "data" / "fx-reverb-amt.csv"
 FX_SMALL_ID_LAWS = ROOT / "docs" / "research" / "data" / "fx-small-id-laws.csv"
 DEFAULT_BANK0 = ROOT / "target" / "fw_unpacked" / "bank0_CODE.bin"
+BANK0_ENV = ("NS4_BANK0_CODE", "NS4_ARM_CODE_166", "NS4_ARM_CODE")
 
 
 def _u32_to_f32(word: int) -> float:
@@ -98,6 +105,17 @@ def parse_rust_pair_second_f32(path: Path, name: str) -> float:
     return float(_strip_underscores(m.group(1)))
 
 
+def parse_cited_offsets(path: Path, name: str) -> list[int]:
+    """The two image offsets that the doc comment of ``const NAME`` cites."""
+    text = path.read_text(encoding="utf-8")
+    m = re.search(rf"((?:^///.*\n)+)pub const {re.escape(name)}\b", text, re.M)
+    doc = re.sub(r"\n?^///\s?", " ", m.group(1), flags=re.M) if m else ""
+    cited = re.search(r"`bank0_CODE\.bin` at `(0x[0-9A-Fa-f]+)`\s*/\s*`(0x[0-9A-Fa-f]+)`", doc)
+    if not cited:
+        raise ValueError(f"cited bank0_CODE.bin offsets of {name} not found in {path}")
+    return [int(g, 16) for g in cited.groups()]
+
+
 def verify_cmp_response_csv(fw_map_rs: Path, small_laws_csv: Path) -> list[str]:
     """Check ``CMP_RESPONSE_*`` and ``CMP_ATTACK``/``CMP_RELEASE`` against the small-id CSV."""
     errors: list[str] = []
@@ -124,18 +142,18 @@ def verify_cmp_response_csv(fw_map_rs: Path, small_laws_csv: Path) -> list[str]:
 
 
 def verify_cmp_response_bank0(fw_map_rs: Path, bank0_path: Path) -> tuple[list[str], list[str]]:
-    """Locate ``CMP_RESPONSE_*`` words in OS v1.66 ``bank0_CODE.bin``."""
+    """Each ``CMP_RESPONSE_*`` word occurs once in ``bank0_CODE.bin``, at its cited offset."""
     errors: list[str] = []
     notes: list[str] = []
     data = bank0_path.read_bytes()
-    att = parse_u32_array(fw_map_rs, "CMP_RESPONSE_ATTACK_WORDS")
-    rel = parse_u32_array(fw_map_rs, "CMP_RESPONSE_RELEASE_WORDS")
-    for label, word in (
-        ("CMP_RESPONSE_ATTACK_WORDS[0]", att[0]),
-        ("CMP_RESPONSE_ATTACK_WORDS[1]", att[1]),
-        ("CMP_RESPONSE_RELEASE_WORDS[0]", rel[0]),
-        ("CMP_RESPONSE_RELEASE_WORDS[1]", rel[1]),
-    ):
+    checks = []
+    for name in ("CMP_RESPONSE_ATTACK_WORDS", "CMP_RESPONSE_RELEASE_WORDS"):
+        words = parse_u32_array(fw_map_rs, name)
+        offsets = parse_cited_offsets(fw_map_rs, name)
+        if len(words) != len(offsets):
+            errors.append(f"{name}: {len(words)} words, {len(offsets)} cited offsets")
+        checks += [(f"{name}[{i}]", w, o) for i, (w, o) in enumerate(zip(words, offsets))]
+    for label, word, cited in checks:
         needle = struct.pack("<I", word)
         hits: list[int] = []
         pos = 0
@@ -145,11 +163,13 @@ def verify_cmp_response_bank0(fw_map_rs: Path, bank0_path: Path) -> tuple[list[s
                 break
             hits.append(idx)
             pos = idx + 1
-        if not hits:
-            errors.append(f"{label} (0x{word:08x}) not found in {bank0_path}")
+        offs = ", ".join(f"0x{h:06x}" for h in hits[:4]) or "none"
+        if hits != [cited]:
+            errors.append(
+                f"{label}: want one hit at 0x{cited:06x}, got {len(hits)} at {offs} in {bank0_path}"
+            )
         else:
-            offs = ", ".join(f"0x{h:06x}" for h in hits[:4])
-            notes.append(f"{label} (0x{word:08x}) -> {len(hits)} hit(s) at {offs}")
+            notes.append(f"{label} -> 1 hit at {offs}")
     return errors, notes
 
 
@@ -273,6 +293,17 @@ def verify_mod_and_dyn_constants(fx_mod_rs: Path, mod1_dyn_rs: Path) -> list[str
     return errors
 
 
+def resolve_bank0(explicit: Path | None) -> tuple[Path, bool]:
+    """The image path and whether the caller named it (flag or environment)."""
+    if explicit is not None:
+        return explicit, True
+    for name in BANK0_ENV:
+        env = os.environ.get(name, "").strip()
+        if env:
+            return Path(env), True
+    return DEFAULT_BANK0, False
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fw-map-rs", type=Path, default=FW_MAP_RS)
@@ -294,13 +325,14 @@ def main(argv: list[str] | None = None) -> int:
     e_law, n_law = verify_closed_forms_csv(FX_PARAM_FITS)
     errors.extend(e_law)
     notes.extend(n_law)
-    errors.extend(verify_mod_and_dyn_constants(args.fx_mod_rs, MOD1_DYN_RS))
+    errors.extend(verify_mod_and_dyn_constants(args.fx_mod_rs, args.mod1_dyn_rs))
 
-    bank0_path = args.bank0 if args.bank0 is not None else DEFAULT_BANK0
-    if args.bank0 is not None and not bank0_path.exists():
-        print(f"ERROR: explicit --bank0 path not found: {bank0_path}", file=sys.stderr)
+    bank0_path, explicit = resolve_bank0(args.bank0)
+    required = explicit or os.environ.get("NS4_REQUIRE_IMAGES", "").strip() == "1"
+    if required and not bank0_path.is_file():
+        print(f"ERROR: bank0_CODE.bin not found: {bank0_path}", file=sys.stderr)
         return 1
-    if bank0_path.exists():
+    if bank0_path.is_file():
         e_bin, n_bin = verify_cmp_response_bank0(args.fw_map_rs, bank0_path)
         errors.extend(e_bin)
         notes.extend(n_bin)
