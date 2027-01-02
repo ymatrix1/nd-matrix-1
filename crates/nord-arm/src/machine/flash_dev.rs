@@ -13,7 +13,7 @@
 //! | commands `0xF0` reset, `0x90` autoselect, `0x98` CFI query, `0xAA` / `0x55` unlock | boot log of both chips | `flash_dev` tests, `tests/sy_flash_ffs.rs` | VERIFIED |
 //! | `0xFF` reset, `0xA0` program | standard AMD / Intel codes, never sent by the boot | none | ASSUMED |
 //! | index to address: `a = (i & 15) \| (lane << 4) \| ((i & !15) << shift)`, shift 2 SY, 3 SMP, lanes `1 << shift` | boot reads of index `0x10..0x14` at `0x40..0x44`, `0x1F` at `0x4F`, `0x20..0x2B` at `0x80..0x8B`; lane probes `0x10` apart (SY 4, SMP 8) | `tests/sy_flash_ffs.rs` | VERIFIED (addresses); lanes are chips: ASSUMED |
-//! | autoselect words by plain offset `0, 1, 0xE, 0xF` | ARM probe `0xC0023588` (listing `0xC0023814..0xC0023A44`) | listing, `tests/sy_flash_ffs.rs` | VERIFIED (offsets; the one combination below passes); the other accepted sets (listing only) and the chip's own values ASSUMED |
+//! | autoselect words by plain offset `0, 1, 0xE, 0xF` | ARM probe `0xC0023588` (listing `0xC0023814..0xC0023A44`) | `tools/verify_nord_arm_provenance.py`, `tests/sy_flash_ffs.rs` | VERIFIED (offsets and accepted values as the probe compares them); the real chip's own values ASSUMED |
 //! | flash word address = `latch << 24 \| (a & 0xFFFFFF)` | SMP page routine (`SmpFlash`) | listing, `tests/sy_flash_ffs.rs`, `tests/sample_layer_gate.rs` | VERIFIED for the SMP, ASSUMED for the SY |
 //! | CFI geometry (size, erase blocks, timings) | JEDEC layout, no data sheet locally | none | ASSUMED |
 use super::flash_backing::FlashBacking;
@@ -30,9 +30,11 @@ pub const BANK_WORDS: u32 = 0x0100_0000;
 /// (listing). Any other family byte selects an unsupported-device class whose init returns 1
 /// ("Sample Flash Error / Init fail", run). VERIFIED (`nord-lle` `tests/sy_flash_ffs.rs`,
 /// `the_arm_boots_against_the_flash_and_uploads_both_tables_itself`): the combination below passes
-/// the probe. ASSUMED: the other accepted values (listing reading) and the real chip's
-/// values; `0x01 / 0x7E / 0x22 / 0x01` is the first accepted combination tried, and the driver
-/// then sizes the flash from the CFI table.
+/// the probe. VERIFIED (`tools/verify_nord_arm_provenance.py`, v1.66 `bank0_CODE.bin`): the accepted
+/// values listed above are the ones the probe compares at those offsets, and each pair below is
+/// among them. ASSUMED: which accepted value to answer and the real chip's values;
+/// `0x01 / 0x7E / 0x22 / 0x01` is the first accepted combination tried, and the driver then sizes
+/// the flash from the CFI table.
 pub const AUTOSELECT: [(u32, u32); 4] = [(0, 0x01), (1, 0x7E), (0xE, 0x22), (0xF, 0x01)];
 /// First CFI word the ARM reads after `0x98` (EMPIRICAL, boot run).
 /// Commands logged per device. ASSUMED report limit.
