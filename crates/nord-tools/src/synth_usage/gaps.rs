@@ -147,7 +147,7 @@ pub const GAPS: &[Gap] = &[
         test: |l| l.is("oscenv.target", "pitch") },
     Gap { id: "G30", title: "Filter Drive is decoded but plays nothing on the strip chain", audibility: 3,
         test: |l| l.is("filter.on", "on") && l.not("filter.drive", "0.00") },
-    Gap { id: "G31", title: "Per-layer FX chain: Mod 2 and delay stand-ins by default (firmware reverb on; population is reverb users)", audibility: 2,
+    Gap { id: "G31", title: "Per-layer FX chain: stand-ins by default (firmware reverb and delay line on; population is reverb users)", audibility: 2,
         test: |l| l.any("fx.reverb.type_raw", &["0", "1", "2", "3", "4", "5"]) },
     Gap { id: "G32", title: "Pitch Stick switches and range: fixed in the engine (--legacy-program-performance brings the gap back)", audibility: 2,
         test: |l| l.is("raw.pstick_enable", "0") || l.not("raw.pitch_stick_range", "1") },
@@ -231,8 +231,8 @@ mod tests {
         assert!(title("G19").contains("applied by the engine, offline renders"));
         let fx = std::hint::black_box(FirmwareFx::DEFAULT);
         assert!(fx.reverb && fx.lp24 && fx.mod2);
-        assert!(!fx.delay_analog_fw && !fx.delay_line);
-        assert!(title("G31").contains("firmware reverb on"));
+        assert!(!fx.delay_analog_fw && fx.delay_line);
+        assert!(title("G31").contains("firmware reverb and delay line on"));
     }
 
     #[test]

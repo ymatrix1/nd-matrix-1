@@ -62,9 +62,47 @@ Added 2026-12-23. `python tools/fx_delay_level.py synth|organ <core 1 image>` ca
 - This is what `fx/fw_delay_line.rs` already does: meter decay per block at the unit's sample rate, ratio smoothing per call. No behaviour change.
 - Not covered: the waveshaper, the interpolated read side and the organ routine's time words (`c[20]` to `c[27]`, `c[33]`), which the run leaves inert.
 
+## 6. Against the LLE, the delay alone on the same input
+
+Added 2026-12-31, OS v1.66; states renamed and rerun 2027-01-02, with the stage off on the engine Analog model. `tools/lle_delay_line.py`: the method of [fx-delay-analog](fx-delay-analog.md) s5 on every factory program with a delay and one sounding source (54). Numbers: [fx-delay-line-lle.csv](data/fx-delay-line-lle.csv). Every number is **EMPIRICAL**.
+
+| State | Residual, median dB | Closer / farther than neither port (0.5 dB) | Tail gap, median abs dB |
+|---|---:|---|---:|
+| `engine` (neither, the old default) | -21.7 | | 0.3 |
+| `line` (the default, [D2150](../decisions/D2150-delay-line-default.md)) | -22.2 | 13 / 0 | 0.2 |
+| `analog` | -24.75 | 10 / 0 | 0.25 |
+| `both` | -25.0 | 23 / 0 | 0.1 |
+| `both_bus` (`both` with `delay_bus_scale`) | -25.0 | 23 / 0 | 0.1 |
+
+- Largest gains of the line stage: `Concert Grand` -18.8 to -28.7 dB, `Chamber Upright` -17.9 to -24.7, `Live CP Grand` -13.8 to -19.0. Of the Analog model: `Resonant Peaks` -8.3 to -27.6.
+- The bus scale moves no residual of `both` by more than 0.2 dB.
+- The stage does not run on the engine's Analog model. There it made `Flammable AT` 0.7 dB and `Widthh` 0.5 dB farther.
+- Under `line`, one gap grows by 0.5 dB: `Short Chords` tail 0.2 to 0.7 dB, with a better residual (-31.4 to -34.0 dB). No residual is more than 0.1 dB farther.
+- `compare` exits 1 only when `line` is farther than `engine` on a program.
+- `Rotor Clav` is a To Rotary program, rendered here on the firmware routing (both programs have the amp off): its Analog reading is -28.1 dB, against -21.9 dB on the rotary routing of [fx-delay-analog-lle.csv](data/fx-delay-analog-lle.csv). The other 19 Analog programs read within 0.3 dB of that CSV.
+
+### D2026
+
+| Condition | State |
+|---|---|
+| Algorithm and mapping `VERIFIED` | yes (s2, s5) |
+| `ASSUMED` part | the engine sample as the FX bus sample: **approved by the owner** (D2150) |
+| LLE proof, committed | `tools/lle_delay_line.py` |
+| Opt-out | `--legacy-delay-line` |
+| Nothing worse | no program farther; one tail gap of s6 grows with a better residual |
+| `render_hash`, sweep, guard | `render_hash` unchanged; sweep below; 17 clip guard **not run** |
+
+**Factory sweep** (2027-01-02, with and without `--legacy-delay-line`, 384 programs): 101 renders change, none by 1 dB RMS (-0.16 dB `Superior Sequel` to +0.71 dB `HP Splash Whl`). NaN, Inf, silent, clipped and clamped counts are unchanged.
+
+The Analog model stays opt-in: the owner has not approved it (D2119).
+
+Programs with several sounding sources are not compared.
+
+**Ping-pong on organ units** (`delay_ping_pong_analog`) stays opt-in. No factory program has a ping-pong delay on a sounding organ layer, and the ARM capture leaves the organ unit's send matrix straight ([fx-delay-feedback-words](fx-delay-feedback-words.md) s3). On Analog delays the crossed matrix now comes with the default.
+
 ## Implications
 
-- `FirmwareFx::delay_line` (`--fx-delay-line`, off by default) adds the stage. It applies to every program with the delay on (148 in the factory bank); it changes the sound most where the filter is not Off.
+- `FirmwareFx::delay_line` (on by default since D2150, not on the engine Analog model) adds the stage. It applies to every program with the delay on (148 in the factory bank); it changes the sound most where the filter is not Off.
 
 ## Follow-ups
 

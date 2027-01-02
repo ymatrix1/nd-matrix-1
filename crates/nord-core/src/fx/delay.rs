@@ -236,10 +236,14 @@ impl LayerFxChain {
         } else {
             [dl, dr]
         };
+        // The line stage belongs to the firmware's delay: it runs on a Digital delay and on an
+        // Analog one that runs the firmware model. On the engine's Analog model (`tanh`) it makes
+        // repeats differ more from the LLE, so that path is left as it was (D2150).
+        let fw_line = self.firmware_fx.delay_line && (!self.delay_analog || fw_analog);
+
         // `delay_line` meters the all-pass output, and the routine runs the all-passes in Analog
         // mode too (they block the DC of its asymmetric saturation).
-        let fw_filter =
-            self.firmware_fx.delay_fb_filter || self.firmware_fx.delay_line || fw_analog;
+        let fw_filter = self.firmware_fx.delay_fb_filter || fw_line || fw_analog;
         if !fw_filter && self.delay_filter != DelayFilterMode::Off {
             let hp_a = (TAU * 280.0 * inv_fs).clamp(0.005, 0.35);
             let lp_a = (TAU * 2200.0 * inv_fs).clamp(0.02, 0.75);
@@ -315,7 +319,7 @@ impl LayerFxChain {
                 .fw_delay_filter
                 .process(limits, self.delay_filter, fb, rate, write);
         }
-        if self.firmware_fx.delay_line {
+        if fw_line {
             self.fw_delay_line
                 .set_rate(self.sample_rate, self.delay_unit);
             write = self.fw_delay_line.process(sends, write, fw_analog);

@@ -549,13 +549,13 @@ fn delay_fb_type_words_are_off_by_default_and_reach_every_fx_chain() {
 }
 
 #[test]
-fn delay_line_is_off_by_default_and_reaches_every_fx_chain() {
-    assert!(!FirmwareOptions::default().fx.delay_line);
-    let o = FirmwareOptions::from_args(&args(&["--fx-delay-line"])).unwrap();
-    assert!(o.fx.delay_line && o.summary().contains("fx-delay-line"));
+fn delay_line_is_on_by_default_and_the_opt_out_reaches_every_fx_chain() {
+    assert!(FirmwareOptions::default().fx.delay_line);
+    let o = FirmwareOptions::from_args(&args(&["--fx-delay-line", "--legacy-delay-line"])).unwrap();
+    assert!(!o.fx.delay_line && o.summary().contains("legacy-delay-line"));
     let mut e = crate::engine::Stage4Engine::new(48_000.0);
     o.apply_to(&mut e);
-    assert!(e.fx_chains.iter().all(|c| c.firmware_fx.delay_line));
+    assert!(e.fx_chains.iter().all(|c| !c.firmware_fx.delay_line));
 }
 
 #[test]

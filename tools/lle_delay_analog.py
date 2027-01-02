@@ -57,7 +57,11 @@ OFFSET_DB, PIANO_OFFSET_DB = 9.1, 6.15
 MAX_LAG = 200
 #: ASSUMED: a residual that moves by more than this is better or worse.
 MOVED_DB = 0.5
-STATES = {"engine": "", "firmware": "delay_analog_fw"}
+#: The line stage is off in both, so that the pair isolates the Analog model whatever is default.
+STATES = {
+    "engine": "no_delay_line,no_delay_analog_fw",
+    "firmware": "no_delay_line,delay_analog_fw",
+}
 METRICS = ("level", "colour", "tail", "width")
 
 

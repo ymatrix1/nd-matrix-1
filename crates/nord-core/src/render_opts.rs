@@ -2378,8 +2378,8 @@ impl FirmwareOptions {
         }
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
-        o.fx.delay_line |= has("--fx-delay-line");
         o.fx.delay_fb_type_words |= has("--fx-delay-fb-type-words");
+        o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
@@ -2392,7 +2392,6 @@ impl FirmwareOptions {
             crate::render_opts_synth_cab::check(wave_tables_env)?;
             o.fx.synth_cab = true;
         }
-        o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.to_rotary_no_drive |= has("--fx-to-rotary-bypass");
         // D1208: the firmware clean drive is the default; the opt-out restores the `tanh` drive.
         // `--fx-clean-drive` stays accepted.
@@ -3860,7 +3859,6 @@ impl FirmwareOptions {
             parts.push("pump-clock-kbd-restart".into());
         }
         for (on, name) in [
-            (self.fx.delay_line, "fx-delay-line"),
             (self.fx.delay_fb_type_words, "fx-delay-fb-type-words"),
             (self.fx.delay_bus_scale, "fx-delay-bus-scale"),
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),

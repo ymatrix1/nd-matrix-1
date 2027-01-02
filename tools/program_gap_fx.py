@@ -65,10 +65,6 @@ FX_RULES = (
     # Compressor
     # Delay
     _rule(
-        "fx.delay.line", A, "Delay line (every delay): engine storage and level", "fx/delay.rs",
-        _delay, "delay_line",
-    ),
-    _rule(
         "fx.delay.analog", A, "Delay Analog: engine tanh and slew", "docs/decisions/D1177",
         lambda f: _delay(f) and f["delay_mode"] & 2 != 0, "delay_analog_fw",
     ),
