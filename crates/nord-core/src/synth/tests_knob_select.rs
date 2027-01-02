@@ -134,6 +134,8 @@ fn bright_layer(words: bool) -> Vec<[f32; 2]> {
     s.cutoff_hz = 21_000.0; // knob 123, above the 10.9 kHz clip of the idle-ramp round trip
     s.cutoff_knob = Some(123);
     s.knob_words = words;
+    // the fitted cutoff path (default until D2160) is what this test reads
+    s.fw_cutoff = false;
     s.note_on(81, 100);
     render_n(&mut s, 4_800)
 }

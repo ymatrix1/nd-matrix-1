@@ -222,10 +222,11 @@ def test_fx_rules_follow_the_block_of_a_sounding_layer():
     assert "fx.delay.line" not in keys(record("piano_a", synth_fx=block))
 
 
-def test_ladder24_filter_envelope_runs_the_firmware_law():
-    for model, expected in (("Lp24", True), ("Ladder24", False)):
+def test_the_cutoff_and_envelope_amount_run_the_firmware_path():
+    for model in ("Lp24", "Ladder24"):
         s = synth(filter_on=True, filter_env_amount=0.5, filter_model=model)
-        assert ("synth.filter.env_amount" in keys(record("synth_a", synth_a=s))) is expected
+        found = keys(record("synth_a", synth_a=s))
+        assert not {"synth.filter.cutoff", "synth.filter.env_amount"} & found
 
 
 def test_borrowed_fx_rows_count_synth_blocks_only():

@@ -116,11 +116,6 @@ SYNTH_RULES = (
     ),
     # Filter and envelopes
     _rule(
-        "synth.filter.cutoff", A, "Filter cutoff: fitted per-type and per-wave factors",
-        "docs/research/synth-fast-engine-audit.md G07",
-        lambda s: s["filter_on"], "synth_knob_words, synth_fw_cutoff",
-    ),
-    _rule(
         "synth.filter.lp_hp", A, "LP+HP filter: modelled stage 0x1257B2, host rate mapping",
         "synth/fw_stage3.rs",
         lambda s: s["filter_on"] and s["raw"]["filter_type"] == 3,
@@ -129,14 +124,6 @@ SYNTH_RULES = (
         "synth.filter.drive", A, "Filter drive: fitted table curves, one sample per table read",
         "synth/fw_voice_drive.rs",
         lambda s: s["filter_on"] and s["filter_drive"] > 0,
-    ),
-    _rule(
-        "synth.filter.env_amount", A, "Filter envelope amount (not Ladder24): fitted 8 octave law",
-        "docs/decisions/D1302",
-        lambda s: s["filter_on"]
-        and s["filter_env_amount"] != 0
-        and s["filter_model"] != "Ladder24",
-        "synth_fw_env_law, synth_fw_cutoff",
     ),
     _rule(
         "synth.osc_env.pitch_sample", N, "Osc envelope to pitch on a sample layer: no effect",

@@ -76,11 +76,12 @@ def test_summary_reports_median_and_worst_per_gap_and_variant():
     assert "lp_hp legacy 8.0 9.0 2" in fc.summary(rows)
 
 
-def test_programs_with_gaps_keeps_only_programs_that_hit_a_filter_rule(monkeypatch):
-    class Rule:
-        def __init__(self, key):
-            self.key = key
-
-    keys = {"b": ["synth.filter.drive"], "a": ["synth.filter.cutoff"], "c": ["synth.unison.stage"]}
-    monkeypatch.setattr(fc.pg, "hits", lambda r: [("synth", Rule(k)) for k in keys[r["entry"]]])
-    assert fc.programs_with_gaps([{"entry": e} for e in "bac"]) == ["a", "b"]
+def test_programs_with_gaps_keeps_synth_layers_with_the_filter_on(monkeypatch):
+    units = {
+        "b": [("synth", {"s": {"filter_on": True}})],
+        "a": [("fx", {}), ("synth", {"s": {"filter_on": True}})],
+        "c": [("synth", {"s": {"filter_on": False}})],
+        "d": [("organ", {})],
+    }
+    monkeypatch.setattr(fc.pg, "units", lambda r: units[r["entry"]])
+    assert fc.programs_with_gaps([{"entry": e} for e in "bacd"]) == ["a", "b"]

@@ -973,7 +973,8 @@ pub struct FirmwareOptions {
     /// `--synth-filter-gain`: `SynthLayer::filter_type_gain` (oracle filter gain by type, D195);
     /// also selects `--synth-p oracle-rows` unless a later `--synth-p` says otherwise.
     pub synth_filter_gain: bool,
-    /// `--synth-fw-cutoff`: `SynthLayer::fw_cutoff` (the firmware cutoff path); default off (D22).
+    /// `SynthLayer::fw_cutoff` (the firmware cutoff path). On by default since D2160;
+    /// `--legacy-synth-fw-cutoff` and `--legacy-all` turn it off.
     pub synth_fw_cutoff: bool,
     /// `--synth-fw-env-law`: `SynthLayer::fw_env_law` (filter envelope and cutoff LFO in semitones
     /// of the stage coefficient, `127 / 12` octaves at full amount; oracle composition, D200 / D207).
@@ -1285,7 +1286,7 @@ impl Default for FirmwareOptions {
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
             synth_filter_gain: false,
-            synth_fw_cutoff: false,
+            synth_fw_cutoff: true,
             synth_fw_env_law: false,
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
@@ -1639,7 +1640,7 @@ impl FirmwareOptions {
             synth_unison_gain_milli: None,
             synth_unison_weights: true,
             synth_filter_gain: false,
-            synth_fw_cutoff: false,
+            synth_fw_cutoff: true,
             synth_fw_env_law: false,
             synth_fw_env_law_ladder: true,
             synth_fw_lfo_law: true,
@@ -3688,9 +3689,6 @@ impl FirmwareOptions {
         if self.synth_octave_limit {
             parts.push("octave-limit".into());
         }
-        if self.synth_fw_cutoff {
-            parts.push("fw-cutoff".into());
-        }
         if !self.synth_arp_step_law && self.arp_firmware {
             parts.push("legacy-synth-arp-step-law".into());
         }
@@ -5093,14 +5091,19 @@ mod tests {
     }
 
     #[test]
-    fn synth_fw_cutoff_is_opt_in_and_reaches_the_layers() {
-        assert!(!FirmwareOptions::default().synth_fw_cutoff);
-        let o = FirmwareOptions::from_args(&["--synth-fw-cutoff".into()]).unwrap();
-        assert!(o.synth_fw_cutoff);
-        assert!(o.summary().contains("fw-cutoff"));
+    fn synth_fw_cutoff_is_on_by_default_and_has_a_legacy_opt_out() {
         let mut e = Stage4Engine::new(48_000.0);
-        o.apply_to(&mut e);
         assert!(e.synth_a.fw_cutoff && e.synth_b.fw_cutoff && e.synth_c.fw_cutoff);
+        let d = FirmwareOptions::default();
+        assert!(d.synth_fw_cutoff && FirmwareOptions::firmware_all().synth_fw_cutoff);
+        // The separate envelope law switch is not part of this flip.
+        assert!(!d.synth_fw_env_law);
+        assert!(!FirmwareOptions::legacy_all().synth_fw_cutoff);
+        let o = FirmwareOptions::from_args(&["--legacy-synth-fw-cutoff".into()]).unwrap();
+        assert!(!o.synth_fw_cutoff);
+        assert!(o.summary().contains("legacy-synth-fw-cutoff"));
+        o.apply_to(&mut e);
+        assert!(!e.synth_a.fw_cutoff && !e.synth_b.fw_cutoff && !e.synth_c.fw_cutoff);
     }
 
     #[test]

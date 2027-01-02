@@ -113,8 +113,9 @@ fn configure(kv: &HashMap<String, String>) -> SynthLayer {
     s.fw_filter_drive = num(kv, "filter_drive", 1.0) > 0.5;
     s.fw_lfo_unipolar = num(kv, "lfo_unipolar", 1.0) > 0.5;
     s.fw_stage3 = num(kv, "stage3", 1.0) > 0.5;
-    // `fw_cutoff=1` is `--synth-fw-cutoff`, `settled=1` is `--synth-settled-rates`
-    s.fw_cutoff = num(kv, "fw_cutoff", 0.0) > 0.5;
+    // Default on since D2160, `fw_cutoff=0` is `--legacy-synth-fw-cutoff`; `settled=1` is
+    // `--synth-settled-rates`
+    s.fw_cutoff = num(kv, "fw_cutoff", 1.0) > 0.5;
     s.settled_rates = num(kv, "settled", 0.0) > 0.5;
     // the lesson scenarios start from unit P (the engine default is the per-wave table)
     s.p_table = None;
@@ -224,6 +225,12 @@ mod tests {
         }
         assert!(!configure(&kv(&[])).unison_sync);
         assert!(configure(&kv(&[("unison_sync", "1")])).unison_sync);
+    }
+
+    #[test]
+    fn the_firmware_cutoff_path_is_on_and_a_zero_key_turns_it_off() {
+        assert!(configure(&kv(&[])).fw_cutoff);
+        assert!(!configure(&kv(&[("fw_cutoff", "0")])).fw_cutoff);
     }
 
     #[test]

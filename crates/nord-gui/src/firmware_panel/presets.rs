@@ -164,6 +164,7 @@ pub fn copy_engine(dst: &mut FirmwareOptions, src: &FirmwareOptions, engine: Eng
             dst.synth_vibrato_law = src.synth_vibrato_law;
             dst.synth_fw_fm = src.synth_fw_fm;
             dst.synth_filter_drive = src.synth_filter_drive;
+            dst.synth_fw_cutoff = src.synth_fw_cutoff;
             dst.synth_drive_filter_off = src.synth_drive_filter_off;
             dst.synth_filter_2f = src.synth_filter_2f;
             dst.synth_lfo_unipolar = src.synth_lfo_unipolar;
@@ -319,6 +320,11 @@ mod tests {
         // D363: the exact Ladder24 pole and the oscillator constant ahead of the filter are default flips too.
         assert!(!c.synth_ladder_rate && firmware().synth_ladder_rate);
         assert!(!c.synth_osc_pre_filter && firmware().synth_osc_pre_filter);
+        // D2160: the firmware cutoff path is a default flip too, and the Synth buttons copy it.
+        assert!(!c.synth_fw_cutoff && firmware().synth_fw_cutoff);
+        let mut synth = firmware();
+        apply_engine(&mut synth, Engine::Synth, false);
+        assert!(!synth.synth_fw_cutoff);
         // D326: the firmware cutoff LFO law is a default flip too.
         assert!(!c.synth_fw_lfo_law && firmware().synth_fw_lfo_law);
         // D322: the firmware Env To Pitch law is a default flip too.

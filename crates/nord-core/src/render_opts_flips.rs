@@ -11,7 +11,7 @@ struct Flip {
 
 /// ASSUMED: the flag spellings are project-defined (no hardware counterpart); the parse and summary
 /// tests below pin them.
-const FLIPS: [Flip; 19] = [
+const FLIPS: [Flip; 20] = [
     // Default by D1169; listed so the summary names the opt-out.
     Flip {
         name: "program-transpose",
@@ -54,6 +54,11 @@ const FLIPS: [Flip; 19] = [
     Flip {
         name: "synth-stage3",
         field: |o| &mut o.synth_stage3,
+    },
+    // D2160: the firmware cutoff path.
+    Flip {
+        name: "synth-fw-cutoff",
+        field: |o| &mut o.synth_fw_cutoff,
     },
     // D1678a: the firmware LFO generator.
     Flip {
@@ -164,7 +169,7 @@ mod tests {
                     && s.sample_silence
             );
             assert!(s.fw_fm_voice && s.fw_filter_drive && !s.unison_sync);
-            assert!(s.fw_lfo_unipolar && s.fw_stage3 && !s.fw_cutoff);
+            assert!(s.fw_lfo_unipolar && s.fw_stage3 && s.fw_cutoff);
         }
     }
 

@@ -20,6 +20,8 @@ fn a25_layer(super_lp24: Option<f32>) -> SynthLayer {
     s.sustain_level = 1.0;
     s.release_sec = 0.05;
     s.super_lp24_scale = super_lp24;
+    // the type factor belongs to the fitted path (default until D2160)
+    s.fw_cutoff = false;
     s
 }
 

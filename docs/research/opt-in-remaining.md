@@ -23,7 +23,7 @@
 | `--piano-type-gating` | String Res and Soft Release only on the pianos that have them | manual | no guard run; 34 of 384 change, max 0.00 dB | D1131 pending |
 | `--program-performance`, `--pedal-follows-panel`, `--firmware-sustain-hold` | pitch stick, bend, pedal behaviour | unverified or assumed | no clip change; 384 sweep without pedals: 0. `--firmware-sustain-hold` in a pedal sweep: half pedal and sostenuto change 272 programs, up to 22 dB | `ASSUMED` parts |
 | `--piano-fx1-front` | piano insert effects driven about 9 dB harder | recording (relayed, not re-run); LLE: [wah-input-level](wah-input-level.md) | guard: one segment worse (3.67 to 4.14), none better | D1621; draft #1946 closed on the owner's call (2026-12-29): stays opt-in |
-| `--piano-slew-fw`, `--piano-smp-ring`, `--salamander-pedal-noise`, `--synth-filter-law`, `--synth-fw-cutoff` | various | firmware or assumed | owner heard and rejected (`--synth-fw-cutoff`: guard 3.50 to 4.20) | owner veto; reopen only on request |
+| `--piano-slew-fw`, `--piano-smp-ring`, `--salamander-pedal-noise`, `--synth-filter-law` | various | firmware or assumed | owner heard and rejected (`--synth-fw-cutoff` left this row on 2027-01-01, [D2160](../decisions/D2160-synth-fw-cutoff-default.md)) | owner veto; reopen only on request |
 
 ## 3. Needs work
 

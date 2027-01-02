@@ -13,7 +13,7 @@ oscillator does not.
     uv run python tools/synth_filter_lle_check.py --work W --lle-dir DIR --out X.csv
 
 `--list-programs BACKUP --out names.txt` instead writes the factory programs that use one of the
-four gaps (the census rules of `program_gap_synth.py`), for `lle_full_census.py --only-file`.
+four gaps (a sounding synth layer with its filter on), for `lle_full_census.py --only-file`.
 
 `W` holds vendor programs and audio: keep it out of the repository. The CSV holds case names and
 derived numbers only.
@@ -93,16 +93,19 @@ PLAIN = {
     "env_amount": 0,
 }
 
-FW_ENV = ("--synth-fw-env-law",)
-LAW = ("--synth-filter-law", "1.0", "--synth-knob-words")
+LEGACY = ("--legacy-synth-fw-cutoff",)
+# The default cutoff path (D2160) overrides both laws, so they opt out of it first.
+FW_ENV = LEGACY + ("--synth-fw-env-law",)
+LAW = LEGACY + ("--synth-filter-law", "1.0", "--synth-knob-words")
 #: Gap id to its native variants; `default` is what a user hears today.
 VARIANTS: dict[str, dict[str, tuple[str, ...]]] = {
-    "cutoff": {"default": (), "fw-cutoff": ("--synth-fw-cutoff",), "law": LAW},
+    # `legacy-cutoff` is the fitted path, the default until D2160
+    "cutoff": {"default": (), "legacy-cutoff": LEGACY, "law": LAW},
     "env_amount": {
         "default": (),
         "fw-env-law": FW_ENV,
         "law+env": LAW + FW_ENV,
-        "fw-cutoff": ("--synth-fw-cutoff",),
+        "legacy-cutoff": LEGACY,
     },
     # `law` takes the fitted cutoff factors out, so that the stage is judged alone.
     "drive": {
@@ -288,9 +291,13 @@ def run(ns: argparse.Namespace, row: dict, out: Path) -> list[dict]:
 
 
 def programs_with_gaps(records: list[dict]) -> list[str]:
-    """Backup entries of the `program_sweep` records that hit one of the four census rules."""
-    ids = {f"synth.filter.{gap}" for gap in VARIANTS}
-    return sorted(r["entry"] for r in records if ids & {rule.key for _, rule in pg.hits(r)})
+    """Backup entries of the `program_sweep` records with a sounding synth layer whose filter is
+    on. Every program of the four gaps is one of them."""
+    return sorted(
+        r["entry"]
+        for r in records
+        if any(area == "synth" and ctx["s"]["filter_on"] for area, ctx in pg.units(r))
+    )
 
 
 def summary(rows: list[dict]) -> str:
