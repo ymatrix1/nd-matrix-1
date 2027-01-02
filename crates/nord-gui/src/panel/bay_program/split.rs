@@ -38,7 +38,12 @@ impl Default for SplitUi {
     fn default() -> Self {
         Self {
             on: false,
-            // ASSUMED: a fresh program starts with one active split point (Mid, C4).
+            // VERIFIED (`docs/research/arm-edit-params.csv`, `tools/verify_gui_panel_provenance.py`):
+            // `Edt_Com_kSplitEnabled` def=0, `EnabledLow/Mid/High` def=0/1/0, `WidthLow/Mid/High`
+            // def=0, `PointFocus` def=1, `PosMid` def=4 (`SPLIT_NOTES[4]` = 60, C4).
+            // DIVERGENCE (left unchanged here): `Edt_Com_kSplitPosLow` def=1 maps to
+            // `SPLIT_NOTES[1]` = 41 (F2, vs 48 here, +7 st) and `PosHigh` def=7 maps to
+            // `SPLIT_NOTES[7]` = 77 (F5, vs 72 here, -5 st).
             enabled: [false, true, false],
             notes: [48, 60, 72],
             xfade: [

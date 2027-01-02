@@ -13,6 +13,10 @@ const TONEWHEEL: &[&str] = &["Clean", "Vintage 1", "Vintage 2"];
 const CLICK: &[&str] = &["Normal", "High"];
 const BALANCE: &[&str] = &["70/30", "60/40", "50/50", "40/60", "30/70"];
 
+// VERIFIED (`docs/research/arm-edit-params.csv`, `tools/verify_gui_panel_provenance.py`):
+// `Edt_Sys_kPedalNoiseLevel` (`0x8b`) and `Edt_Sys_kStringResonanceLevel` (`0x8c`) both span
+// `-6..=6` with `default = 0` (`err = 0`).
+// DIVERGENCE: the UI step `0.5 dB` here is finer than the firmware's integer `1 dB` step.
 const DB_NOTE: &str = "range and default from manual p.58; the 0.5 dB step is ASSUMED";
 
 pub(super) const PAGES: &[MenuPage] = &[
