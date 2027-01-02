@@ -9,6 +9,7 @@
 //! |---|---|
 //! | Register addresses, `IIRCTL1` bits (`EN` 0, `NCH` 5..1, `DMAEN` 8, `SS` 10), `IIRCTL2` (`NBIQUADS` 3..0, `WINDOW` 23..14), `IIRDMASTAT` bits 5/6 sticky and cleared by a read | EMPIRICAL (HRM; `done_bits_are_sticky_until_read_and_a_level_dmaen_does_not_rerun`) |
 //! | TCB order, lowest address first: `CPIIR, CCIIR, CMIIR, CIIIR, OBIIR, OCIIR, OMIIR, OIIIR, IBIIR, ICIIR, IMIIR, IIIIR, IIRCTL2`; the chain pointer names the highest word | EMPIRICAL (HRM table 2-19; the SMP data image ring of 8 descriptors reads consistently this way only; `two_channels_follow_their_own_difference_equations`) |
+//! | TCB shape: `TCB_WORDS` words; `Tcb::next` reads the chain pointer, which names the highest word of the next block; the `Tcb::coef_index` word steps `MAX_BIQUADS * SECTION_WORDS` per channel; the `Tcb::biquads` word holds `MAX_BIQUADS - 1` | VERIFIED (v1.66 SMP core 1 data, the ring of 8 descriptors from `DM(0xB2313)`: `tools/verify_sharc_w18_provenance.py`). The other ten names and their order are not checked |
 //! | Section memory order `b0, b1, -a1, b2, -a2, dk2, dk1`, transposed direct form II, coefficients and states loaded once per enable, index write back after a window | EMPIRICAL (HRM; `coefficients_are_read_once_per_enable_and_states_stay_local`, `indices_are_written_back_and_wrap_in_their_buffer`) |
 //! | `y = b0 x + dk1`, `dk1 = b1 x + a1 y + dk2`, `dk2 = b2 x + a2 y`, each operation rounded to 32 bit float, subnormals flushed | ASSUMED (operation order inside the MAC is not documented) |
 //! | The coefficient load takes `(NBIQUADS + 1) * 7` words and ignores `CCIIR` (the SMP descriptors hold 0x2A = 42 with 12 biquads = 84 words) | EMPIRICAL (inferred from the firmware's rows, not from silicon: modes 0x16..0x18 use 8 to 10 sections and only make a usable response with all of them; `smp_iir_compare.py --load-length`, research note s7). Why `CCIIR` holds half is not known |
@@ -49,6 +50,7 @@ const MAX_BIQUADS: u32 = 12;
 /// Channels `IIRCTL1.NCH` can name.
 const MAX_CHANNELS: usize = 32;
 /// DMA addresses are 19 bit offsets from the internal memory base (`0x3231F` is `0xB231F`).
+/// EMPIRICAL (HRM; the SMP ring words are full addresses, so they do not bound the mask).
 const DMA_MASK: u32 = 0x7_FFFF;
 const DMA_BASE: u32 = 0x8_0000;
 

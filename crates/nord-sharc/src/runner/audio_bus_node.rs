@@ -40,9 +40,9 @@ pub const LAYER_C_INPUT_OFFSET: u32 = 0x10;
 
 /// First word of the FX1 SPORT receive block that `SMP_FX_PORT` frames are written to.
 ///
-/// ASSUMED: `DM(0xC0234)` is taken from `piano-receiver-scale.md` s1; no test reads the firmware
-/// listing, so it is a document cross-reference. To upgrade: a test that reads the receive-block
-/// address from the local image; a wrong value leaves the SMP input silent.
+/// VERIFIED (`tools/verify_sharc_w18_provenance.py`): the v1.66 FX core 1 SPORT3B receive ring at
+/// `0x20004260` (8 blocks of 10 words) writes its first block to the global address of this word
+/// and its third to 10 words after it.
 pub const FX1_SMP_RECEIVE_BASE: u32 = 0xC_0234;
 
 /// Where the frames a pass produced are read.
@@ -151,12 +151,10 @@ fn env_dup_offsets() -> &'static [u32] {
 
 /// Writes four stereo bus frames into the two 10-word FX SPORT receive blocks.
 ///
-/// ASSUMED: the FX1 receive block addresses `DM(0xC0234)` / `DM(0xC023E)` and the 10-word block
-/// width are taken from `piano-receiver-scale.md` s1; no test here reads the firmware listing, so
-/// this is a document cross-reference, not a verification (to upgrade: a test that reads them from
-/// the local image). ASSUMED as well: chronological bus frames occupy the
-/// first four sample slots; the hardware DMA slot order has not been captured. Confirm with a
-/// hardware trace.
+/// VERIFIED (`tools/verify_sharc_w18_provenance.py`): the 10-word block width, and the block
+/// addresses `DM(0xC0234)` / `DM(0xC023E)` for the FX1 `base`. ASSUMED: chronological bus frames
+/// occupy the first four sample slots; the hardware DMA slot order has not been captured. Confirm
+/// with a hardware trace.
 pub fn write_smp_tdm_frames(core: &mut Core, base: u32, frames: &[Frame]) {
     for (frame, samples) in frames.iter().take(4).enumerate() {
         let block = (frame / 2) as u32 * 10;

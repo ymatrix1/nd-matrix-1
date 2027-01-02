@@ -26,11 +26,15 @@ pub enum OutLoc {
 /// One core of the FX chip: how it is booted, started, fed and read. VERIFIED: entry
 /// (`every_reset_vector_jumps_to_the_preset_entry`), poll loop and mailbox
 /// (`every_poll_loop_reads_its_mailbox_and_jumps_back`), gates except Core2's `0x3108D008`
-/// (`every_preset_boots_its_real_image_and_finishes_its_passes`). EMPIRICAL: that gate (removing it
-/// fails no test), interrupt, ping
-/// selector, input block and output addresses (listing reading, changing one fails no test; restore
-/// VERIFIED with a test on the FX images that reads or uses them)
-/// (`docs/research/fx-oracle-live.md` s2; the choice of one fixed ping buffer is `ASSUMED`).
+/// (`every_preset_boots_its_real_image_and_finishes_its_passes`). VERIFIED
+/// (`tools/verify_sharc_w18_provenance.py`, v1.66 FX core images): each core reads `trigger` in the
+/// loop that jumps back to `idle_pc`, reads `ping_select` before the compare with [`PING_VALUE`],
+/// loads `input_base` into its ping register (R4 on core 1, R2 on core 2) and `out` into `I2`
+/// (core 1, `Fixed`) or stores the block pointer into it (core 2, `Pointer`); core 2 reads
+/// [`PEER_COUNTER`] and [`SELF_COUNTER`]. EMPIRICAL: that these blocks are the pass input and
+/// output (listing reading, `docs/research/fx-oracle-live.md` s2), Core2's gate `0x3108D008`
+/// (removing it fails no test) and Core1's interrupt tuple. The choice of one fixed ping buffer is
+/// `ASSUMED`.
 #[derive(Clone, Copy, Debug)]
 pub struct FxCore {
     pub name: &'static str,
