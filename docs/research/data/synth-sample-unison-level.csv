@@ -1,0 +1,7 @@
+program,layer,side,unison_adds_db,side_mid_db
+Bank_F__Glass_Pad,synth_b,lle,2.7,-16.4
+Bank_F__Glass_Pad,synth_b,default,-8.7,-11.2
+Bank_F__Glass_Pad,synth_b,sample-unison-fw,6.4,-11.5
+Bank_B__Soul_Bass_Split,synth_b,lle,-1.0,-8.1
+Bank_B__Soul_Bass_Split,synth_b,default,-1.6,-12.4
+Bank_B__Soul_Bass_Split,synth_b,sample-unison-fw,2.3,-21.4
