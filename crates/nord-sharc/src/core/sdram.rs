@@ -4,13 +4,13 @@
 //! Mapping (`ns4-lle4`, `docs/research/sharc-sdram-window.md`):
 //! `loader byte address = 0x2000_0000 + 4 * (word address - 0x0800_0000)`.
 //!
-//! - EMPIRICAL (the unit tests compare our constants with typed-in ones; restore VERIFIED with a
-//!   test on the FX image): the FX loader streams zero-fill exactly 409,600 B = 5 lines x 0x5000
-//!   words x 4 B at `0x2001_0000` (Core1 section) and `0x2008_0000` (Core2 section) (`python tools/ns4_dsp_ldr.py
-//!   target/DSP/dsp_image_0_FX.bin`), and the reverb instances point their lines at the word
-//!   addresses `0x0800_4000 + 0x5000 k` (Core1) and `0x0802_0000 + 0x5000 k` (Core2)
-//!   (`fx-reverb-leslie.md` s11): `0x0800_4000` maps to `0x2001_0000`, `0x0802_0000` to
-//!   `0x2008_0000`. Checked by the unit tests below against those constants.
+//! - VERIFIED (`tools/verify_nord_sharc_provenance.py`: `sdram.fx_zero_fill`,
+//!   `sdram.fx_reverb_mapping` on v1.66): the FX loader stream (`python tools/ns4_dsp_ldr.py
+//!   target/DSP/dsp_image_0_FX.bin`) zero-fills exactly 409,600 B = 5 lines x 0x5000 words x 4 B at
+//!   `0x2001_0000` (first core section) and `0x2008_0000` (second), and the SRAM image of FX Core1
+//!   holds the words `0x0800_4000 + 0x5000 k` and of Core2 `0x0802_0000 + 0x5000 k` (k < 5), which
+//!   the mapping above takes to the lines of those zero-fills.
+//! - EMPIRICAL (`fx-reverb-leslie.md` s11): those words are the line pointers of the reverb instances.
 //! - EMPIRICAL (restore VERIFIED by re-running the tool with CCES under a test): the window is the
 //!   normal-word view of the ADSP-2157x L2 RAM. `ADSP-21571-memory.xml`
 //!   (CCES 2.12.1 ArchDef) lists `L2 RAM 32-bit (NW)` at `0x08000000..0x0803FFFF` (`0x40000` words)

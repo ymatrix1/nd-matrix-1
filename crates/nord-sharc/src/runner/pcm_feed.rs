@@ -30,15 +30,19 @@ use super::live_sy::{REC_BASE, REC_STRIDE};
 pub const RING_FRAMES: i64 = 128;
 /// Default frames kept written ahead of the read position.
 pub const DEFAULT_AHEAD: i64 = 96;
-/// The pair block of voices 0 and 1 (one block per two voices, [`ZONE_STRIDE`] apart); words 8
-/// and 9 are the zone pitch words of its voices. EMPIRICAL (census run, restore VERIFIED with a
-/// test that
-/// repeats it; the address itself is found in the ARM image): the words the ARM sends there are those
-/// of the sample's zones (`sample-pitch-census.md` s1, `tools/sample_pitch_census.py`).
+/// The pair block of voices 0 and 1 (one block per two voices, [`ZONE_STRIDE`] apart).
+/// VERIFIED (`tools/verify_nord_sharc_provenance.py`: `pcm_feed.sy_zone_boot_init`): in the v1.66 ARM
+/// boot log, the last write to words 8 and 9 of each of 28 pair blocks is [`UNITY_WORD`]. The log is
+/// ARM emulator output: `uv run --with unicorn python tools/arm_bulk_tables.py capture
+/// target/fw_unpacked/bank0_CODE.bin target/fw_unpacked/bank0_SRAM.bin --out target/bulk` writes
+/// `target/bulk/boot_log.jsonl`. EMPIRICAL (census run, `sample-pitch-census.md` s1,
+/// `tools/sample_pitch_census.py`; the address itself is found in the ARM image): words 8 and 9 are
+/// the zone pitch words of the two voices, and the ARM later sends the words of the sample's zones there.
 const ZONE_BLOCK: u32 = 0x9219E;
 const ZONE_STRIDE: u32 = 22;
-/// The word the ARM boot writes to every voice (0.05): no zone yet. EMPIRICAL (same census;
-/// the ARM image holds the word, among 8 uses of 0.05; to upgrade: a census test).
+/// The word the ARM boot writes to every voice (0.05). VERIFIED (the same boot log check,
+/// `tools/verify_nord_sharc_provenance.py`: `pcm_feed.sy_zone_boot_init`). EMPIRICAL (the census
+/// above): it means no zone yet.
 const UNITY_WORD: u32 = 0x3D4C_CCCD;
 
 /// Record words of the stream address: block and word in the block.

@@ -65,8 +65,9 @@ pub fn pno_preset() -> Preset {
 /// `every_preset_boots_its_real_image_and_finishes_its_passes`). ASSUMED: the boot length of
 /// 100,000 instructions (5,000 passes the same test). EMPIRICAL (recorded runs, to upgrade: a test
 /// that repeats them): the gate `0x3108D008 = 5` (removing it fails no test) and the 16,575 idle
-/// passes (`org-system-run.md`, `synth-e2e-oracle-vs-native.md`). EMPIRICAL: PNO core 2 has the
-/// same loader entry `0x125C88` and idles every pass under it (`pno-jit-arm-profile.md` s5,
+/// passes (`org-system-run.md`, `synth-e2e-oracle-vs-native.md`). VERIFIED: PNO core 2 has the
+/// same loader entry `0x125C88` (`tools/verify_nord_sharc_provenance.py`: `preset.pno_core2_entry`
+/// on v1.66 `dsp_image_1_PNO.bin`). EMPIRICAL: it idles every pass under it (`pno-jit-arm-profile.md` s5,
 /// `arm-dsp-live-link-synth.md`: 2,441 of 2,441 passes); that it is the same program is inferred
 /// from the entry and the block sizes (`dsp-image-hunt.md` s5.17).
 pub fn org_preset() -> Preset {

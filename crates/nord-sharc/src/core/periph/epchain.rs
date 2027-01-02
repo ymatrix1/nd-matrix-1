@@ -11,11 +11,11 @@
 //! | `DMAC0 = 0x180B`, `EIEP0..ICEP0 = 0x1820..0x1825`, `CPEP0 = 0x1826` | ADSP-214xx HRM register table (`.reference/sharc/ADSP-214xx_hwr_rev1.1.pdf`) | EMPIRICAL |
 //! | TCB storage order ascending `CP, EM, EI, C, IM, II`, chain pointer = address of `II`, bits 18:0 address, bit 19 PCI, bit 20 CPDR | HRM listing 4-7 and table 3-13 | EMPIRICAL |
 //! | `CPDR` of the pointer that loads a TCB: 0 = write to internal memory (external read), 1 = internal read (external write), with `DMAC0.OFCEN` set | HRM section "Data Direction on the Fly" | EMPIRICAL (text); the ISR sets `DMAC0 = ..0x125` (bit 8 = OFCEN) |
-//! | The static chain (68 slots x 3 TCBs, 18 words per slot from `DM(0xB6003)`) comes from the ARM init script record at `bank0_CODE@0xC05038BC` (type 4, 1224 words) | `tools/ns4_arm_init_script.py --tcb` | EMPIRICAL |
-//! | A TCB at IOP address `p` sits in normal word DM at `0x80000 + p` | the ISR writes the TCB fields at `0xB6005..` while the chain pointers hold `0x36008..` | EMPIRICAL (consistent for all 204 TCBs) |
+//! | The static chain (68 slots x 3 TCBs, 18 words per slot from `DM(0xB6003)`) comes from the ARM init script record at `bank0_CODE@0xC05038BC` (type 4, 1224 words) | `tools/ns4_arm_init_script.py --tcb` | VERIFIED (`tools/verify_nord_sharc_provenance.py`: `epchain.tcb_alias_chain` reads the record header and its chain links, v1.66 `bank0_CODE.bin`) |
+//! | A TCB at IOP address `p` sits in normal word DM at `0x80000 + p` | the ISR writes the TCB fields at `0xB6005..` while the chain pointers hold `0x36008..` | VERIFIED on the init script record: the 136 non-null chain pointers of the 204 TCBs name `II` of the next TCB of their slot (`tools/verify_nord_sharc_provenance.py`: `epchain.tcb_alias_chain`); EMPIRICAL (the ISR observation) |
 //!
 //! To upgrade (rows tagged EMPIRICAL): tests that read these from the firmware (the
-//! `DMAC0` writes of the ISR, the init-script record) or from a committed ADI register file.
+//! `DMAC0` writes of the ISR) or from a committed ADI register file.
 //!
 //! An external read of an unmapped word leaves the destination unchanged (counted).
 //!
@@ -42,7 +42,8 @@ pub const DEN: u32 = 1;
 /// table 3-13; to upgrade with a committed ADI register file or a traced transfer test).
 const ADDR_MASK: u32 = 0x7_FFFF;
 const CPDR: u32 = 1 << 20;
-/// Normal word DM alias of a TCB IOP address (EMPIRICAL, see the module table).
+/// Normal word DM alias of a TCB IOP address (VERIFIED on the chain links of the init script record, see the
+/// module table; `tools/verify_nord_sharc_provenance.py`: `epchain.tcb_alias_chain`).
 pub const TCB_ALIAS: u32 = 0x8_0000;
 /// Data words of one sample flash page: the ISR advances the position by `0x20` per slot call and
 /// moves to the next page at `0x3FE0` (listing `0x1C0C51..0x1C0C55`). VERIFIED (image,
