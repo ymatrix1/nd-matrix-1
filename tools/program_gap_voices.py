@@ -74,9 +74,10 @@ PIANO_RULES = (
         lambda c: not c["loaded"],
     ),
     Rule(
-        "piano.release", A, "Key release of the main voice (every piano layer): engine time",
+        "piano.release", A,
+        "Key release of the main voice: engine time on unshaped sounds (counts every piano layer)",
         "docs/decisions/D1912",
-        lambda c: True, "piano_release_time, piano_shaped_release",
+        lambda c: True, "piano_release_time",
     ),
     Rule(
         "piano.level_slew", A, "Piano voice gain ramp: engine envelope, not the SMP slew",

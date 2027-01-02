@@ -43,7 +43,7 @@ SWITCHES: dict[str, list[str]] = {
         "synth-settled-rates synth-filter-gain synth-fw-filter "
         "synth-noise-row-oracle synth-sustain-pedal synth-fw-cutoff synth-fw-osc-ctrl "
         "synth-arp-step-law synth-mono-return-law synth-vibrato-law synth-fw-shape "
-        "synth-fw-lfo-gen synth-pure-waves synth-unison-sync firmware-piano-shaped-release "
+        "synth-fw-lfo-gen synth-pure-waves synth-unison-sync "
         "synth-osc-env-linear-attack "
         "fx-synth-cab fx-delay-fb-flam sample-deemphasis program-fx-global program-performance "
         "firmware-piano-bus piano-slew-fw "
@@ -58,6 +58,7 @@ SWITCHES |= {
     f"legacy-synth-{n}": [f"--legacy-synth-{n}"]
     for n in "stage3 lfo-unipolar filter-drive fw-fm".split()
 }
+SWITCHES["legacy-piano-shaped-release"] = ["--legacy-piano-shaped-release"]
 SWITCHES |= {
     # `audio-remaining.md` s1 row 1 (the set of 6) and the five of pull request 1595
     "synth-set6": [

@@ -41,8 +41,8 @@
    "status": "assumed",
    "programs": 272,
    "uses": 311,
-   "label": "Key release of the main voice (every piano layer): engine time",
-   "optin": "piano_release_time, piano_shaped_release",
+   "label": "Key release of the main voice: engine time on unshaped sounds (counts every piano layer)",
+   "optin": "piano_release_time",
    "ref": "docs/decisions/D1912"
   },
   {

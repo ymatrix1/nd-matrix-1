@@ -443,6 +443,8 @@ mod tests {
                     | "b3_chain_swell"
                     | "organ_level_chain"
                     | "piano_chain_fx1"
+                    // D2162
+                    | "piano_shaped_release"
             ) {
                 assert_eq!(format!("{o:?}"), base, "{} is the default", var.id);
                 continue;
