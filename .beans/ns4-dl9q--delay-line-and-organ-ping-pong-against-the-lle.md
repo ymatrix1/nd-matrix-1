@@ -17,10 +17,10 @@ Delays behave as the firmware makes them.
 ## Acceptance Criteria
 - [x] `delay_line` compared with the LLE by a committed check (`tools/lle_delay_line.py`, [fx-delay-line](../docs/research/fx-delay-line.md) s6)
 - [x] Default, or the failing D2026 condition recorded
-- [x] Owner decision on the assumed scale (approved 2027-01-01, [D2150](../docs/decisions/D2150-delay-line-and-analog-mode-defaults.md))
+- [x] Owner decision on the assumed scale (approved 2027-01-01, [D2150](../docs/decisions/D2150-delay-line-default.md))
 
 ## Out of Scope
 Feedback effects (`ns4-7wqd`), GUI.
 
 ## Summary of Changes
-`delay_line` and `delay_analog_fw` are the default with `--legacy-delay-line` and `--legacy-delay-analog`: 23 of 54 programs closer to the LLE, none farther by more than 0.5 dB. Organ ping-pong stays opt-in.
+`delay_line` is the default (`--legacy-delay-line`), off on the engine Analog model: 13 of 54 programs closer to the LLE, none farther. The Analog model and organ ping-pong stay opt-in.

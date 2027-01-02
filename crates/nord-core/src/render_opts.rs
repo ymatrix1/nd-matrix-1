@@ -2379,6 +2379,7 @@ impl FirmwareOptions {
         o.fx.pump_clock_kbd_restart |= has("--pump-clock-kbd-restart");
         o.fx.compressor_limiter |= has("--fx-compressor-limiter");
         o.fx.delay_fb_type_words |= has("--fx-delay-fb-type-words");
+        o.fx.delay_analog_fw |= has("--fx-delay-analog");
         o.fx.delay_bus_scale |= has("--fx-delay-bus-scale");
         o.fx.wah_ped_rest |= has("--fx-wah-ped-rest");
         o.fx.pump_ped |= has("--fx-pump-ped");
@@ -3863,6 +3864,7 @@ impl FirmwareOptions {
             (self.fx.wah_ped_rest, "fx-wah-ped-rest"),
             (self.fx.delay_time_fade, "fx-delay-time-fade"),
             (self.fx.synth_cab, "fx-synth-cab"),
+            (self.fx.delay_analog_fw, "fx-delay-analog"),
             (self.fx.to_rotary_no_drive, "fx-to-rotary-bypass"),
             (self.fx.eq_synth_words, "eq-synth-words"),
             (self.fx.reverb_sharc_bounds, "fx-reverb-sharc-bounds"),

@@ -261,7 +261,8 @@ pub struct FirmwareFx {
     /// On by default since D2150 (`--legacy-delay-line`, `--legacy-fx-ports` and `--legacy-all`
     /// turn it off): what the firmware routine does to the samples it writes into the delay line
     /// (`fw_delay_line`): the level ratio that makes up for the feedback filter's loss (up to
-    /// +3.5 dB) and packed 16-bit float storage. Implies the `delay_fb_filter` all-passes. The
+    /// +3.5 dB) and packed 16-bit float storage. Implies the `delay_fb_filter` all-passes. Not on
+    /// an Analog delay unless `delay_analog_fw` is on too. The
     /// engine sample as the FX bus sample is ASSUMED, approved by the owner (D2150). Not in
     /// `FX_PORT_NAMES`; on in `ALL`.
     ///
@@ -317,14 +318,13 @@ pub struct FirmwareFx {
     /// piano and synth), in place of the engine's jump. Not in `FX_PORT_NAMES`, not in `ALL`, off
     /// by default.
     pub delay_time_fade: bool,
-    /// On by default since D2150 (`--legacy-delay-analog`, `--legacy-fx-ports` and `--legacy-all`
-    /// turn it off): what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
+    /// Opt-in (`--fx-delay-analog`): what `kDlyMode` Analog does in the firmware (`fw_delay_analog`), in place of the
     /// engine's `tanh` and 80 ms slew: a soft asymmetric saturation of the line write, a low-pass
     /// on the wet output (cutoff per engine type) and a time glide (75 ms
     /// on the organ units, 94 ms on piano and synth, `fx-delay-pru.md`). Implies the
     /// `delay_fb_filter` all-passes. An analog ping-pong delay then takes the firmware send matrix
-    /// (not on organ units). No effect in Digital mode. The shaper's input scale is ASSUMED,
-    /// approved by the owner (D2150). Not in `FX_PORT_NAMES`; on in `ALL`.
+    /// (not on organ units). No effect in Digital mode. Not in `FX_PORT_NAMES`, not in `ALL`, off by
+    /// default: the shaper's input scale is ASSUMED and the owner has not approved it (D2119).
     ///
     /// Check: `tools/lle_delay_analog.py`.
     pub delay_analog_fw: bool,
@@ -581,7 +581,7 @@ impl FirmwareFx {
         delay_fb_unit_rate: true,
         reverb_call_rate: true,
         reverb_piano_routine: false,
-        delay_analog_fw: true,
+        delay_analog_fw: false,
         delay_ping_pong: true,
         delay_ping_pong_analog: false,
         delay_swing: true,

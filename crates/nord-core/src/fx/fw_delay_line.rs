@@ -248,6 +248,41 @@ mod tests {
     }
 
     #[test]
+    fn the_engine_analog_delay_keeps_its_own_line() {
+        use super::super::{DelayFilterMode, FirmwareFx, LayerFxChain};
+        let render = |line: bool, analog_fw: bool, analog_mode: bool| -> Vec<u32> {
+            let mut fx = LayerFxChain::new(48_000.0);
+            fx.firmware_fx = FirmwareFx {
+                delay_fb_filter: true,
+                delay_line: line,
+                delay_analog_fw: analog_fw,
+                ..FirmwareFx::OFF
+            };
+            fx.delay_enabled = true;
+            fx.delay_analog = analog_mode;
+            fx.delay_mix = 0.8;
+            fx.delay_feedback = 0.8;
+            fx.delay_filter = DelayFilterMode::Lp;
+            fx.snap_delay_time(120.0);
+            (0..48_000)
+                .map(|n| {
+                    let x = if n < 2400 {
+                        0.3 * (n as f32 * 0.196).sin()
+                    } else {
+                        0.0
+                    };
+                    fx.process_delay(x, x, 120.0, 1.0 / 48_000.0)[0].to_bits()
+                })
+                .collect()
+        };
+        // the engine's Analog model: the stage does not run
+        assert!(render(true, false, true) == render(false, false, true));
+        // a Digital delay, and an Analog one on the firmware model, run it
+        assert!(render(true, false, false) != render(false, false, false));
+        assert!(render(true, true, true) != render(false, true, true));
+    }
+
+    #[test]
     fn the_meters_decay_per_block_and_the_ratio_is_smoothed_per_call() {
         use DelayUnit::{Organ, Piano, Synth};
         let f = crate::organ::FIRMWARE_FRAME_RATE_HZ;

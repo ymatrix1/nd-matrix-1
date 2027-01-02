@@ -42,9 +42,9 @@ P(x) = 0.919995 x - 0.172017 x^2 - 0.092643 x^3 + 0.010366 x^4 + 0.011907 x^5 - 
 
 ## 4. Engine
 
-`FirmwareFx::delay_analog_fw` (on by default since [D2150](../decisions/D2150-delay-line-and-analog-mode-defaults.md), `--legacy-delay-analog`) in `fx/fw_delay_analog.rs` replaces the `tanh` and the 80 ms slew when the program's delay mode is Analog. It keeps the cutoffs in Hz and the time constant in seconds at any host rate. The engine picks the cutoff from the chain's engine type.
+`FirmwareFx::delay_analog_fw` (`--fx-delay-analog`, off by default, [D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md)) in `fx/fw_delay_analog.rs` replaces the `tanh` and the 80 ms slew when the program's delay mode is Analog. It keeps the cutoffs in Hz and the time constant in seconds at any host rate. The engine picks the cutoff from the chain's engine type.
 
-- **ASSUMED** (approved by the owner, D2150): the engine sample scale is the FX bus scale (sets how hard the shaper is driven; sizes in [fx-delay-bus-and-colour](fx-delay-bus-and-colour.md)). The piano and synth units glide with 94.3 ms (PRU0, [fx-delay-pru](fx-delay-pru.md)); the organ unit with 75 ms.
+- **ASSUMED:** the engine sample scale is the FX bus scale (sets how hard the shaper is driven; sizes in [fx-delay-bus-and-colour](fx-delay-bus-and-colour.md)). The piano and synth units glide with 94.3 ms (PRU0, [fx-delay-pru](fx-delay-pru.md)); the organ unit with 75 ms.
 - 46 factory programs use Analog mode ([fx-native-census](fx-native-census.md)).
 
 ## 5. Against the LLE, the delay alone on the same input
@@ -73,7 +73,7 @@ The feedback effects have their own ports ([fx-delay-ens](fx-delay-ens.md), [fx-
 
 **The one program that reads worse in the full-sound comparison.** With the delay share of the whole program (wet minus dry, all 47 programs), only `Vintage Vox J3` moves the wrong way: tail share -13.9 to -15.0 dB (summed excess +0.13, under the census threshold of 0.3), on a tail under -60 dBFS. It is its feedback effect: with type 0 the firmware model is closer than the engine one (-18.4 against -18.2 dB, tail -0.3 against +0.6 dB).
 
-**The input scale.** `--fx-delay-bus-scale` on top changes the 20 renders by -61 dB or less, so the ASSUMED scale of section 4 barely shapes the sound at factory levels. The engine `tanh` carries the same assumption. It is still unproven; the owner approved it for the default (D2150, 2027-01-01).
+**The input scale.** `--fx-delay-bus-scale` on top changes the 20 renders by -61 dB or less, so the ASSUMED scale of section 4 barely shapes the sound at factory levels. The engine `tanh` carries the same assumption. It is still unproven, so the model stays opt-in.
 
 **Factory sweep.** See [D2119](../decisions/D2119-firmware-analog-delay-stays-opt-in.md).
 

@@ -53,8 +53,6 @@ fn test_delay_ping_pong_and_analog_pitch_slew() {
     analog.reverb_model = ReverbModel::Off;
     analog.delay_enabled = true;
     analog.delay_analog = true;
-    // the engine slew of `--legacy-delay-analog`
-    analog.firmware_fx.delay_analog_fw = false;
     analog.delay_time_ms = 50.0;
     analog.snap_delay_time(120.0);
     analog.delay_mix = 0.8;

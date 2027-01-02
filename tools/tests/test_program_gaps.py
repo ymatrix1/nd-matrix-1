@@ -213,15 +213,10 @@ def test_a_mono_sample_layer_only_lacks_the_octave_slots():
 def test_fx_rules_follow_the_block_of_a_sounding_layer():
     block = fx(delay_enabled=True, delay_mode=3, eq_mid_db=2.0, amp_enabled=True, amp_type_new=7)
     found = keys(record("synth_a", synth_fx=block))
-    assert "fx.amp.to_rotary" in found
-    # the delay line and the Analog model are the default (D2150): no gap, and the crossed
-    # matrix is only missing on organ units
-    assert not {"fx.delay.line", "fx.delay.analog", "fx.delay.ping_pong"} & found
-    organ_record = record("organ_a")
-    organ_record["program"]["organ"]["fx"] = block
-    organ = keys(organ_record)
-    assert "fx.delay.ping_pong" in organ
-    assert "fx.delay.ping_pong" not in keys(record("piano_a", synth_fx=block))
+    assert {"fx.delay.analog", "fx.delay.ping_pong", "fx.amp.to_rotary"} <= found
+    # the delay line stage is the default (D2150): no gap of its own
+    assert "fx.delay.line" not in found
+    assert "fx.delay.analog" not in keys(record("piano_a", synth_fx=block))
 
 
 def test_ladder24_filter_envelope_runs_the_firmware_law():
