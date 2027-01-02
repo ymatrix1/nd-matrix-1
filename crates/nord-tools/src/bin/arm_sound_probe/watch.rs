@@ -43,9 +43,12 @@ use nord_lle::arm::Arm0;
 
 /// Functions of the sound chain counted by `Hook::Count` (entry addresses, OS v1.66,
 /// `piano-sound-load.md` s1 to s4, `tools/arm_keydown.py` and `keydown-paths.md`; names are this
-/// note's labels). EMPIRICAL: the addresses come from those disassemblies and runs; the probe's
-/// controls (note-on handler, key object) and the positive run with a served library show the hooks
-/// fire. The last seven are the note-on path the Python flow reports in s3/s4.
+/// note's labels). VERIFIED (`tools/verify_plugin_tools_provenance.py`) for what each address is,
+/// not for its name: 14 entries start by pushing `lr`; the loader dispatch (also
+/// `MANAGER_VTABLE[0]` at `0xC02B06D0`), binder, voice frame and other level method are referenced
+/// entries that push `lr`; the kind test is a branch target; the three select callers are `BL` to
+/// the core select; the flag copy and kind write are the accesses of the offsets below; the two
+/// return sites are as in [`CAPTURE_PCS`]. EMPIRICAL: the names, from those disassemblies and runs.
 pub const WATCH: [(u32, &str); 26] = [
     (0xC00B_64D8, "piano voice allocation"),
     (0xC006_CCBC, "serial send to the DSP (polls a GPIO bit)"),
@@ -90,8 +93,9 @@ pub const WATCH: [(u32, &str); 26] = [
     (0xC009_5004, "firmware file read return (r0=result)"),
 ];
 
-/// Offsets in a pool sound object `P` (`piano-sound-load.md` s3/s4, EMPIRICAL): the kind word the
-/// key path tests, the byte it is copied from, and the information block flag.
+/// Offsets in a pool sound object `P` (`piano-sound-load.md` s3/s4). VERIFIED
+/// (`tools/verify_plugin_tools_provenance.py`): each equals the base `add` immediate plus the access
+/// offset at OS v1.66 `0xC00B8998` (word), `0xC00B8990` (byte) and `0xC00B8784` (flag).
 pub const KIND_WORD: u32 = 0x6424;
 pub const KIND_BYTE: u32 = 0x5EA2;
 pub const INFO_FLAG: u32 = 0x5F0E;
@@ -127,8 +131,8 @@ pub fn message_line(dt: u64, m: &Message) -> String {
 
 /// Return sites in [`WATCH`] hooked with `Hook::Capture` (r0 at the epilogue) instead of
 /// `Hook::Count`: the firmware directory lookup `0xC009642C` and file read `0xC0095004`.
-/// ASSUMED single epilogues (not checked statically): a function with several exits would be
-/// undercounted, so the return count is compared with the entry count in the report.
+/// VERIFIED (`tools/verify_plugin_tools_provenance.py`): each is the only `pop {.., pc}` or `bx lr`
+/// between its function's entry in [`WATCH`] and itself.
 pub const CAPTURE_PCS: [u32; 2] = [0xC009_642C, 0xC009_5004];
 
 /// The hook for a `WATCH` address.
