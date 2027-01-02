@@ -14,6 +14,8 @@ No. All three stay opt-in. No default sound changes.
 | `--firmware-piano-release-time` | **Not all VERIFIED**: the code law is VERIFIED on ARM words within 2.2 %; the classes that read the record code are EMPIRICAL; the timed-ramp update rate is ASSUMED | Condition 1; condition 5: 34 programs further |
 | `--firmware-piano-shaped-release` | VERIFIED ([piano-shaped-release](piano-shaped-release.md)) | Condition 5: `Shiny Synth Keys`, `Dark Matter Mk I`, `Simple Tune` further by over 1 dB, `NS4 Palette` by 0.8 dB |
 
+**Later, D2162:** the owner approved the shaped release as the default on 2027-01-01; the table above is the state under D2026 alone. Side names in this note and its data file are relative to the default before D2162 (`legacy_shaped` in the tool now; its `release_time` now includes the shaped release).
+
 ## 2. Against the LLE
 
 155 factory programs with a sounding piano, organ and synth layers cut on both sides (`--ablate pianosolo`), every effect off, note 60, velocity 100, note off at tick 9,500 of 33,500. 154 are scored (one is silent). Gap: mean absolute difference of the 10 ms release curves, dB, floored at -60 dB. Closer and further: more than 1 dB from the default. EMPIRICAL: one note, against the LLE, not the instrument. Programs with two pianos keep both natively, the LLE binds one.

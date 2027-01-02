@@ -2,7 +2,7 @@
 //! `--firmware-piano-soft-release`, D1293; `--firmware-piano-string-res-gate`, D1373;
 //! `--firmware-piano-extra-mute` and `--firmware-piano-harpsichord-touch`, D1403, the latter on by
 //! default since D1757;
-//! `--firmware-piano-release-time`, D1408; `--firmware-piano-shaped-release`;
+//! `--firmware-piano-release-time`, D1408; the shaped release, on by default since D2162;
 //! `--firmware-piano-keyup-rate`). The Dyn Comp law is on
 //! by default since this batch (`--legacy-piano-dyn-comp-law`), the others but the harpsichord touch
 //! are opt-in. Plain field writes,
@@ -47,7 +47,7 @@ mod tests {
         ] {
             assert!(!o.piano_soft_release && !o.piano_string_res_gate);
             assert!(!o.piano_extra_mute);
-            assert!(!o.piano_release_time && !o.piano_shaped_release && !o.piano_key_up_rate);
+            assert!(!o.piano_release_time && !o.piano_key_up_rate);
             assert!(!o.piano_resonance_voices);
             assert!(!o.piano_half_pedal);
             assert!(!o.piano_deemphasis);
@@ -117,7 +117,8 @@ mod tests {
     #[test]
     fn the_shaped_release_flag_reaches_both_layers() {
         let o = FirmwareOptions::from_args(&args(&["--firmware-piano-shaped-release"])).unwrap();
-        assert!(o.summary().contains("piano-shaped-release"));
+        // the default since D2162: the old spelling changes and names nothing
+        assert!(o.piano_shaped_release && !o.summary().contains("piano-shaped-release"));
         for exact in [false, true] {
             let mut e = Stage4Engine::new(48_000.0);
             if exact {

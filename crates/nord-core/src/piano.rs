@@ -935,7 +935,9 @@ pub struct PianoLayer {
     pub firmware_release_time: bool,
     /// A release under a half pedal is damped as the firmware does it (`half_pedal.rs`).
     pub firmware_half_pedal: bool,
-    /// Shaped-release sounds fall as the firmware drives them (`shaped_release.rs`).
+    /// Shaped-release sounds other than the Clavinet fall as the firmware drives them
+    /// (`shaped_release.rs`). Needs the user's OS update file. Default `true` (D2162);
+    /// `--legacy-piano-shaped-release` turns it off.
     pub firmware_shaped_release: bool,
     /// The shaped release on Clavinet sounds (class 4) alone: the firmware silences a released
     /// Clavinet within about 10 ms (VERIFIED words, `tools/arm_piano_shaped_release.py`;
@@ -1131,7 +1133,7 @@ impl PianoLayer {
             firmware_soft_release: false,
             firmware_release_time: false,
             firmware_half_pedal: false,
-            firmware_shaped_release: false,
+            firmware_shaped_release: true,
             firmware_clav_release: true,
             firmware_deemphasis: false,
             deemphasis: deemphasis::Deemphasis::default(),
