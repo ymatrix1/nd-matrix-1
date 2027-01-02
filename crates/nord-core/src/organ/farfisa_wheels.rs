@@ -64,11 +64,13 @@ pub const DECAY_C0: f64 = 0.004_734_3;
 /// `10.9986..11.0092` (nearest integer 11 for all 12 oscillators).
 /// Check: `python tools/verify_organ_piano_w20_provenance.py`.
 const LAST_ROW_EXPONENT: i32 = 11;
-/// Frame rate of the DSP that puts oscillator 0 on C0 = 16.3516 Hz (12-TET, A = 440 Hz).
+/// Frame rate of the DSP images (PNO, ORG, FX, SY) in Hz; equals
+/// [`super::lane_mix::FIRMWARE_FRAME_RATE_HZ`] (`44,444,000 / 1024`).
 ///
-/// ASSUMED anchor: 3.76737e-4 cycles per frame (`0x18B0B0` / 2^32) x this rate = C0. The same ratio to the 43 156.4 Hz
-/// of the bank derivation (0.9943, -9.9 cent) is the Vox offset of `docs/research/pno-full-pass.md`.
-pub const DSP_FRAME_RATE: f64 = 43_402.6;
+/// VERIFIED: OS v1.66 ARM literal `0x47298A58` in `bank0_CODE.bin` (`0x1bf74c`, `0x221e44`,
+/// `0x27a6c0`), see `docs/research/dsp-frame-rate.md`.
+/// Checked by `tests::pitch_is_twelve_tet_at_the_dsp_rate`.
+pub const DSP_FRAME_RATE: f64 = super::lane_mix::FIRMWARE_FRAME_RATE_HZ;
 
 /// Rows of oscillator `osc`.
 pub const fn rows_of(osc: usize) -> usize {

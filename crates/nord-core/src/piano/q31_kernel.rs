@@ -46,7 +46,7 @@ pub enum SampleInterp {
     /// The 6-tap, 256-phase SMP kernel with the phase truncated to 1/256, `f32` arithmetic.
     SmpQ31,
     /// Hardware parity: the SMP kernel with the DSP's integer MAC (`SmpKernel::interpolate_hw`,
-    /// VERIFIED against the oracle except on exact rounding ties, see [`SmpKernel::mac_q31`])
+    /// VERIFIED against the oracle with ties-to-even rounding, see [`SmpKernel::mac_q31`])
     /// for integer `.npno` PCM; float WAV / SFZ
     /// strokes use the `f32` path of [`Self::SmpQ31`].
     /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
@@ -158,23 +158,25 @@ impl SmpKernel {
     }
 
     /// Integer model of the six `MRF += R0*R1 (SSF)` steps and `R2 = MRF (SSFR)`: fractional
-    /// multiply (`a * w * 2`), result is the upper 32 bits, rounded to nearest.
-    /// ASSUMED: ties round up. The `sharc-ref` oracle rounds them to even: Velvet Grand stroke 1,
-    /// step 0.5, 1,200 frames (`smp_voice_ref --compare`) differs by one `y` unit on 1 of 2,400
-    /// values, a tie. Not changed here, it would alter the default output.
+    /// multiply (`a * w * 2`), result is the upper 32 bits, rounded to nearest with ties to even
+    /// (matching the `sharc-ref` oracle).
     ///
     /// The 80-bit `MRF` is not needed here: the magnitudes of one phase's words sum to less than
     /// `1.5 * 2^31` (`test_i64_holds_every_mac`), so with 32-bit samples the sum stays below
     /// `1.5 * 2^62` and `i64` is exact.
     #[inline]
     pub fn mac_q31(&self, taps: &[i32; TAPS], phase: usize) -> i32 {
-        let acc = taps
+        let sum = taps
             .iter()
             .zip(&self.words[phase])
-            .fold(1i64 << 30, |acc, (&x, &w)| {
-                acc + i64::from(x) * i64::from(w)
-            });
-        (acc >> 31) as i32
+            .fold(0i64, |acc, (&x, &w)| acc + i64::from(x) * i64::from(w));
+        let acc = sum + (1i64 << 30);
+        let q = (acc >> 31) as i32;
+        if acc & ((1i64 << 31) - 1) == 0 {
+            q & !1
+        } else {
+            q
+        }
     }
 
     /// The six samples read at integer position `n < pcm.len()`, oldest first; positions beyond
@@ -207,8 +209,8 @@ impl SmpKernel {
     /// Like [`Self::interpolate`] but with the DSP's integer arithmetic for integer-valued PCM
     /// (`pcm = y / 8192`, as the CNSP decoders produce): the taps are `y`, the sum is
     /// [`Self::mac_q31`] (rounded to a whole `y`), so the result is a multiple of `1/8192`.
-    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop except on exact ties
-    /// ([`Self::mac_q31`]): 1,788 of 1,788 compared frames per channel on Bright Grand stroke 2
+    /// VERIFIED: equals the oracle's `R2 = MRF (SSFR)` of the SMP voice loop (including exact ties,
+    /// [`Self::mac_q31`]): 1,788 of 1,788 compared frames per channel on Bright Grand stroke 2
     /// (`smp_voice_ref`, `docs/research/smp-voice.md`). The f32 path differs from it by up
     /// to half a `y` unit (0.5/8192, SNR about 66 dB on a piano stroke).
     /// Checked by `tests::test_synthetic_pages_reproduce_the_oracle_bus_capture`.
@@ -289,7 +291,12 @@ mod tests {
                 let wide: i128 = (0..TAPS)
                     .map(|t| i128::from(taps[t]) * i128::from(k.word(t, p)))
                     .sum();
-                assert_eq!(k.mac_q31(&taps, p), ((wide + (1 << 30)) >> 31) as i32);
+                let acc = wide + (1i128 << 30);
+                let mut want = (acc >> 31) as i32;
+                if acc & ((1i128 << 31) - 1) == 0 {
+                    want &= !1;
+                }
+                assert_eq!(k.mac_q31(&taps, p), want);
             }
         }
     }
@@ -386,6 +393,51 @@ mod tests {
         let dc = [8192; TAPS];
         for p in 0..PHASES {
             assert!((k.mac_q31(&dc, p) - 8192).abs() <= 1, "phase {p}");
+        }
+    }
+
+    #[test]
+    fn test_mac_q31_rounds_exact_ties_to_even() {
+        let mut words = [[0i32; TAPS]; PHASES];
+        words[0][0] = 1i32 << 30;
+        words[1][0] = 1i32 << 30;
+        words[1][1] = 1;
+        let k = SmpKernel {
+            words,
+            weights: [[0.0; TAPS]; PHASES],
+        };
+        // Exact .5 ties: odd quotients round to the adjacent even integer.
+        for (tap, want) in [
+            (-5, -2),
+            (-4, -2),
+            (-3, -2),
+            (-2, -1),
+            (-1, 0),
+            (0, 0),
+            (1, 0),
+            (2, 1),
+            (3, 2),
+            (4, 2),
+            (5, 2),
+        ] {
+            assert_eq!(k.mac_q31(&[tap, 0, 0, 0, 0, 0], 0), want, "tap {tap}");
+        }
+        // +/- 1 LSB off an exact tie rounds normally to nearest.
+        for (tap, nudge, want) in [
+            (1, -1, 0),
+            (1, 1, 1),
+            (3, -1, 1),
+            (3, 1, 2),
+            (-1, -1, -1),
+            (-1, 1, 0),
+            (-3, -1, -2),
+            (-3, 1, -1),
+        ] {
+            assert_eq!(
+                k.mac_q31(&[tap, nudge, 0, 0, 0, 0], 1),
+                want,
+                "tap {tap} nudge {nudge}"
+            );
         }
     }
 
